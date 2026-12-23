@@ -1,0 +1,28 @@
+{
+  "title": "Character preview",
+  "cameraHint": "Left button pans, right button rotates, wheel zooms.",
+  "sceneLabel": "Character with the chosen look, all hairstyles behind",
+  "gender": "Gender",
+  "genders": { "female": "Woman", "male": "Man" },
+  "hairstyle": "Hairstyle",
+  "hairstyles": {
+    "braids": "Braids",
+    "bun": "Bun",
+    "bob": "Bob",
+    "cropped": "Crew cut",
+    "sideParted": "Swept aside",
+    "curly": "Curls"
+  },
+  "hairColor": "Hair and brow colour",
+  "animation": "Animation",
+  "animations": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "chop": "Chopping",
+    "mow": "Mowing",
+    "till": "Digging",
+    "sow": "Sowing"
+  },
+  "direction": "Direction",
+  "directions": { "south": "South", "east": "East", "north": "North", "west": "West" }
+}
