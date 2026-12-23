@@ -26,3 +26,9 @@ export const spendEnergy = (
   if (value < amount) return null;
   return { value: value - amount, regenFrom: value === ENERGY.max ? now : regenFrom };
 };
+
+/** Oddaje energię za anulowaną czynność; nadwyżka ponad maksimum przepada. */
+export const refundEnergy = (energy: EnergyState, amount: number, now: number): EnergyState => {
+  const { value, regenFrom } = settleEnergy(energy, now);
+  return { value: Math.min(ENERGY.max, value + amount), regenFrom };
+};
