@@ -1,6 +1,6 @@
 # Wizja
 
-Status: szkic
+Status: zatwierdzony (2026-12-23); pozycje „PROPOZYCJA” przyjęte
 
 ## Pomysł
 Gracz karczuje dzicz, uprawia ziemię, hoduje zwierzęta i rozbudowuje osadę, wykonując questy

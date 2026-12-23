@@ -1,6 +1,6 @@
 # Fabuła
 
-Status: szkic. Ustalone: słowiański klimat, śnieg. Reszta to PROPOZYCJA.
+Status: zatwierdzony (2026-12-23); pozycje „PROPOZYCJA” przyjęte
 
 ## Wieczna zima
 Na skraju puszczy stała osada, aż przyszła zima, która nie chce odejść, i ludzie zniknęli.

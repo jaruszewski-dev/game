@@ -1,6 +1,6 @@
 # Technologia
 
-Status: szkic (do zatwierdzenia)
+Status: zatwierdzony (2026-12-23); pozycje „PROPOZYCJA” przyjęte
 
 ## Założenia MVP
 - Gra dla każdego, konto na e-mail i hasło. Bez wysyłania e-maili. Facebook/Google później.

@@ -1,6 +1,6 @@
 # Ekonomia (MVP)
 
-Status: szkic. „PROPOZYCJA” oznacza, że właściciel jeszcze tego nie potwierdził.
+Status: zatwierdzony (2026-12-23); pozycje „PROPOZYCJA” przyjęte
 
 Start: 50 monet, 20 energii.
 
