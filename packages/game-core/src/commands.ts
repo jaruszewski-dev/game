@@ -1,3 +1,4 @@
+import { cropIdSchema } from '@osada/game-data';
 import { z } from 'zod';
 import type { FarmState } from './state';
 
@@ -16,16 +17,65 @@ export const clearCommandSchema = z.strictObject({
 
 export type ClearCommand = z.infer<typeof clearCommandSchema>;
 
+export const tillCommandSchema = z.strictObject({
+  type: z.literal('till'),
+  x: z.int(),
+  y: z.int(),
+});
+
+export type TillCommand = z.infer<typeof tillCommandSchema>;
+
+export const sowCommandSchema = z.strictObject({
+  type: z.literal('sow'),
+  x: z.int(),
+  y: z.int(),
+  cropId: cropIdSchema,
+});
+
+export type SowCommand = z.infer<typeof sowCommandSchema>;
+
+export const harvestCommandSchema = z.strictObject({
+  type: z.literal('harvest'),
+  x: z.int(),
+  y: z.int(),
+});
+
+export type HarvestCommand = z.infer<typeof harvestCommandSchema>;
+
+/** Kupuje jedno nasiono. */
+export const buySeedsCommandSchema = z.strictObject({
+  type: z.literal('buySeeds'),
+  cropId: cropIdSchema,
+});
+
+export type BuySeedsCommand = z.infer<typeof buySeedsCommandSchema>;
+
 /** Komendy gracza; `commandId` i `revision` należą do koperty API, nie do zasad. */
 export const commandSchema = z.discriminatedUnion('type', [
   cancelActionCommandSchema,
   clearCommandSchema,
+  tillCommandSchema,
+  sowCommandSchema,
+  harvestCommandSchema,
+  buySeedsCommandSchema,
 ]);
 
 export type Command = z.infer<typeof commandSchema>;
 
 export type CommandErrorCode =
-  'queueFull' | 'tileBusy' | 'tileLocked' | 'noObstacle' | 'notEnoughEnergy' | 'actionNotFound';
+  | 'queueFull'
+  | 'tileBusy'
+  | 'tileLocked'
+  | 'noObstacle'
+  | 'tileNotEmpty'
+  | 'noBed'
+  | 'bedOccupied'
+  | 'notGrown'
+  | 'noSeeds'
+  | 'levelTooLow'
+  | 'notEnoughCoins'
+  | 'notEnoughEnergy'
+  | 'actionNotFound';
 
 export type Rejection = { ok: false; error: CommandErrorCode };
 
