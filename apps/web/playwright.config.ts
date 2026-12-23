@@ -20,6 +20,7 @@ export default defineConfig({
   webServer: {
     command: `pnpm start --port ${port}`,
     url: baseURL,
+    env: { DEV_PREVIEW: '1' },
     reuseExistingServer: false,
   },
 });

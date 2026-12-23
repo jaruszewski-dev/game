@@ -14,4 +14,18 @@ export const PALETTE = {
   bounceLight: '#a4b0de',
 
   snowflake: '#ffffff',
+
+  spruce: '#4a7f72',
+  spruceDark: '#2c5355',
+  spruceYoung: '#86b57c',
+  spruceYoungDark: '#4f8068',
+  bark: '#8a6350',
+  deadWood: '#b09a8a',
+  deadWoodDark: '#8d776c',
+  bush: '#a39a5c',
+  bushDark: '#737443',
+  berry: '#c2382f',
+  dryGrass: '#ecc67e',
+  dryGrassDark: '#c79350',
+  seedHead: '#b27a48',
 } as const;
