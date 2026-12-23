@@ -1,0 +1,32 @@
+import enActions from './en/actions.json';
+import enCommon from './en/common.json';
+import enCrops from './en/crops.json';
+import enLanguageSwitcher from './en/languageSwitcher.json';
+import enMinWidth from './en/minWidth.json';
+import enObstacles from './en/obstacles.json';
+import plActions from './pl/actions.json';
+import plCommon from './pl/common.json';
+import plCrops from './pl/crops.json';
+import plLanguageSwitcher from './pl/languageSwitcher.json';
+import plMinWidth from './pl/minWidth.json';
+import plObstacles from './pl/obstacles.json';
+
+/** Nazwa pliku JSON to klucz główny, dzięki czemu `nameKey` z game-data działa wprost w `t()`. */
+export const messages = {
+  pl: {
+    actions: plActions,
+    common: plCommon,
+    crops: plCrops,
+    languageSwitcher: plLanguageSwitcher,
+    minWidth: plMinWidth,
+    obstacles: plObstacles,
+  },
+  en: {
+    actions: enActions,
+    common: enCommon,
+    crops: enCrops,
+    languageSwitcher: enLanguageSwitcher,
+    minWidth: enMinWidth,
+    obstacles: enObstacles,
+  },
+};

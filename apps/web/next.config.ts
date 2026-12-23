@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import createNextIntlPlugin from 'next-intl/plugin';
 
 const nextConfig: NextConfig = {
   // Zasady dla agentów są w CLAUDE.md; Next nie ma dopisywać własnych plików.
@@ -7,4 +8,6 @@ const nextConfig: NextConfig = {
   transpilePackages: ['@osada/db', '@osada/game-core', '@osada/game-data'],
 };
 
-export default nextConfig;
+const withNextIntl = createNextIntlPlugin();
+
+export default withNextIntl(nextConfig);
