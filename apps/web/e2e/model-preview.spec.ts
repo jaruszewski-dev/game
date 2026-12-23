@@ -9,14 +9,29 @@ test.use({
   viewport: { width: 1280, height: 480 },
 });
 
-const MODEL_NAMES = [
-  'Wysoka trawa',
-  'Krzaki',
-  'Uschnięte drzewo',
-  'Małe drzewo',
-  'Duże drzewo',
-] as const;
-const VARIANTS = 4;
+const SETS = [
+  {
+    link: 'Roślinność',
+    names: ['Wysoka trawa', 'Krzaki', 'Uschnięte drzewo', 'Małe drzewo', 'Duże drzewo'],
+    // Podpis egzemplarza i liczba rzędów, w których występuje.
+    captions: { 1: 5, 2: 5, 3: 5, 4: 5 },
+  },
+  {
+    link: 'Uprawy',
+    names: ['Grządka', 'Zboże', 'Ziemniaki', 'Marchew', 'Pomidory'],
+    captions: {
+      1: 1,
+      2: 1,
+      3: 1,
+      'Zasiane 1': 4,
+      'Zasiane 2': 4,
+      'Rośnie 1': 4,
+      'Rośnie 2': 4,
+      'Gotowe 1': 4,
+      'Gotowe 2': 4,
+    },
+  },
+];
 
 /** Rozmiar obrazu PNG rośnie z liczbą szczegółów: puste tło zajmuje ułamek narysowanej sceny. */
 const sceneBytes = async (page: Page) =>
@@ -32,13 +47,17 @@ test('podgląd pokazuje każdy model i wariant bez błędów', async ({ page }) 
   await page.goto('/dev/models');
   await expect(page.getByRole('heading', { name: 'Podgląd modeli' })).toBeVisible();
   await expect(page.locator('canvas')).toBeVisible(SLOW);
-  for (const name of MODEL_NAMES) {
-    await expect(page.getByText(name, { exact: true })).toBeVisible(SLOW);
+  for (const { link, names, captions } of SETS) {
+    await page.getByRole('link', { name: link }).click();
+    await expect(page.getByRole('link', { name: link })).toHaveAttribute('aria-current', 'page');
+    for (const name of names) {
+      await expect(page.getByText(name, { exact: true })).toBeVisible(SLOW);
+    }
+    for (const [caption, count] of Object.entries(captions)) {
+      await expect(page.getByText(caption, { exact: true })).toHaveCount(count);
+    }
+    await expect.poll(() => sceneBytes(page), SLOW).toBeGreaterThan(50_000);
   }
-  for (let variant = 1; variant <= VARIANTS; variant++) {
-    await expect(page.getByText(String(variant), { exact: true })).toHaveCount(MODEL_NAMES.length);
-  }
-  await expect.poll(() => sceneBytes(page), SLOW).toBeGreaterThan(50_000);
 
   await page.setViewportSize({ width: 1279, height: 480 });
   await expect(page.locator('canvas')).toHaveCount(0);

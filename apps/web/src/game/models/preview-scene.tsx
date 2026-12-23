@@ -4,9 +4,11 @@ import { Html } from '@react-three/drei';
 import type { GroundBounds } from '../scene/grid';
 import { SceneCanvas } from '../scene/scene-canvas';
 import { ModelInstances } from './model-instances';
-import { MODELS, type ModelId } from './models';
+import type { ModelId } from './models';
 
-export type PreviewRow = { id: ModelId; name: string };
+/** Modele stojące w jednym punkcie, na przykład roślina na grządce. */
+export type PreviewCell = { caption: string; models: readonly { id: ModelId; variant: number }[] };
+export type PreviewRow = { name: string; cells: readonly PreviewCell[] };
 
 const SPACING = { x: 2.2, z: 2.8 };
 /** Etykiety zostają pod przełącznikiem języka i opisem strony. */
@@ -18,9 +20,9 @@ type PreviewSceneProps = {
   rows: readonly PreviewRow[];
 };
 
-/** Każdy model w osobnym rzędzie, warianty obok siebie. */
+/** Każdy model w osobnym rzędzie, warianty i etapy obok siebie. */
 export default function PreviewScene({ label, rows }: PreviewSceneProps) {
-  const columns = Math.max(...rows.map(({ id }) => MODELS[id].variants));
+  const columns = Math.max(...rows.map(({ cells }) => cells.length));
   const width = (columns - 1) * SPACING.x;
   const depth = (rows.length - 1) * SPACING.z;
   const bounds: GroundBounds = {
@@ -37,23 +39,25 @@ export default function PreviewScene({ label, rows }: PreviewSceneProps) {
       target={{ x: width / 2 - 0.4, z: depth / 2 + 0.4 }}
       view={{ distance: 13, polarAngle: 0.92, azimuth: 0 }}
     >
-      {rows.map(({ id, name }, row) => {
+      {rows.map(({ name, cells }, row) => {
         const z = depth - row * SPACING.z;
         return (
-          <group key={id}>
+          <group key={name}>
             <Html position={[-1.6, 0.2, z]} center zIndexRange={LABEL_LAYER}>
               <span className="whitespace-nowrap rounded bg-slate-900/80 px-2 py-1 font-semibold text-sm text-white">
                 {name}
               </span>
             </Html>
-            {Array.from({ length: MODELS[id].variants }, (_, variant) => {
-              const x = variant * SPACING.x;
+            {cells.map(({ caption, models }, column) => {
+              const x = column * SPACING.x;
               return (
-                <group key={x}>
-                  <ModelInstances id={id} variant={variant} placements={[{ x, z }]} />
-                  <Html position={[x, 0.1, z + 0.7]} center zIndexRange={LABEL_LAYER}>
-                    <span className="rounded bg-white/80 px-1.5 text-slate-900 text-xs">
-                      {variant + 1}
+                <group key={caption}>
+                  {models.map(({ id, variant }) => (
+                    <ModelInstances key={id} id={id} variant={variant} placements={[{ x, z }]} />
+                  ))}
+                  <Html position={[x, 0.1, z + 0.8]} center zIndexRange={LABEL_LAYER}>
+                    <span className="whitespace-nowrap rounded bg-white/80 px-1.5 text-slate-900 text-xs">
+                      {caption}
                     </span>
                   </Html>
                 </group>

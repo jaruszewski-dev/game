@@ -28,4 +28,23 @@ export const PALETTE = {
   dryGrass: '#ecc67e',
   dryGrassDark: '#c79350',
   seedHead: '#b27a48',
+
+  // Grządka i uprawy
+  soil: '#8a6250',
+  soilDark: '#654438',
+  plank: '#c08e62',
+  plankDark: '#a06e4c',
+  sprout: '#a9d874',
+  leaf: '#86bf66',
+  leafDark: '#62a05e',
+  grainStalk: '#f5c582',
+  grainEar: '#ffc861',
+  grainEarDark: '#ffa53f',
+  potatoSkin: '#ecc58c',
+  potatoSkinDark: '#d3a06a',
+  potatoFlower: '#f3ecff',
+  carrotRoot: '#ff8a3a',
+  carrotRootLight: '#ffa85c',
+  tomatoFruit: '#ff5646',
+  tomatoFruitLight: '#ff7a5e',
 } as const;

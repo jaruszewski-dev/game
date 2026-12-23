@@ -1,15 +1,25 @@
-import { OBSTACLES } from '@osada/game-data';
+import { CROPS, type CropId, OBSTACLES, type ObstacleId } from '@osada/game-data';
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { MAX_GROUND_RELIEF } from '../scene/terrain';
-import { loadModel, MODELS, type ModelId } from './models';
+import { BED_SOIL_HEIGHT } from './bed';
+import { CROP_STAGES } from './crops';
+import { cropModelId, loadModel, MODELS, type ModelId } from './models';
 
-/** Na mapie stoi ok. 780 przeszkód, a każda rysuje się też do cienia. */
+/** Na mapie stoi ok. 780 przeszkód albo setki grządek z uprawami, a wszystko rysuje się też do cienia. */
 const MAX_TRIANGLES = 300;
 
 const ids = Object.keys(MODELS) as ModelId[];
-const cases = ids.flatMap((id) =>
-  Array.from({ length: MODELS[id].variants }, (_, variant) => ({ id, variant })),
+const withVariants = <Id extends ModelId>(models: readonly Id[]) =>
+  models.flatMap((id) =>
+    Array.from({ length: MODELS[id].variants }, (_, variant) => ({ id, variant })),
+  );
+const cases = withVariants(ids);
+
+const obstacleCases = withVariants(Object.keys(OBSTACLES) as ObstacleId[]);
+const cropIds = Object.keys(CROPS) as CropId[];
+const cropModelIds = cropIds.flatMap((cropId) =>
+  CROP_STAGES.map((stage) => cropModelId(cropId, stage)),
 );
 
 const geometriesOf = async (id: ModelId, variant: number): Promise<BufferGeometry[]> =>
@@ -29,20 +39,86 @@ async function verticesOf(id: ModelId, variant: number) {
   return vertices;
 }
 
-describe('modele przeszkód', () => {
-  it('każda przeszkoda z game-data ma model', () => {
-    expect(ids.sort()).toEqual(Object.keys(OBSTACLES).sort());
-  });
+const heightOf = async (id: ModelId, variant: number) =>
+  Math.max(...(await verticesOf(id, variant)).map(({ y }) => y));
 
-  it.each(cases)('$id/$variant mieści się w kafelku przy każdym obrocie', async (model) => {
+describe('modele przeszkód', () => {
+  it.each(obstacleCases)('$id/$variant mieści się w kafelku przy każdym obrocie', async (model) => {
     const radii = (await verticesOf(model.id, model.variant)).map(({ x, z }) => Math.hypot(x, z));
     expect(Math.max(...radii)).toBeLessThanOrEqual(0.5);
   });
 
-  it.each(cases)('$id/$variant zaczyna się w ziemi i wystaje ze śniegu', async (model) => {
+  it.each(obstacleCases)('$id/$variant zaczyna się w ziemi i wystaje ze śniegu', async (model) => {
     const heights = (await verticesOf(model.id, model.variant)).map(({ y }) => y);
     expect(Math.min(...heights)).toBeLessThanOrEqual(0);
     expect(Math.max(...heights)).toBeGreaterThan(MAX_GROUND_RELIEF + 0.3);
+  });
+});
+
+describe('grządka', () => {
+  it.each(withVariants(['bed']))(
+    '$id/$variant wypełnia kafelek i z niego nie wychodzi',
+    async ({ id, variant }) => {
+      const reach = (await verticesOf(id, variant)).flatMap(({ x, z }) => [
+        Math.abs(x),
+        Math.abs(z),
+      ]);
+      expect(Math.max(...reach)).toBeLessThan(0.5);
+      expect(Math.max(...reach)).toBeGreaterThan(0.45);
+    },
+  );
+
+  it.each(withVariants(['bed']))(
+    '$id/$variant chowa nierówności śniegu',
+    async ({ id, variant }) => {
+      const heights = (await verticesOf(id, variant)).map(({ y }) => y);
+      expect(Math.min(...heights)).toBeLessThan(0);
+      // Tylko dół skrzyni jest pod śniegiem; ziemia i deski leżą nad najwyższą zaspą.
+      expect(Math.min(...heights.filter((y) => y > 0))).toBeGreaterThan(MAX_GROUND_RELIEF);
+    },
+  );
+});
+
+describe('uprawy', () => {
+  it.each(cropIds)('%s ma wszystkie etapy', (cropId) => {
+    for (const stage of CROP_STAGES) {
+      expect(MODELS[cropModelId(cropId, stage)].variants).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(withVariants(cropModelIds))(
+    '$id/$variant rośnie z ziemi w swoim kafelku',
+    async ({ id, variant }) => {
+      const vertices = await verticesOf(id, variant);
+      const reach = vertices.flatMap(({ x, z }) => [Math.abs(x), Math.abs(z)]);
+      expect(Math.max(...reach)).toBeLessThan(0.5);
+      const heights = vertices.map(({ y }) => y);
+      expect(Math.min(...heights)).toBeGreaterThan(0);
+      expect(Math.min(...heights)).toBeLessThan(BED_SOIL_HEIGHT);
+      expect(Math.max(...heights)).toBeGreaterThan(BED_SOIL_HEIGHT);
+    },
+  );
+
+  it.each(cropIds)('%s: gotowy plon jest wyższy niż rosnący', async (cropId) => {
+    const [growing, ready] = await Promise.all([
+      heightOf(cropModelId(cropId, 'growing'), 0),
+      heightOf(cropModelId(cropId, 'ready'), 0),
+    ]);
+    expect(ready).toBeGreaterThan(growing);
+  });
+
+  it('gotowe plony różnią się wysokością, nie tylko kolorem', async () => {
+    const heights = await Promise.all(cropIds.map((id) => heightOf(cropModelId(id, 'ready'), 0)));
+    heights.sort((a, b) => a - b);
+    for (const [i, height] of heights.slice(1).entries()) {
+      expect(height - (heights[i] ?? 0)).toBeGreaterThan(0.1);
+    }
+  });
+});
+
+describe('wszystkie modele', () => {
+  it('każda przeszkoda i uprawa z game-data ma model', () => {
+    expect([...ids].sort()).toEqual([...Object.keys(OBSTACLES), 'bed', ...cropModelIds].sort());
   });
 
   it.each(cases)('$id/$variant nadaje się do instancingu', async ({ id, variant }) => {

@@ -27,6 +27,11 @@ export function ring({ y, radius, sides, center, turn = 0, lift }: RingOptions):
   });
 }
 
+export const TURN = Math.PI * 2;
+
+export const polar = (angle: number, radius: number, y: number) =>
+  new Vector3(radius * Math.cos(angle), y, radius * Math.sin(angle));
+
 const UP = new Vector3(0, 1, 0);
 
 /** Przekrój rurki prostopadły do `direction`. */
