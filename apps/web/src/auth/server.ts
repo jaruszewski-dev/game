@@ -3,19 +3,22 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createAuth } from './auth';
 import { parseRateLimit } from './rate-limit';
+import { ConfigError, withSafeErrors } from './safe-error';
+import { checkSecret } from './secret';
 
 function requiredEnv(name: string): string {
   const value = process.env[name];
-  if (!value) throw new Error(`Brak ${name}: uzupełnij .env według .env.example`);
+  if (!value) throw new ConfigError(`Brak ${name}: uzupełnij .env według .env.example`);
   return value;
 }
 
 function createServices() {
   const db = createDb(requiredEnv('DATABASE_URL'));
+  const baseURL = requiredEnv('BETTER_AUTH_URL');
   const auth = createAuth({
     db,
-    secret: requiredEnv('BETTER_AUTH_SECRET'),
-    baseURL: requiredEnv('BETTER_AUTH_URL'),
+    secret: checkSecret(requiredEnv('BETTER_AUTH_SECRET'), baseURL),
+    baseURL,
     rateLimit: parseRateLimit(process.env),
   });
   return { db, auth };
@@ -34,10 +37,12 @@ export const getAuth = () => getServices().auth;
 
 export type Session = NonNullable<Awaited<ReturnType<typeof getSession>>>;
 
+export const findSession = (requestHeaders: Headers) =>
+  withSafeErrors(async () => getAuth().api.getSession({ headers: requestHeaders }));
+
 export async function getSession() {
   // Najpierw nagłówki: w czasie budowania przerywają renderowanie, zanim potrzebne jest .env.
-  const requestHeaders = await headers();
-  return getAuth().api.getSession({ headers: requestHeaders });
+  return findSession(await headers());
 }
 
 /** Dla stron gry. Wywołuj w `page.tsx`: layout nie renderuje się przy każdym przejściu. */

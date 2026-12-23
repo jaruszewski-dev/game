@@ -1,3 +1,5 @@
+import { ConfigError } from './safe-error';
+
 export type RateLimit = {
   /** Liczba prób w oknie, osobno dla każdego adresu IP i ścieżki. */
   max: number;
@@ -11,7 +13,7 @@ function positiveInteger(env: Env, name: string, fallback: number): number {
   const value = env[name];
   if (value === undefined) return fallback;
   if (!/^[1-9]\d*$/.test(value)) {
-    throw new Error(`${name} musi być dodatnią liczbą całkowitą, a jest "${value}"`);
+    throw new ConfigError(`${name} musi być dodatnią liczbą całkowitą, a jest "${value}"`);
   }
   return Number(value);
 }

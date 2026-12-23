@@ -2,6 +2,7 @@
 
 import { setUserLocale } from '@osada/db';
 import { cookies } from 'next/headers';
+import { withSafeErrors } from '../auth/safe-error';
 import { getDb, getSession } from '../auth/server';
 import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_OPTIONS } from './locale';
 
@@ -13,5 +14,7 @@ export async function setLocale(formData: FormData): Promise<void> {
   cookieStore.set(LOCALE_COOKIE, locale, LOCALE_COOKIE_OPTIONS);
 
   const session = await getSession();
-  if (session) await setUserLocale(getDb(), session.user.id, locale);
+  if (session) {
+    await withSafeErrors(() => setUserLocale(getDb(), session.user.id, locale));
+  }
 }
