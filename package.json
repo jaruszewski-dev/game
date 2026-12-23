@@ -13,7 +13,9 @@
     "e2e": "turbo run e2e",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "dev": "turbo run dev",
-    "format": "biome check --write ."
+    "format": "biome check --write .",
+    "db:generate": "pnpm --filter @osada/db db:generate",
+    "db:migrate": "pnpm --filter @osada/db db:migrate"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

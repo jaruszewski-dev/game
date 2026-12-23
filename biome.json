@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!scripts", "!pnpm-lock.yaml", "!docs", "!.claude", "!**/*.md"]
+    "includes": [
+      "**",
+      "!scripts",
+      "!pnpm-lock.yaml",
+      "!docs",
+      "!.claude",
+      "!packages/db/drizzle",
+      "!**/*.md"
+    ]
   },
   "formatter": {
     "enabled": true,
