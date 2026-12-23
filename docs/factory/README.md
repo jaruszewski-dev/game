@@ -33,6 +33,13 @@ https://trello.com/b/KQm4kVkI/game, obsługa tylko przez `node scripts/trello.mj
 
 Poprawki z kroków 6-9 wracają do developera, a karta do `In progress`.
 
+## Commity i PR
+Conventional Commits: `typ(zakres): opis`, np. `feat(web): dodaj kreator postaci`.
+- Typy: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `style`, `build`, `ci`, `chore`, `revert`.
+- Zakres opcjonalny: `web`, `game-core`, `game-data`, `db`, `factory`.
+- Opis po polsku, w trybie rozkazującym, bez kropki; temat do 72 znaków.
+- Tytuł PR w tym samym formacie: po scaleniu (squash) to on jest commitem na `master`.
+
 ## Ochrona przed pętlą
 - Najwyżej 3 próby na kartę, liczone łącznie dla bramki, review, testów i CI.
 - Ten sam błąd dwa razy z rzędu: od razu `Blocked`.
