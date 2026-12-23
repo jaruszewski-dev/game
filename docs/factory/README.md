@@ -1,6 +1,6 @@
 # Fabryka agentów
 
-Status: zatwierdzony przepływ, jeszcze nie sprawdzony na prawdziwym zadaniu
+Status: zatwierdzony, w użyciu
 
 Uruchomienie: `/fabryka [liczba kart]`. Działa bez udziału właściciela.
 
@@ -80,13 +80,23 @@ Conventional Commits: `typ(zakres): opis`, np. `feat(web): dodaj kreator postaci
 - Decyzji oznaczonej `DO USTALENIA` nie zgaduj: karta do `Blocked`.
 
 ## Format karty
+Karty, projekty i raporty agentów piszemy zwięźle po angielsku (mniej tokenów).
+Specki, dokumentacja, commity i PR zostają po polsku.
 ```
-Specka: ścieżka i sekcja
-Zależy od: shortLinki kart
-Faza projektowa: projektant | architekt
-Zakres: katalogi, które wolno zmieniać
-Kryteria akceptacji: sprawdzalna lista
+Goal: what exists after this card and why
+Spec: file (section)
+Depends on: shortLink (number)
+Design: projektant | architekt
+Scope: directories that may change
+Context: facts, contracts and decisions needed to start
+Out of scope: what not to build
+Acceptance criteria: checkable list
+Tests: required unit / integration / e2e scenarios
 ```
+Definicja ukończenia, wspólna dla wszystkich kart: kryteria spełnione i pokryte testami,
+`pnpm check` i `pnpm e2e` zielone, review OK, teksty w PL i EN, CI zielone, PR scalony.
+Szczegóły techniczne (pliki, typy) ustala architekt przy starcie karty, na aktualnym kodzie.
+Agentom przekazuj opis karty razem z komentarzami.
 
 ## Później
 Budżet tokenów.
