@@ -18,7 +18,13 @@
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["PORT"]
+    },
+    "e2e": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "passThroughEnv": ["PORT", "CI", "PLAYWRIGHT_BROWSERS_PATH"]
     }
   }
 }
