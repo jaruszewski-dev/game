@@ -1,12 +1,14 @@
 import enActions from './en/actions.json';
 import enCommon from './en/common.json';
 import enCrops from './en/crops.json';
+import enGame from './en/game.json';
 import enLanguageSwitcher from './en/languageSwitcher.json';
 import enMinWidth from './en/minWidth.json';
 import enObstacles from './en/obstacles.json';
 import plActions from './pl/actions.json';
 import plCommon from './pl/common.json';
 import plCrops from './pl/crops.json';
+import plGame from './pl/game.json';
 import plLanguageSwitcher from './pl/languageSwitcher.json';
 import plMinWidth from './pl/minWidth.json';
 import plObstacles from './pl/obstacles.json';
@@ -17,6 +19,7 @@ export const messages = {
     actions: plActions,
     common: plCommon,
     crops: plCrops,
+    game: plGame,
     languageSwitcher: plLanguageSwitcher,
     minWidth: plMinWidth,
     obstacles: plObstacles,
@@ -25,6 +28,7 @@ export const messages = {
     actions: enActions,
     common: enCommon,
     crops: enCrops,
+    game: enGame,
     languageSwitcher: enLanguageSwitcher,
     minWidth: enMinWidth,
     obstacles: enObstacles,
