@@ -17,7 +17,8 @@ Start: 50 monet, 20 energii.
 W sklepie na poziomie 1 są tylko nasiona zboża.
 
 ## Poziomy
-XP za oczyszczanie = wydana energia. Sianie nie daje XP. Awans uzupełnia energię.
+XP za oczyszczanie = wydana energia. W uprawie XP daje tylko zbiór,
+budowa grządki i sianie nie. Awans uzupełnia energię.
 
 | Poziom | XP łącznie | Odblokowuje |
 |---|---|---|
