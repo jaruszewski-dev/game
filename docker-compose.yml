@@ -1,0 +1,22 @@
+name: osada
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: osada
+      POSTGRES_PASSWORD: osada
+      POSTGRES_DB: osada
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # Od wersji 18 obraz trzyma dane w podkatalogu wersji, nie w .../data.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U osada -d osada"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  postgres-data:

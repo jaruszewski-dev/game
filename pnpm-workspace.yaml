@@ -5,3 +5,6 @@ packages:
 catalog:
   typescript: ~7.1.2
   vitest: ^5.1.2
+
+allowBuilds:
+  esbuild: false
