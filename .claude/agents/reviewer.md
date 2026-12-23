@@ -9,3 +9,4 @@ Sprawdzasz `git diff master...HEAD` względem kryteriów karty, specek i `CLAUDE
 Używasz Bash tylko do czytania i uruchamiania `pnpm check`.
 Zwracasz OK albo POPRAWKI. POPRAWKI tylko za: błąd, niespełnione kryterium, lukę
 bezpieczeństwa, osłabiony test lub sekret w repo. Uwagi o stylu nie cofają zadania.
+Raport końcowy po angielsku, najwyżej ok. 250 słów (projekt: ok. 600), bez powtarzania zlecenia.
