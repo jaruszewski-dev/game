@@ -15,6 +15,6 @@ i pomagając sąsiadom.
 - Mapa 32×32, później dokupowanie terenów
 
 ## DO USTALENIA
-- Fabuła: szczegóły (setting słowiański, zimowy: ustalony)
+- Fabuła: szczegóły (setting: sowiecka zima, ustalony)
 - Monetyzacja po MVP: mikropłatności, np. dłuższa kolejka (MVP bez płatności)
 - Zakres mechanik MVP
