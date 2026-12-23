@@ -547,6 +547,19 @@
   content: "";
 }
 
+/* Szyld z nazwą gry: okno z nagłówkiem wielkości plakatu. */
+.ui-title-sign .ui-window-header {
+  justify-content: center;
+  padding-block: 34px 20px;
+}
+
+.ui-title-sign .ui-window-title {
+  font-size: 5.5rem;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-shadow: 0 5px 0 var(--color-red-dark);
+}
+
 /* ---------- Przełącznik ---------- */
 
 .ui-toggle {
