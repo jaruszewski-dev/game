@@ -1,20 +1,44 @@
-# Rozgrywka
+# Rozgrywka (MVP)
 
-Status: szkic (propozycja do dyskusji)
+Status: szkic. „PROPOZYCJA” oznacza, że właściciel jeszcze tego nie potwierdził.
 
-## Pętla krótka (minuty)
-Kliknij akcję → wydaj energię → zbierz surowce, monety, XP.
+## Start
+- Po pierwszym logowaniu kreator postaci: płeć, podstawowa fryzura, kolor włosów z koła RGB (brwi w tym samym).
+- 20 energii, 50 monet, jedna postać (jedyny robotnik).
 
-## Pętla średnia (godziny)
-Zasiej / nakarm → odczekaj realny czas → zbierz → wydaj na budynki i ozdoby.
+## Robotnik
+- Wykonuje jedną czynność naraz; w trakcie nie może zacząć innej.
+- Wzrost roślin nie zajmuje robotnika.
+- Kolejka: 3 czynności, licząc trwającą. Po MVP więcej miejsc za mikropłatność, więc limit jest parametrem gracza.
+- PROPOZYCJA: energia schodzi przy dodaniu do kolejki, anulowanie ją zwraca.
 
-## Pętla długa (tygodnie)
-Linie questów → nowe tereny, budynki, postacie → kolekcje i poziomy.
+## Mapa
+- 32×32, identyczna dla każdego gracza (stała definicja w `game-data`).
+- Ok. 3/4 zarośnięte, od jednej strony (północny wschód); postać startuje po przeciwnej, nie na środku.
+- Blisko startu trawa, krzaki i małe drzewa; duże drzewa głównie z tyłu, pojedyncze też blisko.
+- Każda przeszkoda zajmuje 1×1.
 
-## Mechaniki kandydackie
-Energia, uprawy, zwierzęta, wycinka i oczyszczanie terenu, zagrożenia (dzikie zwierzęta),
-budowa wieloetapowa, rzemiosło, kolekcje, odwiedziny sąsiadów.
+## Oczyszczanie
+| Przeszkoda | Energia | Czas |
+|---|---|---|
+| wysoka trawa | 1 | 2:00 |
+| krzaki | 2 | 2:30 |
+| uschnięte drzewo | 2 | 5:00 |
+| małe drzewo | 4 | 10:00 |
+| duże drzewo | 6 | 15:00 |
+
+## Uprawa
+1. Grządka (1×1) na oczyszczonym polu: 1 energia, 5:00.
+2. Zasianie (tylko na grządce): 1 energia, 0:30, koszt nasion.
+3. Wzrost (czasy w 04-ekonomia).
+4. Zbiór: 1 sztuka produktu.
+- Zbiór: 0 energii, 0:10. Grządka zostaje, rośliny nie więdną.
+
+## Poza MVP
+Sprzedaż i market do sprzedawania, samouczek, questy i postacie niezależne.
 
 ## DO USTALENIA
-- Które mechaniki wchodzą do MVP
-- Czy rośliny więdną, gdy gracz nie wróci na czas
+- Liczba fryzur (propozycja: 3 na płeć)
+
+## Pogoda
+Zima: śnieg na ziemi i padające płatki.

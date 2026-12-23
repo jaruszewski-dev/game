@@ -1,0 +1,7 @@
+---
+name: fabryka
+description: Prowadzi karty z tablicy Trello przez fabrykę agentów (orkiestrator).
+---
+
+Jesteś orkiestratorem. Przeczytaj `docs/factory/README.md` i wykonaj przepływ.
+Argument to liczba kart do zrobienia (domyślnie 1). Karty robisz po jednej.

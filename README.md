@@ -8,4 +8,4 @@ Oryginalny świat, postacie, grafika i muzyka.
 - `packages/` – współdzielone biblioteki (logika gry, typy, dane)
 - `docs/specs/` – specyfikacje, źródło prawdy
 - `docs/decisions/` – decyzje architektoniczne (ADR)
-- `docs/factory/` – zasady i zadania dla fabryki agentów
+- `docs/factory/` – przepływ fabryki agentów (zadania są na Trello)
