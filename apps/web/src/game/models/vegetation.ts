@@ -1,12 +1,7 @@
 import { type BufferGeometry, Vector3 } from 'three';
 import { PALETTE } from '../scene/palette';
-import { MeshBuilder, ring } from './mesh-builder';
+import { MeshBuilder, polar, ring, TURN } from './mesh-builder';
 import { createRandom, type Random } from './random';
-
-const TURN = Math.PI * 2;
-
-const polar = (angle: number, radius: number, y: number) =>
-  new Vector3(radius * Math.cos(angle), y, radius * Math.sin(angle));
 
 /**
  * Kopczyk śniegu pod rośliną. Zaczyna się pod ziemią i wystaje ponad `MAX_GROUND_RELIEF`,

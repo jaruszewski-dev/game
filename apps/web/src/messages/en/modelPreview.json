@@ -1,5 +1,19 @@
 {
   "title": "Model preview",
   "cameraHint": "Left button pans, right button rotates, wheel zooms.",
-  "sceneLabel": "Plant models with their variants on snow"
+  "sets": {
+    "vegetation": "Vegetation",
+    "crops": "Crops"
+  },
+  "setsLabel": "Model set",
+  "sceneLabels": {
+    "vegetation": "Plant models with their variants on snow",
+    "crops": "Garden bed and crop growth stages on snow"
+  },
+  "bed": "Garden bed",
+  "stages": {
+    "sown": "Sown",
+    "growing": "Growing",
+    "ready": "Ready"
+  }
 }

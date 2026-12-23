@@ -11,6 +11,7 @@
       "!scripts",
       "!pnpm-lock.yaml",
       "!docs",
+      "!apps/web/src/components/ui/assets",
       "!.claude",
       "!packages/db/drizzle",
       "!**/*.md"

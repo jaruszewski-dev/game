@@ -1,5 +1,19 @@
 {
   "title": "Podgląd modeli",
   "cameraHint": "Lewy przycisk przesuwa, prawy obraca, kółko przybliża.",
-  "sceneLabel": "Modele roślin z wariantami na śniegu"
+  "sets": {
+    "vegetation": "Roślinność",
+    "crops": "Uprawy"
+  },
+  "setsLabel": "Zestaw modeli",
+  "sceneLabels": {
+    "vegetation": "Modele roślin z wariantami na śniegu",
+    "crops": "Grządka i etapy wzrostu upraw na śniegu"
+  },
+  "bed": "Grządka",
+  "stages": {
+    "sown": "Zasiane",
+    "growing": "Rośnie",
+    "ready": "Gotowe"
+  }
 }
