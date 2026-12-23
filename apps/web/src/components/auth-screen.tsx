@@ -12,12 +12,12 @@ export async function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
   const t = await getTranslations(`auth.${mode}`);
 
   return (
-    <main className="relative isolate flex min-h-screen items-center justify-center py-16">
+    <main className="relative isolate flex min-h-screen items-center justify-center py-9">
       <WinterBackdrop />
       <GameWindow
         title={t('title')}
         headingLevel={1}
-        className="ui-hanging-sign w-[480px]"
+        className="ui-hanging-sign w-[540px]"
         footer={
           <>
             <p className="mr-auto self-center text-cream">{t('switchText')}</p>

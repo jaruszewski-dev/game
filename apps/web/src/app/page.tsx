@@ -21,7 +21,7 @@ export default async function HomePage() {
           <p className="text-lg">{t('common.tagline')}</p>
           {session ? (
             <>
-              <ButtonLink href="/game" size="lg" icon="house">
+              <ButtonLink href="/game" size="lg">
                 {t('game.enter')}
               </ButtonLink>
               <LogoutButton />

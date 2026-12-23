@@ -41,9 +41,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
   return (
     <form action={submit} noValidate className="flex flex-col gap-5">
-      <p>{t(`${mode}.text`)}</p>
-      {error && !emailError && !passwordError && (
+      {error && !emailError && !passwordError ? (
+        // Zamiast powitania, żeby okno z błędem mieściło się w 720 px.
         <ErrorMessage title={t('errorTitle')}>{t(`errors.${error}`)}</ErrorMessage>
+      ) : (
+        <p>{t(`${mode}.text`)}</p>
       )}
       <TextField
         label={t('email')}
