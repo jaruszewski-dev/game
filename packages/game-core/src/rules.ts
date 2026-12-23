@@ -1,6 +1,7 @@
 import { clear } from './clearing';
 import type { CancelActionCommand, Command, CommandResult, Rejection } from './commands';
 import { refundEnergy, settleEnergy, spendEnergy } from './energy';
+import { buySeeds, harvest, sow, till } from './farming';
 import {
   type FarmState,
   isUnlocked,
@@ -149,7 +150,10 @@ export const queueSchedule = ({
   });
 };
 
-const shippedRules = createRules({ actions: { clear }, instant: {} });
+const shippedRules = createRules({
+  actions: { clear, till, sow, harvest },
+  instant: { buySeeds },
+});
 
 export const settleFarm: (state: FarmState, now: number) => FarmState = shippedRules.settleFarm;
 
