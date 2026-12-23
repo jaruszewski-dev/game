@@ -1,4 +1,3 @@
 export * from './data';
+export { START_MAP } from './map';
 export * from './schemas';
-
-export const START_MAP_SIZE = 32;
