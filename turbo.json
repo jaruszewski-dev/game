@@ -19,12 +19,28 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["PORT"]
+      "passThroughEnv": [
+        "PORT",
+        "DATABASE_URL",
+        "BETTER_AUTH_SECRET",
+        "BETTER_AUTH_URL",
+        "AUTH_RATE_LIMIT_MAX",
+        "AUTH_RATE_LIMIT_WINDOW_SECONDS"
+      ]
     },
     "e2e": {
       "dependsOn": ["build"],
       "cache": false,
-      "passThroughEnv": ["PORT", "CI", "PLAYWRIGHT_BROWSERS_PATH"]
+      "passThroughEnv": [
+        "PORT",
+        "CI",
+        "PLAYWRIGHT_BROWSERS_PATH",
+        "DATABASE_URL",
+        "BETTER_AUTH_SECRET",
+        "BETTER_AUTH_URL",
+        "AUTH_RATE_LIMIT_MAX",
+        "AUTH_RATE_LIMIT_WINDOW_SECONDS"
+      ]
     }
   }
 }
