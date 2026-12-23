@@ -9,6 +9,7 @@ const USAGE = `użycie:
   trello.mjs cards <lista>
   trello.mjs show <karta>
   trello.mjs create <lista> <tytuł> [plik-z-opisem]
+  trello.mjs update <karta> <plik-z-opisem>
   trello.mjs move <karta> <lista>
   trello.mjs comment <karta> <tekst>`;
 
@@ -70,6 +71,10 @@ async function main([command, a, b, c]) {
     const desc = c ? readFileSync(c, 'utf8') : '';
     const card = await api('POST', 'cards', { idList: list.id, name: b, desc, pos: 'bottom' });
     console.log(card.shortLink);
+  } else if (command === 'update' && a && b) {
+    const card = await ownCard(a);
+    await api('PUT', `cards/${card.shortLink}`, { desc: readFileSync(b, 'utf8') });
+    console.log(`${card.shortLink} zaktualizowana`);
   } else if (command === 'move' && a && b) {
     const card = await ownCard(a);
     const list = findList(await boardLists(), b);
