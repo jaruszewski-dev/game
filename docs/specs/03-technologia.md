@@ -43,7 +43,7 @@ Wersje sprawdzone 2026-12-23; dokładne przypina lockfile.
 ## Model gry
 Serwer jest autorytatywny. Klient nigdy nie przysyła wyniku, tylko komendę.
 
-1. Klient wysyła np. `{ type: "harvest", objectId, commandId, revision }`.
+1. Klient wysyła np. `{ type: "harvest", x, y, commandId, revision }`.
 2. Klient od razu pokazuje przewidywany wynik, licząc go przez `game-core`.
 3. `POST /api/commands` sprawdza sesję i schemat zod, blokuje wiersz farmy, wywołuje
    `applyCommand(state, command, now)` i zapisuje stan w jednej transakcji.

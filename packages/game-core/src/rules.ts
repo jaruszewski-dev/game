@@ -1,6 +1,13 @@
+import { clear } from './clearing';
 import type { CancelActionCommand, Command, CommandResult, Rejection } from './commands';
 import { refundEnergy, settleEnergy, spendEnergy } from './energy';
-import { type FarmState, type QueuedAction, type TileCommand, tileCommandSchema } from './state';
+import {
+  type FarmState,
+  isUnlocked,
+  type QueuedAction,
+  type TileCommand,
+  tileCommandSchema,
+} from './state';
 
 export type AnyCommand = { type: string; [field: string]: unknown };
 
@@ -67,6 +74,7 @@ export const createRules = (definitions: {
     if (actions.length >= state.queueLimit) return reject('queueFull');
     if (actions.some((action) => action.command.x === command.x && action.command.y === command.y))
       return reject('tileBusy');
+    if (!isUnlocked(state.unlockedAreas, command)) return reject('tileLocked');
 
     const prepared = actionDefinition(command.type).prepare(state, command, now);
     if (!prepared.ok) return prepared;
@@ -141,7 +149,7 @@ export const queueSchedule = ({
   });
 };
 
-const shippedRules = createRules({ actions: {}, instant: {} });
+const shippedRules = createRules({ actions: { clear }, instant: {} });
 
 export const settleFarm: (state: FarmState, now: number) => FarmState = shippedRules.settleFarm;
 

@@ -63,6 +63,17 @@ const queueSchema = z
     { error: 'Na jednym polu może być tylko jedna czynność' },
   );
 
+type TilePosition = { x: number; y: number };
+
+/** Pole poza mapą też jest zablokowane: nie należy do żadnego terenu. */
+export const isUnlocked = (
+  areas: readonly z.infer<typeof areaSchema>[],
+  { x, y }: TilePosition,
+): boolean =>
+  areas.some(
+    (area) => x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height,
+  );
+
 export const farmStateSchema = z
   .strictObject({
     schemaVersion: z.literal(FARM_SCHEMA_VERSION),
@@ -86,18 +97,15 @@ export const farmStateSchema = z
     { error: 'Na jednym polu może być tylko jeden obiekt' },
   )
   .refine(
-    ({ objects, unlockedAreas }) =>
-      objects.every(({ x, y }) =>
-        unlockedAreas.some(
-          (area) =>
-            x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height,
-        ),
-      ),
+    ({ objects, unlockedAreas }) => objects.every((object) => isUnlocked(unlockedAreas, object)),
     { error: 'Obiekt musi leżeć na odblokowanym terenie' },
   );
 
 export type FarmState = z.infer<typeof farmStateSchema>;
 export type FarmObject = z.infer<typeof farmObjectSchema>;
+
+export const objectAt = ({ objects }: FarmState, { x, y }: TilePosition): FarmObject | undefined =>
+  objects.find((object) => object.x === x && object.y === y);
 
 export type FarmStateErrorCode = 'unknownSchemaVersion' | 'invalidState';
 
