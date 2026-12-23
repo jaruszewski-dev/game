@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { type EnergyState, energyStateSchema, settleEnergy, spendEnergy } from './index';
+import {
+  type EnergyState,
+  energyStateSchema,
+  refundEnergy,
+  settleEnergy,
+  spendEnergy,
+} from './index';
 
 // Liczby z docs/specs/04-ekonomia.md, sekcja „Energia”: 1 energia co 3 minuty, maksimum 20.
 const T0 = 1_800_000_000_000;
@@ -99,6 +105,42 @@ describe('spendEnergy', () => {
     const input = energy(20);
     spendEnergy(input, 5, T0 + HOUR);
     expect(input).toEqual(energy(20));
+  });
+});
+
+describe('refundEnergy', () => {
+  it('poniżej maksimum zachowuje rozpoczęty odcinek odnawiania', () => {
+    const state = refundEnergy(energy(10), 4, T0 + 100_000);
+    expect(state).toEqual(energy(14));
+    expect(settleEnergy(state, T0 + 179_999).value).toBe(14);
+    expect(settleEnergy(state, T0 + 180_000).value).toBe(15);
+  });
+
+  it('dolicza energię odnowioną do chwili zwrotu', () => {
+    expect(refundEnergy(energy(10), 4, T0 + 2 * INTERVAL + 1)).toEqual(
+      energy(16, T0 + 2 * INTERVAL),
+    );
+  });
+
+  it.each([
+    { value: 14, elapsed: 0, amount: 6 },
+    { value: 17, elapsed: 0, amount: 6 },
+    { value: 14, elapsed: 3 * INTERVAL, amount: 6 },
+    { value: 20, elapsed: 0, amount: 1 },
+  ])('$value po $elapsed ms i zwrot $amount daje najwyżej 20', ({ value, elapsed, amount }) => {
+    expect(refundEnergy(energy(value), amount, T0 + elapsed).value).toBe(20);
+  });
+
+  it('po zwrocie do pełna odnawianie liczy się od następnego wydania', () => {
+    const spentAt = T0 + 100_000;
+    const state = spend(refundEnergy(energy(17), 6, T0 + 50_000), 1, spentAt);
+    expect(state).toEqual(energy(19, spentAt));
+  });
+
+  it('nie zmienia argumentu', () => {
+    const input = energy(10);
+    refundEnergy(input, 4, T0 + HOUR);
+    expect(input).toEqual(energy(10));
   });
 });
 

@@ -62,7 +62,8 @@ Nazwy i opisy w `game-data` to klucze tłumaczeń.
 - `command_log`: `farm_id`, `command_id` (unikalne w farmie), `payload`, `created_at`
 
 Stan farmy to jeden dokument, walidowany zod. Zmiana jego kształtu podbija `schema_version`
-i wymaga migracji w `game-core`.
+i wymaga migracji w `game-core`. Wyjątek: dopóki farmy nie są zapisywane w bazie (przed kartą 12),
+zmiana kształtu nie podbija wersji.
 
 ## Mapa
 - Start: 32×32 kafelki.
