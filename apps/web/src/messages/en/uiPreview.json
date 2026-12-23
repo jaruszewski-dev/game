@@ -1,0 +1,98 @@
+{
+  "title": "Interface components",
+  "intro": "Every element of the kit in every state. The top part is live: click, type, move with the Tab key.",
+  "sections": {
+    "live": "In use",
+    "button": "Button",
+    "textField": "Text input",
+    "select": "Select",
+    "window": "Window",
+    "progress": "Progress bar",
+    "counter": "Counter",
+    "icon": "Icon",
+    "error": "Error message",
+    "type": "Lettering"
+  },
+  "states": {
+    "normal": "normal",
+    "hover": "hover",
+    "pressed": "pressed",
+    "focus": "focus",
+    "disabled": "disabled",
+    "error": "error"
+  },
+  "button": {
+    "primary": "Play",
+    "secondary": "Back",
+    "accent": "Buy seeds",
+    "small": "Small",
+    "medium": "Medium",
+    "large": "Large",
+    "close": "Close",
+    "addCoins": "Add coins",
+    "retry": "Try again"
+  },
+  "field": {
+    "email": "E-mail address",
+    "emailPlaceholder": "you@example.com",
+    "password": "Password",
+    "passwordHint": "At least 8 characters.",
+    "emailError": "The address is missing the @ sign.",
+    "crop": "Crop",
+    "cropError": "Choose what to sow.",
+    "name": "Settler's name",
+    "nameValue": "Goose Snowdrift"
+  },
+  "crops": {
+    "wheat": "Wheat",
+    "potatoes": "Potatoes",
+    "carrots": "Carrots",
+    "tomatoes": "Tomatoes (from level 4)"
+  },
+  "window": {
+    "login": "House at the edge of the wild",
+    "loginText": "The stove is warm. Give your address and password and we will open the door.",
+    "shop": "Seed shop",
+    "shopText": "In winter, anything stubborn enough will grow.",
+    "plain": "Notice",
+    "plainText": "Snow on the road. Please return to work slowly and in warm boots."
+  },
+  "progress": {
+    "energy": "Energy",
+    "chopping": "Chopping a tree",
+    "growth": "Wheat growth",
+    "noEnergy": "Out of energy"
+  },
+  "counter": {
+    "coins": "Coins",
+    "energy": "Energy",
+    "harvest": "Harvest"
+  },
+  "error": {
+    "title": "The door is frozen shut",
+    "text": "The address or password does not match. Check them and try again.",
+    "short": "No connection to the settlement"
+  },
+  "icons": {
+    "alert": "Alert",
+    "arrowDown": "Down",
+    "arrowUp": "Up",
+    "check": "Done",
+    "chevronDown": "Expand",
+    "close": "Close",
+    "lock": "Lock",
+    "mail": "Mail",
+    "user": "Person",
+    "basket": "Harvest basket",
+    "clock": "Clock",
+    "coin": "Coin",
+    "energy": "Energy",
+    "house": "House",
+    "seeds": "Seeds",
+    "snowflake": "Snowflake"
+  },
+  "type": {
+    "poster": "Zażółć gęślą jaźń",
+    "body": "Pchnąć w tę łódź jeża lub ośm skrzyń fig. 0123456789"
+  }
+}

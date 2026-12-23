@@ -1,0 +1,98 @@
+{
+  "title": "Komponenty interfejsu",
+  "intro": "Wszystkie elementy zestawu we wszystkich stanach. Górna część działa naprawdę: kliknij, wpisz, przejdź klawiszem Tab.",
+  "sections": {
+    "live": "W użyciu",
+    "button": "Przycisk",
+    "textField": "Pole tekstowe",
+    "select": "Lista wyboru",
+    "window": "Okno",
+    "progress": "Pasek postępu",
+    "counter": "Licznik",
+    "icon": "Ikona",
+    "error": "Komunikat błędu",
+    "type": "Litery"
+  },
+  "states": {
+    "normal": "zwykły",
+    "hover": "najechany",
+    "pressed": "wciśnięty",
+    "focus": "fokus",
+    "disabled": "nieaktywny",
+    "error": "błąd"
+  },
+  "button": {
+    "primary": "Zagraj",
+    "secondary": "Wróć",
+    "accent": "Kup nasiona",
+    "small": "Mały",
+    "medium": "Średni",
+    "large": "Duży",
+    "close": "Zamknij",
+    "addCoins": "Dodaj monety",
+    "retry": "Spróbuj ponownie"
+  },
+  "field": {
+    "email": "Adres e-mail",
+    "emailPlaceholder": "ty@przyklad.pl",
+    "password": "Hasło",
+    "passwordHint": "Co najmniej 8 znaków.",
+    "emailError": "W adresie brakuje znaku @.",
+    "crop": "Uprawa",
+    "cropError": "Wybierz, co posiać.",
+    "name": "Imię osadnika",
+    "nameValue": "Źdźbło Żółć"
+  },
+  "crops": {
+    "wheat": "Zboże",
+    "potatoes": "Ziemniaki",
+    "carrots": "Marchew",
+    "tomatoes": "Pomidory (od poziomu 4)"
+  },
+  "window": {
+    "login": "Dom na skraju puszczy",
+    "loginText": "Piec już grzeje. Podaj adres i hasło, a otworzymy drzwi.",
+    "shop": "Sklep z nasionami",
+    "shopText": "Zimą rośnie wszystko, co ma dość uporu.",
+    "plain": "Ogłoszenie",
+    "plainText": "Śnieg na drodze. Proszę wracać do pracy powoli i w ciepłych butach."
+  },
+  "progress": {
+    "energy": "Energia",
+    "chopping": "Rąbanie drzewa",
+    "growth": "Wzrost zboża",
+    "noEnergy": "Brak energii"
+  },
+  "counter": {
+    "coins": "Monety",
+    "energy": "Energia",
+    "harvest": "Plony"
+  },
+  "error": {
+    "title": "Drzwi przymarzły",
+    "text": "Adres lub hasło się nie zgadza. Sprawdź je i spróbuj jeszcze raz.",
+    "short": "Brak połączenia z osadą"
+  },
+  "icons": {
+    "alert": "Uwaga",
+    "arrowDown": "W dół",
+    "arrowUp": "W górę",
+    "check": "Gotowe",
+    "chevronDown": "Rozwiń",
+    "close": "Zamknij",
+    "lock": "Kłódka",
+    "mail": "Poczta",
+    "user": "Osoba",
+    "basket": "Kosz plonów",
+    "clock": "Zegar",
+    "coin": "Moneta",
+    "energy": "Energia",
+    "house": "Dom",
+    "seeds": "Nasiona",
+    "snowflake": "Płatek śniegu"
+  },
+  "type": {
+    "poster": "Zażółć gęślą jaźń",
+    "body": "Pchnąć w tę łódź jeża lub ośm skrzyń fig. 0123456789"
+  }
+}
