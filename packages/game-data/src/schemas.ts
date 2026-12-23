@@ -65,6 +65,28 @@ export const levelsSchema = z
     { error: 'Progi XP muszą zaczynać się od 0 i ściśle rosnąć' },
   );
 
+/** Współrzędne mogą być ujemne: teren można dokupić także na zachód i północ. */
+export const tilePositionSchema = z.strictObject({ x: z.int(), y: z.int() });
+
+export const mapObstacleSchema = z.strictObject({
+  x: z.int(),
+  y: z.int(),
+  obstacleId: obstacleIdSchema,
+});
+
+export const startMapSchema = z
+  .strictObject({
+    start: tilePositionSchema,
+    obstacles: z.array(mapObstacleSchema),
+  })
+  .refine(
+    ({ obstacles }) => new Set(obstacles.map(({ x, y }) => `${x},${y}`)).size === obstacles.length,
+    { error: 'Na jednym polu może być tylko jedna przeszkoda' },
+  )
+  .refine(({ start, obstacles }) => !obstacles.some(({ x, y }) => x === start.x && y === start.y), {
+    error: 'Pole startowe musi być puste',
+  });
+
 export type ObstacleId = z.infer<typeof obstacleIdSchema>;
 export type CropId = z.infer<typeof cropIdSchema>;
 export type ActionId = z.infer<typeof actionIdSchema>;
@@ -74,3 +96,6 @@ export type Action = z.infer<typeof actionSchema>;
 export type Level = z.infer<typeof levelSchema>;
 export type Start = z.infer<typeof startSchema>;
 export type Energy = z.infer<typeof energySchema>;
+export type TilePosition = z.infer<typeof tilePositionSchema>;
+export type MapObstacle = z.infer<typeof mapObstacleSchema>;
+export type StartMap = z.infer<typeof startMapSchema>;

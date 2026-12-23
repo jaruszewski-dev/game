@@ -66,6 +66,8 @@ i wymaga migracji w `game-core`.
 
 ## Mapa
 - Start: 32×32 kafelki.
+- Osie: `x` rośnie na wschód, `y` na południe; `(0, 0)` to północno-zachodni róg mapy startowej.
+  W scenie 3D `worldX = x`, `worldZ = y`.
 - Stan przechowuje listę odblokowanych prostokątów, a współrzędne mogą być ujemne,
   więc dokupienie terenu nie przesuwa istniejących obiektów.
 - Samo kupowanie terenu jest poza MVP.
