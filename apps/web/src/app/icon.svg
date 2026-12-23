@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Osada</title>
+  <rect width="64" height="64" rx="14" fill="#5b93d6"/>
+  <path d="M0 48h64v2a14 14 0 0 1-14 14H14A14 14 0 0 1 0 50z" fill="#fbfbfc"/>
+  <path d="M15 30h34v22H15z" fill="#7f8db6"/>
+  <path d="M27 38h10v14H27z" fill="#ffd3a1"/>
+  <path d="M32 9 57 33H7z" fill="#fbfbfc"/>
+  <path d="M32 9 57 33H32z" fill="#d9e6f5"/>
+</svg>
