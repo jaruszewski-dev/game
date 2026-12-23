@@ -7,7 +7,7 @@ Uruchomienie: `/fabryka [liczba kart]`. Działa bez udziału właściciela.
 ## Role
 | Rola | Kto | Zadanie |
 |---|---|---|
-| Orkiestrator | główna sesja | wybiera kartę, woła agentów, przesuwa karty, liczy próby, scala PR |
+| Orkiestrator | główna sesja | wybiera karty, woła agentów, przesuwa karty, liczy próby, kolejkuje i scala PR |
 | Analityk | `analityk` | dzieli Backlog i specki na karty w To Do |
 | Projektowanie | `projektant` (modele, dźwięki) albo `architekt` (reszta) | przed kodem |
 | Testy | `tester` | jednostkowe przed implementacją, e2e po review |
@@ -23,7 +23,8 @@ https://trello.com/b/KQm4kVkI/game, obsługa tylko przez `node scripts/trello.mj
    Za dużą lub nieprecyzyjną kartę analityk najpierw dzieli. Gdy nie ma czego przenieść, zakończ.
 2. Wybierz z `To Do` najlepszy następny krok: wszystkie zależności w `Done`, potem ten,
    który odblokowuje najwięcej. Przenieś do `In progress`.
-3. `git switch master && git pull`, branch `task/<shortLink>-<nazwa>`.
+3. `git fetch`, potem `git worktree add ../game-worktrees/<shortLink> -b task/<shortLink>-<nazwa> origin/master`.
+   Agenci tej karty pracują wyłącznie w tym katalogu.
 4. Projektant albo architekt.
 5. Tester w trybie "unit" (pomiń, gdy nie ma czego testować, i napisz dlaczego).
 6. Developer. Bramka: `pnpm check`.
@@ -33,6 +34,25 @@ https://trello.com/b/KQm4kVkI/game, obsługa tylko przez `node scripts/trello.mj
 10. Po zielonym CI: `gh pr merge --squash --delete-branch`, karta do `Done`, komentarz z linkiem do PR.
 
 Poprawki z kroków 6-9 wracają do developera, a karta do `In progress`.
+
+## Praca równoległa
+Orkiestrator prowadzi najwyżej **3 karty** naraz i sam pilnuje kolizji (bez osobnego agenta).
+
+Kartę można wziąć, gdy:
+- wszystkie zależności są w `Done`,
+- jej zakres nie nachodzi na zakres kart w toku (za szeroki zakres zawęź na karcie przed startem),
+- najwyżej jedna karta w toku dodaje migracje bazy albo zależności.
+
+Scalanie:
+- PR-y po jednym, w kolejności gotowości.
+- Przed scaleniem `gh pr update-branch`, potem ponownie zielone CI.
+- Konflikt rozwiązuje developer tej karty; potem znów bramka, review i testy. To zużywa próbę.
+- `pnpm-lock.yaml` przy konflikcie generuj od nowa (`pnpm install`), nie scalaj ręcznie.
+- Tłumaczenia dziel na osobne pliki dla funkcji.
+
+Izolacja: każdy worktree ma własny port i własną bazę testową. `.env` nie jest w gicie, więc
+skrypt Trello uruchamiaj z głównego katalogu, a w worktree twórz `.env` z `.env.example`.
+Po scaleniu: `git worktree remove`.
 
 ## Commity i PR
 Conventional Commits: `typ(zakres): opis`, np. `feat(web): dodaj kreator postaci`.
@@ -47,7 +67,8 @@ Conventional Commits: `typ(zakres): opis`, np. `feat(web): dodaj kreator postaci
 - Każdy zwrot to komentarz na karcie: `próba N/3: powód`. Licznik czytaj z komentarzy,
   więc nie zeruje się po przerwaniu sesji.
 - `Blocked`: komentarz z powodem, PR (jeśli jest) zostaje otwarty, przejdź do następnej
-  karty, która od niej nie zależy. Dwie zablokowane pod rząd: zakończ i zgłoś.
+  karty, która od niej nie zależy. Dwie zablokowane pod rząd: nie bierz nowych, dokończ
+  te w toku i zgłoś.
 
 ## Zasady
 - Nigdy nie scalaj przy czerwonym lub niezakończonym CI i nie pushuj prosto na `master`.
@@ -66,4 +87,4 @@ Kryteria akceptacji: sprawdzalna lista
 ```
 
 ## Później
-Równoległe karty w git worktree, budżet tokenów, testy e2e w CI (dochodzą z pierwszym Playwrightem).
+Budżet tokenów, testy e2e w CI (dochodzą z pierwszym Playwrightem).
