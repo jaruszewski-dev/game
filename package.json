@@ -10,7 +10,7 @@
     "test": "node --test \"scripts/**/*.test.mjs\" && turbo run test",
     "lint": "biome check .",
     "typecheck": "turbo run typecheck",
-    "e2e": "pnpm -r --if-present e2e",
+    "e2e": "turbo run e2e",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "dev": "turbo run dev",
     "format": "biome check --write ."
