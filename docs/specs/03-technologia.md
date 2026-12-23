@@ -43,7 +43,7 @@ Wersje sprawdzone 2026-12-23; dokładne przypina lockfile.
 ## Model gry
 Serwer jest autorytatywny. Klient nigdy nie przysyła wyniku, tylko komendę.
 
-1. Klient wysyła np. `{ type: "harvest", objectId, commandId, revision }`.
+1. Klient wysyła np. `{ type: "harvest", x, y, commandId, revision }`.
 2. Klient od razu pokazuje przewidywany wynik, licząc go przez `game-core`.
 3. `POST /api/commands` sprawdza sesję i schemat zod, blokuje wiersz farmy, wywołuje
    `applyCommand(state, command, now)` i zapisuje stan w jednej transakcji.
@@ -62,7 +62,8 @@ Nazwy i opisy w `game-data` to klucze tłumaczeń.
 - `command_log`: `farm_id`, `command_id` (unikalne w farmie), `payload`, `created_at`
 
 Stan farmy to jeden dokument, walidowany zod. Zmiana jego kształtu podbija `schema_version`
-i wymaga migracji w `game-core`.
+i wymaga migracji w `game-core`. Wyjątek: dopóki farmy nie są zapisywane w bazie (przed kartą 12),
+zmiana kształtu nie podbija wersji.
 
 ## Mapa
 - Start: 32×32 kafelki.

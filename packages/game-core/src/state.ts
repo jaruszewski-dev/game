@@ -2,7 +2,10 @@ import { mapObstacleSchema, START, START_MAP, START_MAP_SIZE } from '@osada/game
 import { z } from 'zod';
 import { energyStateSchema } from './energy';
 
-/** Zmiana kształtu stanu podbija wersję i wymaga migracji w `loadFarmState`. */
+/**
+ * Zmiana kształtu stanu podbija wersję i wymaga migracji w `loadFarmState`. Obowiązuje od karty 12,
+ * która zaczyna zapisywać farmy; wcześniej nie ma czego migrować, więc wersja zostaje 1.
+ */
 export const FARM_SCHEMA_VERSION = 1;
 
 const positiveInt = z.int().positive();
@@ -21,6 +24,56 @@ const farmObjectSchema = z.strictObject({
   ...mapObstacleSchema.shape,
 });
 
+/** Komenda czynności na polu; dodatkowe pola (np. `cropId`) należą do konkretnej czynności. */
+export const tileCommandSchema = z.looseObject({ type: z.string(), x: z.int(), y: z.int() });
+
+export type TileCommand = z.infer<typeof tileCommandSchema>;
+
+/** Koszt i czas są zapisane przy dodaniu, więc zmiana balansu nie rusza czynności w kolejce. */
+export type QueuedAction<C extends TileCommand = TileCommand> = {
+  id: number;
+  energyCost: number;
+  durationMs: number;
+  command: C;
+};
+
+const queuedActionSchema = z.strictObject({
+  id: positiveInt,
+  energyCost: nonNegativeInt,
+  durationMs: positiveInt,
+  command: tileCommandSchema,
+});
+
+/** `startedAt` to początek pierwszej (trwającej) czynności; przy pustej kolejce nic nie znaczy. */
+const queueSchema = z
+  .strictObject({
+    startedAt: nonNegativeInt,
+    nextActionId: positiveInt,
+    actions: z.array(queuedActionSchema),
+  })
+  .refine(({ actions }) => new Set(actions.map(({ id }) => id)).size === actions.length, {
+    error: 'Id czynności muszą być unikalne',
+  })
+  .refine(({ actions, nextActionId }) => actions.every(({ id }) => id < nextActionId), {
+    error: 'Id czynności musi być mniejsze od nextActionId',
+  })
+  .refine(
+    ({ actions }) =>
+      new Set(actions.map(({ command }) => `${command.x},${command.y}`)).size === actions.length,
+    { error: 'Na jednym polu może być tylko jedna czynność' },
+  );
+
+type TilePosition = { x: number; y: number };
+
+/** Pole poza mapą też jest zablokowane: nie należy do żadnego terenu. */
+export const isUnlocked = (
+  areas: readonly z.infer<typeof areaSchema>[],
+  { x, y }: TilePosition,
+): boolean =>
+  areas.some(
+    (area) => x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height,
+  );
+
 export const farmStateSchema = z
   .strictObject({
     schemaVersion: z.literal(FARM_SCHEMA_VERSION),
@@ -31,6 +84,7 @@ export const farmStateSchema = z
     unlockedAreas: z.array(areaSchema).min(1),
     nextObjectId: positiveInt,
     objects: z.array(farmObjectSchema),
+    queue: queueSchema,
   })
   .refine(({ objects }) => new Set(objects.map(({ id }) => id)).size === objects.length, {
     error: 'Id obiektów muszą być unikalne',
@@ -43,18 +97,15 @@ export const farmStateSchema = z
     { error: 'Na jednym polu może być tylko jeden obiekt' },
   )
   .refine(
-    ({ objects, unlockedAreas }) =>
-      objects.every(({ x, y }) =>
-        unlockedAreas.some(
-          (area) =>
-            x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height,
-        ),
-      ),
+    ({ objects, unlockedAreas }) => objects.every((object) => isUnlocked(unlockedAreas, object)),
     { error: 'Obiekt musi leżeć na odblokowanym terenie' },
   );
 
 export type FarmState = z.infer<typeof farmStateSchema>;
 export type FarmObject = z.infer<typeof farmObjectSchema>;
+
+export const objectAt = ({ objects }: FarmState, { x, y }: TilePosition): FarmObject | undefined =>
+  objects.find((object) => object.x === x && object.y === y);
 
 export type FarmStateErrorCode = 'unknownSchemaVersion' | 'invalidState';
 
@@ -82,6 +133,7 @@ export const createFarmState = (now: number): FarmState => ({
     type: 'obstacle',
     ...obstacle,
   })),
+  queue: { startedAt: now, nextActionId: 1, actions: [] },
 });
 
 const versionSchema = z.object({ schemaVersion: z.int() });

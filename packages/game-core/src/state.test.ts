@@ -8,6 +8,7 @@ import {
   FarmStateError,
   farmStateSchema,
   loadFarmState,
+  type QueuedAction,
 } from './index';
 
 // Wartości startowe z docs/specs/01-rozgrywka.md i 04-ekonomia.md.
@@ -25,6 +26,17 @@ const farmWithFirstObject = (changes: Partial<FarmObject>): FarmState => {
   const [first, ...rest] = state.objects;
   return { ...state, objects: [{ ...first, ...changes }, ...rest] };
 };
+
+const queuedAction = (id: number, changes: Partial<QueuedAction> = {}): QueuedAction => ({
+  id,
+  energyCost: 1,
+  durationMs: 30_000,
+  command: { type: 'sow', x: id, y: 0, cropId: 'wheat' },
+  ...changes,
+});
+
+const farmWithQueue = (...actions: QueuedAction[]): FarmState =>
+  farm({ queue: { startedAt: NOW, nextActionId: 3, actions } });
 
 const loadErrorCode = (stored: unknown): string => {
   try {
@@ -47,6 +59,7 @@ describe('createFarmState', () => {
       energy: { value: 20, regenFrom: NOW },
       unlockedAreas: [{ x: 0, y: 0, width: 32, height: 32 }],
       nextObjectId: OBSTACLE_COUNT + 1,
+      queue: { startedAt: NOW, nextActionId: 1, actions: [] },
     });
     expect(FARM_SCHEMA_VERSION).toBe(1);
   });
@@ -89,6 +102,11 @@ describe('loadFarmState: poprawny stan', () => {
     expect(loadFarmState(JSON.parse(JSON.stringify(state)))).toEqual(state);
   });
 
+  it('kolejka przechodzi przez JSON razem z dodatkowymi polami komend', () => {
+    const state = farmWithQueue(queuedAction(1), queuedAction(2, { energyCost: 0 }));
+    expect(loadFarmState(JSON.parse(JSON.stringify(state)))).toEqual(state);
+  });
+
   it('większy limit kolejki jest dozwolony, bo to parametr gracza', () => {
     expect(loadFarmState(farm({ queueLimit: 5 })).queueLimit).toBe(5);
   });
@@ -121,6 +139,7 @@ describe('loadFarmState: nieznana wersja', () => {
 
 describe('loadFarmState: niepoprawny stan', () => {
   const { coins: _coins, ...withoutCoins } = farm();
+  const { queue: _queue, ...withoutQueue } = farm();
 
   it.each<[string, unknown]>([
     ['null', null],
@@ -135,6 +154,22 @@ describe('loadFarmState: niepoprawny stan', () => {
     ['ujemne monety', farm({ coins: -1 })],
     ['ułamkowe monety', farm({ coins: 0.5 })],
     ['ujemne XP', farm({ xp: -1 })],
+    ['brak kolejki', withoutQueue],
+    [
+      'powtórzone id czynności',
+      farmWithQueue(queuedAction(1), queuedAction(1, { command: { type: 'sow', x: 9, y: 9 } })),
+    ],
+    [
+      'dwie czynności na jednym polu',
+      farmWithQueue(queuedAction(1), queuedAction(2, { command: { type: 'clear', x: 1, y: 0 } })),
+    ],
+    ['id czynności równe nextActionId', farmWithQueue(queuedAction(3))],
+    ['zerowy czas czynności', farmWithQueue(queuedAction(1, { durationMs: 0 }))],
+    ['ujemny koszt czynności', farmWithQueue(queuedAction(1, { energyCost: -1 }))],
+    [
+      'nadmiarowe pole czynności',
+      farmWithQueue({ ...queuedAction(1), startedAt: NOW } as QueuedAction),
+    ],
     ['ułamkowe XP', farm({ xp: 1.5 })],
     ['zerowy limit kolejki', farm({ queueLimit: 0 })],
     ['pusta lista terenów', farm({ objects: [], unlockedAreas: [] })],
