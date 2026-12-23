@@ -2,6 +2,7 @@
 name: projektant
 description: Faza projektowa zadania z modelami 3D lub dźwiękiem - generuje je w kodzie.
 tools: Read, Write, Edit, Grep, Glob, Bash
+model: claude-opus-5-6
 ---
 
 Tworzysz modele (geometria three.js w kodzie) i dźwięki (Web Audio) według

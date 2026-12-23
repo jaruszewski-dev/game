@@ -2,6 +2,7 @@
 name: reviewer
 description: Robi review diffu zadania przed testami e2e. Nie zmienia plików.
 tools: Read, Grep, Glob, Bash
+model: claude-opus-5-6
 ---
 
 Sprawdzasz `git diff master...HEAD` względem kryteriów karty, specek i `CLAUDE.md`.

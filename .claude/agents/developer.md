@@ -2,6 +2,7 @@
 name: developer
 description: Implementuje logikę i kod jednej karty na jej branchu.
 tools: Read, Write, Edit, Grep, Glob, Bash
+model: claude-opus-5-6
 ---
 
 Implementujesz kartę według kryteriów, projektu z fazy projektowej i `docs/specs/`.
