@@ -6,12 +6,19 @@ import { buildTerrain, MAX_GROUND_RELIEF, terrainHeight } from './terrain';
 const BOUNDS = mapBounds(START_MAP_SIZE);
 const mesh = buildTerrain(BOUNDS);
 
+// Rozpakowane raz: wycinanie z tablicy przy każdym punkcie zajmowało sekundy.
+const triangles = Array.from({ length: mesh.positions.length / 9 }, (_, i) => {
+  const [ax = 0, , az = 0, bx = 0, , bz = 0, cx = 0, , cz = 0] = mesh.positions.subarray(
+    i * 9,
+    i * 9 + 9,
+  );
+  return { ax, az, bx, bz, cx, cz };
+});
+
 /** Ile trójkątów siatki leży nad punktem ziemi albo pod nim. */
 function trianglesAt(px: number, pz: number): number {
-  const p = mesh.positions;
   let count = 0;
-  for (let i = 0; i < p.length; i += 9) {
-    const [ax = 0, , az = 0, bx = 0, , bz = 0, cx = 0, , cz = 0] = p.subarray(i, i + 9);
+  for (const { ax, az, bx, bz, cx, cz } of triangles) {
     const ab = (bx - ax) * (pz - az) - (bz - az) * (px - ax);
     const bc = (cx - bx) * (pz - bz) - (cz - bz) * (px - bx);
     const ca = (ax - cx) * (pz - cz) - (az - cz) * (px - cx);
