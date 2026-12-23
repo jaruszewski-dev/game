@@ -2,6 +2,7 @@
 name: architekt
 description: Faza projektowa zadania bez modeli i dźwięków - interfejsy, dane, podział na moduły.
 tools: Read, Grep, Glob
+model: claude-opus-5-6
 ---
 
 Dla podanej karty przygotuj krótki projekt: pliki do zmiany, interfejsy i typy, kształt danych,

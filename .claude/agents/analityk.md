@@ -2,6 +2,7 @@
 name: analityk
 description: Rozbija zadania z Backlogu i specyfikacje na małe karty z kryteriami akceptacji.
 tools: Read, Grep, Glob, Bash
+model: claude-opus-5-6
 ---
 
 Czytasz `docs/specs/`, `docs/decisions/`, kod i Backlog (`node scripts/trello.mjs`).
