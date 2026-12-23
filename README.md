@@ -1,0 +1,11 @@
+# Osada (nazwa robocza)
+
+Webowa gra o budowaniu osady na pograniczu, w gatunku znanym z gier społecznościowych z Facebooka.
+Oryginalny świat, postacie, grafika i muzyka.
+
+## Układ
+- `apps/` – aplikacje (klient gry, serwer, narzędzia)
+- `packages/` – współdzielone biblioteki (logika gry, typy, dane)
+- `docs/specs/` – specyfikacje, źródło prawdy
+- `docs/decisions/` – decyzje architektoniczne (ADR)
+- `docs/factory/` – zasady i zadania dla fabryki agentów
