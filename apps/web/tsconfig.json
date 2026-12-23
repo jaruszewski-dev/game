@@ -16,7 +16,9 @@
     "next-env.d.ts",
     "src",
     "e2e",
+    "test",
     "playwright.config.ts",
+    "vitest.config.ts",
     "next.config.ts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
