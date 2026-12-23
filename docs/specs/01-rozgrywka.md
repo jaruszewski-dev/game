@@ -1,6 +1,6 @@
 # Rozgrywka (MVP)
 
-Status: szkic. „PROPOZYCJA” oznacza, że właściciel jeszcze tego nie potwierdził.
+Status: zatwierdzony (2026-12-23); pozycje „PROPOZYCJA” przyjęte
 
 ## Start
 - Po pierwszym logowaniu kreator postaci: płeć, podstawowa fryzura, kolor włosów z koła RGB (brwi w tym samym).
@@ -37,8 +37,9 @@ Status: szkic. „PROPOZYCJA” oznacza, że właściciel jeszcze tego nie potwi
 ## Poza MVP
 Sprzedaż i market do sprzedawania, samouczek, questy i postacie niezależne.
 
-## DO USTALENIA
-- Liczba fryzur (propozycja: 3 na płeć)
+## Postać i sklep
+- Po 3 fryzury na płeć.
+- Nasiona kupuje się w sklepie do ekwipunku; sianie zużywa jedno. Plon trafia do ekwipunku.
 
 ## Pogoda
 Zima: śnieg na ziemi i padające płatki.

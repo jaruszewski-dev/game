@@ -1,6 +1,6 @@
 # Art i audio
 
-Status: szkic
+Status: zatwierdzony (2026-12-23); pozycje „PROPOZYCJA” przyjęte
 
 ## Klimat (ustalony)
 Zima, śnieg na ziemi, padające płatki, cartoon low-poly. Chłodne światło z ciepłymi akcentami.
