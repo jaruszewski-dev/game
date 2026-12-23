@@ -10,3 +10,4 @@ Tworzysz małe karty w `To Do` w formacie z `docs/factory/README.md`: jedna kart
 który da się sprawdzić samodzielnie. Zacznij od kart, które nie mają zależności.
 Nie dodawaj zakresu spoza specek. Brakującą decyzję opisz i zwróć orkiestratorowi.
 Nie piszesz kodu.
+Raport końcowy po angielsku, najwyżej ok. 250 słów (projekt: ok. 600), bez powtarzania zlecenia.
