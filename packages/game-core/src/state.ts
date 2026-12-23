@@ -1,4 +1,12 @@
-import { mapObstacleSchema, START, START_MAP, START_MAP_SIZE } from '@osada/game-data';
+import {
+  type CropId,
+  cropIdSchema,
+  mapObstacleSchema,
+  START,
+  START_MAP,
+  START_MAP_SIZE,
+  type TilePosition,
+} from '@osada/game-data';
 import { z } from 'zod';
 import { energyStateSchema } from './energy';
 
@@ -18,11 +26,27 @@ const areaSchema = z.strictObject({
   height: positiveInt,
 });
 
-const farmObjectSchema = z.strictObject({
+const obstacleObjectSchema = z.strictObject({
   id: positiveInt,
   type: z.literal('obstacle'),
   ...mapObstacleSchema.shape,
 });
+
+/** `grownAt` jest ustalane na koniec siania, więc zmiana balansu nie rusza rosnących roślin. */
+const bedSchema = z.strictObject({
+  id: positiveInt,
+  type: z.literal('bed'),
+  x: z.int(),
+  y: z.int(),
+  crop: z.strictObject({ cropId: cropIdSchema, grownAt: nonNegativeInt }).nullable(),
+});
+
+const farmObjectSchema = z.discriminatedUnion('type', [obstacleObjectSchema, bedSchema]);
+
+/** Każda uprawa ma wpis, także zerowy. */
+const cropCountsSchema = z.record(cropIdSchema, nonNegativeInt);
+
+const inventorySchema = z.strictObject({ seeds: cropCountsSchema, products: cropCountsSchema });
 
 /** Komenda czynności na polu; dodatkowe pola (np. `cropId`) należą do konkretnej czynności. */
 export const tileCommandSchema = z.looseObject({ type: z.string(), x: z.int(), y: z.int() });
@@ -63,8 +87,6 @@ const queueSchema = z
     { error: 'Na jednym polu może być tylko jedna czynność' },
   );
 
-type TilePosition = { x: number; y: number };
-
 /** Pole poza mapą też jest zablokowane: nie należy do żadnego terenu. */
 export const isUnlocked = (
   areas: readonly z.infer<typeof areaSchema>[],
@@ -84,6 +106,7 @@ export const farmStateSchema = z
     unlockedAreas: z.array(areaSchema).min(1),
     nextObjectId: positiveInt,
     objects: z.array(farmObjectSchema),
+    inventory: inventorySchema,
     queue: queueSchema,
   })
   .refine(({ objects }) => new Set(objects.map(({ id }) => id)).size === objects.length, {
@@ -103,6 +126,7 @@ export const farmStateSchema = z
 
 export type FarmState = z.infer<typeof farmStateSchema>;
 export type FarmObject = z.infer<typeof farmObjectSchema>;
+export type Bed = z.infer<typeof bedSchema>;
 
 export const objectAt = ({ objects }: FarmState, { x, y }: TilePosition): FarmObject | undefined =>
   objects.find((object) => object.x === x && object.y === y);
@@ -119,6 +143,8 @@ export class FarmStateError extends Error {
   }
 }
 
+const noCrops = (): Record<CropId, number> => ({ grain: 0, potato: 0, carrot: 0, tomato: 0 });
+
 /** `now` to czas serwera w całkowitych milisekundach epoki; ułamek da niepoprawny stan. */
 export const createFarmState = (now: number): FarmState => ({
   schemaVersion: FARM_SCHEMA_VERSION,
@@ -133,6 +159,7 @@ export const createFarmState = (now: number): FarmState => ({
     type: 'obstacle',
     ...obstacle,
   })),
+  inventory: { seeds: noCrops(), products: noCrops() },
   queue: { startedAt: now, nextActionId: 1, actions: [] },
 });
 
