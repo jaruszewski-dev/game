@@ -1,0 +1,910 @@
+/*
+ * Wygląd komponentów z components/ui. Kolory tylko z motywu w app/globals.css.
+ * [data-preview] wymusza stan na stronie /dev/ui.
+ */
+
+/* ---------- Materiały ---------- */
+
+:root {
+  --ui-rivet: radial-gradient(
+    circle closest-side,
+    var(--color-snow) 0 14%,
+    var(--color-steel-light) 34%,
+    var(--color-steel) 62%,
+    var(--color-ink) 82% 92%,
+    transparent
+  );
+  /* Połysk emalii: ostre, ukośne pasmo światła. */
+  --ui-gloss: linear-gradient(
+    115deg,
+    transparent 0 12%,
+    rgb(255 255 255 / 0.08) 12% 24%,
+    transparent 24% 28%,
+    rgb(255 255 255 / 0.06) 28% 32%,
+    transparent 32%
+  );
+  /* Promienie jak na starym plakacie. */
+  --ui-rays: repeating-conic-gradient(
+    from 0deg at 50% 260%,
+    rgb(255 255 255 / 0.06) 0 4deg,
+    transparent 4deg 8deg
+  );
+}
+
+.ui-snow-cap {
+  --cap-height: 16px;
+  --cap-end: 15px;
+  --cap-tile: 120px;
+  --cap-left: url("./assets/snow-sm-left.svg");
+  --cap-middle: url("./assets/snow-sm-middle.svg");
+  --cap-right: url("./assets/snow-sm-right.svg");
+  position: absolute;
+  z-index: 1;
+  top: -7px;
+  right: -3px;
+  left: -3px;
+  height: var(--cap-height);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 1px color-mix(in srgb, var(--color-ink) 30%, transparent));
+  transform-origin: 50% 60%;
+  transition: transform 120ms ease-out;
+}
+
+.ui-snow-cap[data-size="lg"] {
+  --cap-height: 38px;
+  --cap-end: 42px;
+  --cap-tile: 342px;
+  --cap-left: url("./assets/snow-lg-left.svg");
+  --cap-middle: url("./assets/snow-lg-middle.svg");
+  --cap-right: url("./assets/snow-lg-right.svg");
+  top: -17px;
+  right: -8px;
+  left: -8px;
+}
+
+/* Dwie warstwy o tym samym kształcie: niebieski cień wystaje spod białego śniegu. */
+.ui-snow-cap::before,
+.ui-snow-cap::after {
+  position: absolute;
+  inset: 0;
+  border: 0 solid transparent;
+  border-inline-width: var(--cap-end);
+  background-color: var(--color-snow-deep);
+  content: "";
+  mask:
+    var(--cap-left) 0 0 / calc(var(--cap-end) + 1px) 100% no-repeat border-box,
+    var(--cap-right) 100% 0 / calc(var(--cap-end) + 1px) 100% no-repeat border-box,
+    var(--cap-middle) 0 0 / var(--cap-tile) 100% round no-repeat padding-box;
+}
+
+.ui-snow-cap::after {
+  bottom: 18%;
+  background-color: var(--color-snow);
+}
+
+/* Mały kwadrat mieści tylko oba końce czapy. */
+.ui-button[data-icon-only] .ui-snow-cap {
+  --cap-end: 26px;
+}
+
+.ui-button[data-icon-only][data-size="sm"] .ui-snow-cap {
+  --cap-end: 20px;
+}
+
+.ui-icon {
+  flex: none;
+}
+
+/* ---------- Przycisk ---------- */
+
+.ui-button {
+  --face: var(--color-red);
+  --face-light: var(--color-red-light);
+  --face-dark: var(--color-red-dark);
+  --face-text: var(--color-cream);
+  --depth: 5px;
+  position: relative;
+  display: inline-block;
+  padding-bottom: var(--depth);
+  border-radius: 9px;
+  color: var(--face-text);
+  cursor: pointer;
+  font-family: var(--font-poster);
+  font-size: 1rem;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.ui-button[data-variant="secondary"] {
+  --face: var(--color-navy);
+  --face-light: var(--color-navy-light);
+  --face-dark: var(--color-navy-dark);
+}
+
+.ui-button[data-variant="accent"] {
+  --face: var(--color-mustard);
+  --face-light: var(--color-mustard-light);
+  --face-dark: var(--color-mustard-dark);
+  --face-text: var(--color-ink);
+}
+
+.ui-button[data-size="sm"] {
+  --depth: 4px;
+  font-size: 0.8125rem;
+}
+
+.ui-button[data-size="lg"] {
+  --depth: 6px;
+  font-size: 1.25rem;
+}
+
+.ui-button-face {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 46px;
+  padding: 10px 30px 8px;
+  border: 2px solid var(--face-dark);
+  border-radius: 9px;
+  background:
+    var(--ui-rivet) 8px 55% / 9px 9px no-repeat,
+    var(--ui-rivet) calc(100% - 8px) 55% / 9px 9px no-repeat,
+    var(--ui-gloss),
+    linear-gradient(var(--face-light), var(--face) 45%);
+  box-shadow:
+    inset 0 0 0 2px var(--face),
+    inset 0 0 0 3px color-mix(in srgb, var(--face-text) 55%, transparent),
+    0 var(--depth) 0 var(--face-dark),
+    0 calc(var(--depth) + 4px) 7px color-mix(in srgb, var(--color-ink) 35%, transparent);
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    filter 120ms ease-out;
+}
+
+/* Odpryski farby na krawędziach. */
+.ui-button-face::before,
+.ui-window-header::before,
+.ui-error::before,
+.ui-counter::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--color-rust);
+  content: "";
+  mask:
+    url("./assets/chips-a.svg") 0 0 / 32px 23px no-repeat,
+    url("./assets/chips-b.svg") 100% 100% / 32px 23px no-repeat;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.ui-button[data-size="sm"] .ui-button-face {
+  min-height: 34px;
+  padding: 7px 20px 5px;
+  background:
+    var(--ui-rivet) 6px 58% / 6px 6px no-repeat,
+    var(--ui-rivet) calc(100% - 6px) 58% / 6px 6px no-repeat,
+    var(--ui-gloss),
+    linear-gradient(var(--face-light), var(--face) 45%);
+}
+
+.ui-button[data-size="lg"] .ui-button-face {
+  min-height: 60px;
+  padding: 14px 40px 12px;
+}
+
+.ui-button[data-icon-only] .ui-button-face {
+  aspect-ratio: 1;
+  padding: 5px 0 0;
+  background: var(--ui-gloss), linear-gradient(var(--face-light), var(--face) 45%);
+}
+
+.ui-button:not(:disabled):is(:hover, [data-preview="hover"]) .ui-button-face {
+  filter: brightness(1.12) saturate(1.1);
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 0 0 2px var(--face),
+    inset 0 0 0 3px var(--face-text),
+    0 calc(var(--depth) + 2px) 0 var(--face-dark),
+    0 calc(var(--depth) + 9px) 12px color-mix(in srgb, var(--color-ink) 35%, transparent);
+}
+
+.ui-button:not(:disabled):is(:hover, [data-preview="hover"]) .ui-snow-cap {
+  transform: translateY(-3px);
+}
+
+/* Wciśnięty: blacha siada, śnieg się ugniata. */
+.ui-button:not(:disabled):is(:active, [data-preview="pressed"]) .ui-button-face {
+  filter: brightness(0.92);
+  transform: translateY(calc(var(--depth) - 1px));
+  box-shadow:
+    inset 0 0 0 2px var(--face),
+    inset 0 0 0 3px color-mix(in srgb, var(--face-text) 55%, transparent),
+    inset 0 5px 6px color-mix(in srgb, var(--color-ink) 40%, transparent),
+    0 1px 0 var(--face-dark);
+}
+
+.ui-button:not(:disabled):is(:active, [data-preview="pressed"]) .ui-snow-cap {
+  transform: translateY(calc(var(--depth) - 1px)) scale(1.015, 0.7);
+}
+
+/* Nieaktywny: zamarznięty. */
+.ui-button:disabled {
+  --face: var(--color-steel-light);
+  --face-light: var(--color-snow-shade);
+  --face-dark: var(--color-steel);
+  --face-text: var(--color-ink-soft);
+  cursor: not-allowed;
+}
+
+.ui-button:disabled .ui-button-face::after {
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  background-color: var(--color-snow);
+  content: "";
+  mask: url("./assets/frost.svg") 0 100% / 90px 90px repeat-x;
+  opacity: 0.45;
+}
+
+/* ---------- Pole tekstowe i lista ---------- */
+
+.ui-field {
+  display: grid;
+  gap: 6px;
+}
+
+.ui-field-label {
+  font-family: var(--font-poster);
+  font-size: 0.875rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.ui-field-hint {
+  color: var(--color-ink-soft);
+  font-size: 0.875rem;
+}
+
+.ui-field-error {
+  display: flex;
+  gap: 6px;
+  color: var(--color-red-dark);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ui-control-wrap {
+  position: relative;
+  display: block;
+}
+
+.ui-control-wrap > .ui-icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  color: var(--color-navy);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* Wgłębienie w blasze: ciemna górna krawędź, jasna dolna. */
+.ui-control {
+  width: 100%;
+  min-height: 48px;
+  padding: 9px 14px;
+  border: 3px solid var(--color-navy);
+  border-radius: 8px;
+  background-color: var(--color-cream-light);
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--color-ink) 16%, transparent),
+    transparent 9px
+  );
+  color: var(--color-ink);
+  font-size: 1rem;
+  transition:
+    border-color 120ms ease-out,
+    background-color 120ms ease-out;
+}
+
+.ui-select {
+  cursor: pointer;
+}
+
+.ui-control:disabled {
+  border-color: var(--color-steel);
+  background-color: var(--color-snow-shade);
+  color: var(--color-ink-soft);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.ui-control::placeholder {
+  color: var(--color-ink-soft);
+  opacity: 1;
+}
+
+.ui-control:not(:disabled):is(:hover, [data-preview="hover"]) {
+  border-color: var(--color-mustard-dark);
+  background-color: var(--color-snow);
+}
+
+.ui-select:not(:disabled):is(:active, :open, [data-preview="pressed"]) {
+  border-color: var(--color-navy-dark);
+  background-color: var(--color-cream);
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--color-ink) 34%, transparent),
+    transparent 12px
+  );
+}
+
+.ui-control[aria-invalid="true"] {
+  border-color: var(--color-red);
+  background-color: color-mix(in srgb, var(--color-red) 9%, var(--color-cream-light));
+}
+
+@supports (appearance: base-select) {
+  .ui-select,
+  .ui-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .ui-select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Strzałka na czerwonej, emaliowanej płytce. */
+  .ui-select::picker-icon {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    margin-right: -7px;
+    border-radius: 5px;
+    background-color: var(--color-red);
+    box-shadow: inset 0 0 0 2px var(--color-red-dark);
+    color: var(--color-cream);
+    content: "▾";
+    font-size: 1.625rem;
+    line-height: 1;
+    place-items: center;
+    transition: rotate 120ms ease-out;
+  }
+
+  .ui-select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  .ui-select:disabled::picker-icon {
+    background-color: var(--color-steel);
+    box-shadow: none;
+  }
+
+  .ui-select::picker(select) {
+    margin-top: 8px;
+    padding: 6px;
+    border: 4px solid var(--color-navy);
+    border-radius: 10px;
+    background-color: var(--color-cream);
+    box-shadow:
+      0 0 0 2px var(--color-navy-dark),
+      0 12px 22px color-mix(in srgb, var(--color-ink) 40%, transparent);
+    color: var(--color-ink);
+  }
+
+  .ui-select option {
+    min-height: 40px;
+    padding: 6px 10px;
+    border-radius: 6px;
+  }
+
+  .ui-select option::checkmark {
+    color: var(--color-red);
+  }
+
+  .ui-select option:checked {
+    font-weight: 700;
+  }
+
+  .ui-select option:is(:hover, :focus-visible) {
+    background-color: var(--color-navy);
+    color: var(--color-cream);
+    outline: none;
+  }
+
+  .ui-select option:is(:hover, :focus-visible)::checkmark {
+    color: var(--color-mustard-light);
+  }
+
+  .ui-select option:disabled {
+    background-color: transparent;
+    color: var(--color-ink-soft);
+  }
+}
+
+.ui-control-wrap > .ui-icon + .ui-control {
+  padding-left: 44px;
+}
+
+/* ---------- Okno ---------- */
+
+.ui-window {
+  position: relative;
+  padding: 10px;
+  border-radius: 16px;
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 0.16), transparent 30%),
+    linear-gradient(var(--color-navy-light), var(--color-navy) 90px, var(--color-navy-dark));
+  box-shadow:
+    inset 0 0 0 2px var(--color-navy-dark),
+    inset 0 0 0 4px rgb(255 255 255 / 0.12),
+    0 5px 0 var(--color-navy-dark),
+    0 18px 34px color-mix(in srgb, var(--color-ink) 42%, transparent);
+}
+
+/* Sople pod dolną krawędzią. */
+.ui-window::after {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 14px;
+  left: 14px;
+  height: 26px;
+  background: linear-gradient(var(--color-snow-deep), var(--color-snow) 80%);
+  content: "";
+  filter: drop-shadow(1px 1px 0 var(--color-steel));
+  mask: url("./assets/icicles.svg") 0 0 / 320px 100% round no-repeat;
+  pointer-events: none;
+}
+
+.ui-window-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 72px;
+  padding: 18px 34px 10px;
+  border-radius: 9px 9px 0 0;
+  background:
+    var(--ui-rivet) 11px calc(100% - 11px) / 11px 11px no-repeat,
+    var(--ui-rivet) calc(100% - 11px) calc(100% - 11px) / 11px 11px no-repeat,
+    var(--ui-gloss),
+    var(--ui-rays),
+    linear-gradient(var(--color-red), var(--color-red));
+  box-shadow: inset 0 0 0 2px var(--color-red-dark);
+  color: var(--color-cream);
+}
+
+.ui-window-title {
+  font-family: var(--font-poster);
+  font-size: 1.625rem;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  text-shadow: 0 2px 0 var(--color-red-dark);
+  text-transform: uppercase;
+}
+
+.ui-window-body {
+  isolation: isolate;
+  position: relative;
+  padding: 24px 28px 28px;
+  border-top: 4px solid var(--color-mustard);
+  background-color: var(--color-cream);
+  background-image: linear-gradient(115deg, rgb(255 255 255 / 0.5), transparent 35%);
+}
+
+.ui-window-body:last-of-type {
+  border-radius: 0 0 9px 9px;
+}
+
+/* Szron w dolnych rogach, pod treścią. */
+.ui-window-body::before,
+.ui-window-body::after {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 0;
+  width: 110px;
+  height: 110px;
+  background-color: var(--color-snow-deep);
+  content: "";
+  mask: url("./assets/frost.svg") 0 0 / 100% 100%;
+  pointer-events: none;
+}
+
+.ui-window-body::after {
+  right: 0;
+  left: auto;
+  transform: scaleX(-1);
+}
+
+.ui-window-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  padding: 18px 18px 12px;
+}
+
+/* Okno zawieszone na dwóch prętach z góry ekranu. */
+.ui-hanging-sign::before {
+  position: absolute;
+  z-index: -1;
+  bottom: calc(100% - 12px);
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  background:
+    linear-gradient(90deg, var(--color-steel), var(--color-navy-dark)) 16% 0 / 8px 100% no-repeat,
+    linear-gradient(90deg, var(--color-steel), var(--color-navy-dark)) 84% 0 / 8px 100% no-repeat;
+  content: "";
+}
+
+/* ---------- Przełącznik ---------- */
+
+.ui-toggle {
+  display: flex;
+  gap: 4px;
+  padding: 7px 7px 5px;
+  border-radius: 9px;
+  background: linear-gradient(var(--color-navy-light), var(--color-navy) 60%);
+  box-shadow:
+    inset 0 0 0 2px var(--color-navy-dark),
+    0 3px 0 var(--color-navy-dark),
+    0 6px 8px color-mix(in srgb, var(--color-ink) 30%, transparent);
+}
+
+.ui-toggle-option {
+  padding: 4px 12px 3px;
+  border-radius: 5px;
+  color: var(--color-cream);
+  cursor: pointer;
+  font-family: var(--font-poster);
+  font-size: 0.8125rem;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+}
+
+.ui-toggle-option:hover {
+  background-color: var(--color-navy-dark);
+}
+
+.ui-toggle-option[aria-pressed="true"] {
+  background: var(--ui-gloss), var(--color-cream);
+  box-shadow:
+    inset 0 0 0 2px var(--color-red),
+    0 1px 0 var(--color-navy-dark);
+  color: var(--color-ink);
+}
+
+.ui-toggle-option:active {
+  transform: translateY(1px);
+}
+
+/* ---------- Pasek postępu ---------- */
+
+.ui-progress {
+  --bar: var(--color-mustard);
+  --bar-light: var(--color-mustard-light);
+  --bar-dark: var(--color-mustard-dark);
+  display: grid;
+  gap: 11px;
+}
+
+.ui-progress[data-tone="red"] {
+  --bar: var(--color-red);
+  --bar-light: var(--color-red-light);
+  --bar-dark: var(--color-red-dark);
+}
+
+.ui-progress[data-tone="frost"] {
+  --bar: var(--color-sky-deep);
+  --bar-light: var(--color-snow-deep);
+  --bar-dark: var(--color-navy);
+}
+
+.ui-progress-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-poster);
+  font-size: 0.875rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.ui-progress-track {
+  position: relative;
+  height: 32px;
+  padding: 6px 20px;
+  border-radius: 8px;
+  background:
+    var(--ui-rivet) 6px 60% / 8px 8px no-repeat,
+    var(--ui-rivet) calc(100% - 6px) 60% / 8px 8px no-repeat,
+    linear-gradient(var(--color-navy-light), var(--color-navy));
+  box-shadow:
+    inset 0 0 0 2px var(--color-navy-dark),
+    0 3px 0 var(--color-navy-dark),
+    0 7px 10px color-mix(in srgb, var(--color-ink) 30%, transparent);
+}
+
+.ui-progress-track::before {
+  position: absolute;
+  inset: 6px 20px;
+  border-radius: 4px;
+  background-color: var(--color-ink);
+  content: "";
+}
+
+.ui-progress-fill {
+  position: relative;
+  display: block;
+  width: calc(var(--progress) * 100%);
+  height: 100%;
+  border-radius: 4px;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.35) 0 30%, transparent 30%),
+    repeating-linear-gradient(-60deg, var(--bar) 0 10px, var(--bar-light) 10px 20px);
+  box-shadow: inset 0 -3px 0 var(--bar-dark);
+  transition: width 300ms ease-out;
+}
+
+/* Napis ma własną tabliczkę, bo pod nim raz jest farba, raz ciemne tło. */
+.ui-progress-value {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  padding: 1px 10px;
+  border-radius: 4px;
+  background-color: var(--color-ink);
+  color: var(--color-cream);
+  font-family: var(--font-poster);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  transform: translate(-50%, -50%);
+}
+
+.ui-progress[data-error] .ui-progress-track {
+  background:
+    var(--ui-rivet) 6px 60% / 8px 8px no-repeat,
+    var(--ui-rivet) calc(100% - 6px) 60% / 8px 8px no-repeat,
+    linear-gradient(var(--color-red-light), var(--color-red));
+  box-shadow:
+    inset 0 0 0 2px var(--color-red-dark),
+    0 3px 0 var(--color-red-dark),
+    0 0 0 4px color-mix(in srgb, var(--color-red) 30%, transparent);
+}
+
+.ui-progress[data-disabled],
+.ui-counter[data-disabled] {
+  filter: grayscale(0.75);
+  opacity: 0.75;
+}
+
+/* ---------- Licznik ---------- */
+
+.ui-counter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 24px 8px 10px;
+  border-radius: 10px;
+  background:
+    var(--ui-rivet) calc(100% - 7px) 60% / 8px 8px no-repeat,
+    var(--ui-gloss),
+    linear-gradient(var(--color-navy-light), var(--color-navy) 60%);
+  box-shadow:
+    inset 0 0 0 2px var(--color-navy-dark),
+    inset 0 0 0 3px rgb(255 255 255 / 0.18),
+    0 4px 0 var(--color-navy-dark),
+    0 9px 12px color-mix(in srgb, var(--color-ink) 35%, transparent);
+  color: var(--color-cream);
+}
+
+.ui-counter-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: var(--color-cream);
+  box-shadow:
+    inset 0 0 0 3px var(--color-red),
+    inset 0 0 0 4px var(--color-red-dark),
+    0 2px 0 var(--color-navy-dark);
+  place-items: center;
+}
+
+.ui-counter-content {
+  display: grid;
+  gap: 3px;
+}
+
+.ui-counter-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.ui-counter-drums {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--font-poster);
+  font-size: 1.125rem;
+  line-height: 24px;
+}
+
+.ui-counter-drum {
+  overflow: hidden;
+  width: 19px;
+  border-radius: 3px;
+  background: linear-gradient(
+    var(--color-cream-deep),
+    var(--color-cream-light) 35% 65%,
+    var(--color-cream-deep)
+  );
+  box-shadow: 0 0 0 1px var(--color-ink);
+  color: var(--color-ink);
+  text-align: center;
+}
+
+.ui-counter-drum > span {
+  display: block;
+  animation: ui-drum-roll 260ms ease-out;
+}
+
+.ui-counter-separator {
+  min-width: 5px;
+  text-align: center;
+}
+
+.ui-counter[data-error] {
+  background:
+    var(--ui-rivet) calc(100% - 7px) 60% / 8px 8px no-repeat,
+    var(--ui-gloss),
+    linear-gradient(var(--color-red-light), var(--color-red) 60%);
+  box-shadow:
+    inset 0 0 0 2px var(--color-red-dark),
+    inset 0 0 0 3px rgb(255 255 255 / 0.25),
+    0 4px 0 var(--color-red-dark),
+    0 0 0 4px color-mix(in srgb, var(--color-red) 30%, transparent);
+}
+
+@keyframes ui-drum-roll {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* ---------- Komunikat błędu ---------- */
+
+.ui-error {
+  --icon-hole: var(--color-ink);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 30px 16px 26px;
+  border-radius: 10px;
+  background:
+    var(--ui-rivet) 8px calc(100% - 8px) / 9px 9px no-repeat,
+    var(--ui-rivet) calc(100% - 8px) calc(100% - 8px) / 9px 9px no-repeat,
+    var(--ui-gloss),
+    var(--ui-rays),
+    linear-gradient(var(--color-red), var(--color-red));
+  box-shadow:
+    inset 0 0 0 2px var(--color-red-dark),
+    inset 0 0 0 5px var(--color-red),
+    inset 0 0 0 7px var(--color-cream),
+    0 4px 0 var(--color-red-dark),
+    0 9px 14px color-mix(in srgb, var(--color-ink) 35%, transparent);
+  color: var(--color-cream);
+}
+
+.ui-error-icon {
+  color: var(--color-mustard-light);
+}
+
+.ui-error-content {
+  flex: 1;
+}
+
+.ui-error-title {
+  font-family: var(--font-poster);
+  font-size: 1.0625rem;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Pejzaż ---------- */
+
+.ui-backdrop {
+  position: absolute;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 34% at 72% 62%, var(--color-glow), transparent),
+    linear-gradient(var(--color-sky-deep), var(--color-sky) 50%);
+  inset: 0;
+}
+
+.ui-backdrop > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ui-backdrop-ridge {
+  fill: var(--color-snow-deep);
+}
+
+.ui-backdrop-ridge-lit,
+.ui-backdrop-hill-far {
+  fill: var(--color-snow-shade);
+}
+
+.ui-backdrop-hill-mid {
+  fill: color-mix(in srgb, var(--color-snow), var(--color-snow-shade));
+}
+
+.ui-backdrop-snow {
+  fill: var(--color-snow);
+}
+
+.ui-backdrop-spruce {
+  fill: var(--color-navy-light);
+}
+
+.ui-backdrop-spruce-shade {
+  fill: var(--color-navy);
+}
+
+.ui-backdrop-trunk {
+  fill: var(--color-rust);
+}
+
+.ui-backdrop-flakes {
+  position: absolute;
+  background-image:
+    radial-gradient(circle at 24px 40px, var(--color-snow) 3px, transparent 3.5px),
+    radial-gradient(circle at 150px 170px, var(--color-snow) 2px, transparent 2.5px),
+    radial-gradient(circle at 90px 260px, var(--color-snow) 2.5px, transparent 3px);
+  background-size:
+    220px 300px,
+    310px 300px,
+    170px 300px;
+  inset: -300px 0 0;
+  animation: ui-snowfall 16s linear infinite;
+}
+
+.ui-backdrop-flakes:last-child {
+  background-position: 110px 130px;
+  opacity: 0.6;
+  animation-duration: 26s;
+}
+
+@keyframes ui-snowfall {
+  to {
+    transform: translateY(300px);
+  }
+}
+
+/* ---------- Fokus ---------- */
+
+/* Fokus: dwa kolory, więc widać go i na śniegu, i na ciemnej blasze. */
+.ui-button:not(:disabled):is(:focus-visible, [data-preview="focus"]),
+.ui-control:not(:disabled):is(:focus-visible, [data-preview="focus"]),
+.ui-toggle-option:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--color-mustard-light);
+}
