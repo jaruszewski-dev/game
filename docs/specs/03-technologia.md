@@ -86,7 +86,8 @@ i wymaga migracji w `game-core`.
 
 ## Scena 3D
 - Teren to siatka kafelków; logika zna tylko współrzędne siatki.
-- Kamera swobodna: przesuwanie, obrót, zoom. Nie schodzi pod teren ani poza mapę.
+- Kamera swobodna: przesuwanie, obrót, zoom. Nie schodzi pod teren, a punkt, na który
+  patrzy, nie wychodzi poza mapę (sama kamera może stać za jej krawędzią).
 - Modele generowane w kodzie (patrz 05), z możliwością podmiany na `.glb`; powtarzalne przez instancing.
 - Klikanie przez raycasting. Menu i HUD to HTML nad canvasem.
 - Scena ładowana tylko po stronie klienta.
