@@ -15,17 +15,38 @@ import {
 const NOW = 1_800_000_000_000;
 const OBSTACLE_COUNT = START_MAP.obstacles.length;
 
+type Obstacle = Extract<FarmObject, { type: 'obstacle' }>;
+type Bed = Extract<FarmObject, { type: 'bed' }>;
+
 const farm = (changes: Partial<FarmState> = {}): FarmState => ({
   ...createFarmState(NOW),
   ...changes,
 });
 
 /** Nowa farma ze zmienionym pierwszym obiektem. */
-const farmWithFirstObject = (changes: Partial<FarmObject>): FarmState => {
+const farmWithFirstObject = (changes: Partial<Obstacle>): FarmState => {
   const state = farm();
   const [first, ...rest] = state.objects;
-  return { ...state, objects: [{ ...first, ...changes }, ...rest] };
+  return { ...state, objects: [{ ...(first as Obstacle), ...changes }, ...rest] };
 };
+
+const EMPTY_BED: Bed = { id: 1, type: 'bed', x: 5, y: 5, crop: null };
+const SOWN_BED: Bed = {
+  id: 2,
+  type: 'bed',
+  x: 6,
+  y: 5,
+  crop: { cropId: 'tomato', grownAt: NOW + 1 },
+};
+
+/** Farma z jednym obiektem, także o kształcie niezgodnym z typem. */
+const farmWithObject = (object: object): unknown => ({ ...farm(), objects: [object] });
+
+/** Farma z ekwipunkiem, także o kształcie niezgodnym z typem. */
+const farmWithInventory = (changes: { seeds?: object; products?: object }): unknown => ({
+  ...farm(),
+  inventory: { ...farm().inventory, ...changes },
+});
 
 const queuedAction = (id: number, changes: Partial<QueuedAction> = {}): QueuedAction => ({
   id,
@@ -59,6 +80,10 @@ describe('createFarmState', () => {
       energy: { value: 20, regenFrom: NOW },
       unlockedAreas: [{ x: 0, y: 0, width: 32, height: 32 }],
       nextObjectId: OBSTACLE_COUNT + 1,
+      inventory: {
+        seeds: { grain: 0, potato: 0, carrot: 0, tomato: 0 },
+        products: { grain: 0, potato: 0, carrot: 0, tomato: 0 },
+      },
       queue: { startedAt: NOW, nextActionId: 1, actions: [] },
     });
     expect(FARM_SCHEMA_VERSION).toBe(1);
@@ -87,10 +112,14 @@ describe('createFarmState', () => {
     changed.unlockedAreas[0].width = 1;
     changed.objects[0].x = 99;
     changed.objects.pop();
+    changed.inventory.seeds.grain = 7;
+    changed.inventory.products.grain = 7;
 
     expect(untouched.energy.value).toBe(20);
     expect(untouched.unlockedAreas[0].width).toBe(32);
     expect(untouched.objects).toHaveLength(OBSTACLE_COUNT);
+    expect(untouched.inventory.seeds.grain).toBe(0);
+    expect(untouched.inventory.products.grain).toBe(0);
     expect(createFarmState(NOW)).toEqual(untouched);
     expect(JSON.stringify(START_MAP)).toBe(mapBefore);
   });
@@ -104,6 +133,17 @@ describe('loadFarmState: poprawny stan', () => {
 
   it('kolejka przechodzi przez JSON razem z dodatkowymi polami komend', () => {
     const state = farmWithQueue(queuedAction(1), queuedAction(2, { energyCost: 0 }));
+    expect(loadFarmState(JSON.parse(JSON.stringify(state)))).toEqual(state);
+  });
+
+  it('grządki i ekwipunek przechodzą przez JSON', () => {
+    const state = farm({
+      objects: [EMPTY_BED, SOWN_BED],
+      inventory: {
+        seeds: { grain: 1, potato: 2, carrot: 3, tomato: 4 },
+        products: { grain: 5, potato: 6, carrot: 7, tomato: 8 },
+      },
+    });
     expect(loadFarmState(JSON.parse(JSON.stringify(state)))).toEqual(state);
   });
 
@@ -140,6 +180,9 @@ describe('loadFarmState: nieznana wersja', () => {
 describe('loadFarmState: niepoprawny stan', () => {
   const { coins: _coins, ...withoutCoins } = farm();
   const { queue: _queue, ...withoutQueue } = farm();
+  const { inventory: _inventory, ...withoutInventory } = farm();
+  const { crop: _crop, ...bedWithoutCrop } = EMPTY_BED;
+  const zeros = { grain: 0, potato: 0, carrot: 0, tomato: 0 };
 
   it.each<[string, unknown]>([
     ['null', null],
@@ -149,7 +192,7 @@ describe('loadFarmState: niepoprawny stan', () => {
     ['wersja jako tekst', { ...farm(), schemaVersion: '1' }],
     ['brak monet', withoutCoins],
     ['nadmiarowe pole', { ...farm(), level: 1 }],
-    ['nadmiarowe pole obiektu', farmWithFirstObject({ hp: 1 } as Partial<FarmObject>)],
+    ['nadmiarowe pole obiektu', farmWithFirstObject({ hp: 1 } as Partial<Obstacle>)],
     ['energia ponad maksimum', farm({ energy: { value: 21, regenFrom: NOW } })],
     ['ujemne monety', farm({ coins: -1 })],
     ['ułamkowe monety', farm({ coins: 0.5 })],
@@ -179,11 +222,11 @@ describe('loadFarmState: niepoprawny stan', () => {
     ],
     [
       'nieznany typ obiektu',
-      farmWithFirstObject({ type: 'castle' } as unknown as Partial<FarmObject>),
+      farmWithFirstObject({ type: 'castle' } as unknown as Partial<Obstacle>),
     ],
     [
       'nieznana przeszkoda',
-      farmWithFirstObject({ obstacleId: 'rock' } as unknown as Partial<FarmObject>),
+      farmWithFirstObject({ obstacleId: 'rock' } as unknown as Partial<Obstacle>),
     ],
     ['powtórzone id', farmWithFirstObject({ id: 2 })],
     ['zerowe id', farmWithFirstObject({ id: 0 })],
@@ -196,6 +239,27 @@ describe('loadFarmState: niepoprawny stan', () => {
     ['obiekt za południową granicą', farmWithFirstObject({ y: 32 })],
     ['obiekt za zachodnią granicą', farmWithFirstObject({ x: -1 })],
     ['obiekt za północną granicą', farmWithFirstObject({ y: -1 })],
+    ['brak ekwipunku', withoutInventory],
+    ['nadmiarowe pole ekwipunku', farmWithInventory({ tools: {} } as { seeds?: object })],
+    ['ujemna liczba nasion', farmWithInventory({ seeds: { ...zeros, grain: -1 } })],
+    ['ułamkowa liczba nasion', farmWithInventory({ seeds: { ...zeros, grain: 0.5 } })],
+    ['ujemna liczba produktów', farmWithInventory({ products: { ...zeros, tomato: -1 } })],
+    ['brak uprawy w nasionach', farmWithInventory({ seeds: { grain: 0, potato: 0, carrot: 0 } })],
+    ['brak uprawy w produktach', farmWithInventory({ products: { grain: 0 } })],
+    ['nieznana uprawa w ekwipunku', farmWithInventory({ seeds: { ...zeros, pumpkin: 1 } })],
+    ['grządka bez pola crop', farmWithObject(bedWithoutCrop)],
+    ['grządka z obstacleId', farmWithObject({ ...EMPTY_BED, obstacleId: 'bush' })],
+    ['przeszkoda z polem crop', farmWithFirstObject({ crop: null } as Partial<Obstacle>)],
+    [
+      'nieznana uprawa na grządce',
+      farmWithObject({ ...EMPTY_BED, crop: { cropId: 'pumpkin', grownAt: NOW } }),
+    ],
+    ['roślina bez grownAt', farmWithObject({ ...EMPTY_BED, crop: { cropId: 'grain' } })],
+    [
+      'ułamkowe grownAt',
+      farmWithObject({ ...EMPTY_BED, crop: { cropId: 'grain', grownAt: NOW + 0.5 } }),
+    ],
+    ['grządka poza terenem', farmWithObject({ ...EMPTY_BED, x: 32 })],
   ])('%s', (_name, stored) => {
     expect(loadErrorCode(stored)).toBe('invalidState');
   });
