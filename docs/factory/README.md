@@ -89,4 +89,4 @@ Kryteria akceptacji: sprawdzalna lista
 ```
 
 ## Później
-Budżet tokenów, testy e2e w CI (dochodzą z pierwszym Playwrightem).
+Budżet tokenów.
