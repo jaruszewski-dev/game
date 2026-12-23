@@ -7,6 +7,7 @@ export const BOARD = 'KQm4kVkI';
 export const LISTS = ['Backlog', 'To Do', 'In progress', 'Testing', 'Blocked', 'Done'];
 const USAGE = `użycie:
   trello.mjs cards <lista>
+  trello.mjs next
   trello.mjs show <karta>
   trello.mjs create <lista> <tytuł> [plik-z-opisem]
   trello.mjs update <karta> <plik-z-opisem>
@@ -17,6 +18,35 @@ export function findList(lists, name) {
   const found = lists.find((l) => l.name.toLowerCase() === name.toLowerCase());
   if (!found) throw new Error(`Nie ma listy "${name}". Dostępne: ${lists.map((l) => l.name).join(', ')}`);
   return found;
+}
+
+// Graf zależności z linii "Depends on:" w opisach kart.
+export function planCards(cards) {
+  const byLink = new Map(cards.map((card) => [card.shortLink, card]));
+  const deps = new Map(
+    cards.map((card) => {
+      const line = card.desc.match(/^(?:Depends on|Zależy od):(.*)$/m)?.[1] ?? '';
+      const links = line.match(/\b[A-Za-z0-9]{8}\b/g) ?? [];
+      return [card.shortLink, links.filter((link) => byLink.has(link) && link !== card.shortLink)];
+    }),
+  );
+  const unlocks = (link, seen = new Set()) => {
+    for (const card of cards) {
+      if (card.list !== 'Done' && !seen.has(card.shortLink) && deps.get(card.shortLink).includes(link)) {
+        seen.add(card.shortLink);
+        unlocks(card.shortLink, seen);
+      }
+    }
+    return seen;
+  };
+  return cards
+    .filter((card) => card.list !== 'Done')
+    .map((card) => ({
+      ...card,
+      missing: deps.get(card.shortLink).filter((link) => byLink.get(link).list !== 'Done'),
+      unlocks: unlocks(card.shortLink).size,
+    }))
+    .sort((a, b) => a.missing.length - b.missing.length || b.unlocks - a.unlocks);
 }
 
 function env(name) {
@@ -61,6 +91,13 @@ async function main([command, a, b, c]) {
     const list = findList(await boardLists(), a);
     const cards = await api('GET', `lists/${list.id}/cards`, { fields: 'name,shortLink' });
     for (const card of cards) console.log(`${card.shortLink}\t${card.name}`);
+  } else if (command === 'next') {
+    const names = new Map((await boardLists()).map((l) => [l.id, l.name]));
+    const cards = await api('GET', `boards/${BOARD}/cards`, { fields: 'name,desc,idList,shortLink' });
+    for (const card of planCards(cards.map((c) => ({ ...c, list: names.get(c.idList) })))) {
+      const state = card.missing.length ? `czeka na ${card.missing.join(', ')}` : 'GOTOWA';
+      console.log(`${card.shortLink}\t${card.list}\todblokuje ${card.unlocks}\t${state}\t${card.name}`);
+    }
   } else if (command === 'show' && a) {
     const card = await ownCard(a);
     const actions = await api('GET', `cards/${card.shortLink}/actions`, { filter: 'commentCard' });

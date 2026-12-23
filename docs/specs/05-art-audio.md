@@ -4,6 +4,30 @@ Status: zatwierdzony (2026-12-23); pozycje „PROPOZYCJA” przyjęte
 
 ## Klimat (ustalony)
 Zima, śnieg na ziemi, padające płatki, cartoon low-poly. Chłodne światło z ciepłymi akcentami.
+Setting: sowiecka zima, ciepło i z humorem. Bez prawdziwych symboli państwowych i partyjnych
+(np. sierpa i młota), wizerunków przywódców i kopiowania istniejących plakatów.
+
+## Interfejs
+Ekrany od pierwszej wersji powstają w motywie gry, nie w domyślnym wyglądzie przeglądarki.
+
+- **Materiały:** emaliowane tabliczki, malowana blacha, nity, lekko zużyte krawędzie;
+  na górnych krawędziach okien i przycisków czapy śniegu, przy krawędziach szron.
+- **Kolory:** przygaszona czerwień, kremowa biel, stalowy granat, musztardowy akcent.
+  Zdefiniowane raz, spójne z paletą sceny.
+- **Litery:** nagłówki plakatowe, blokowe; zwykły tekst prostą, czytelną czcionką.
+  Czcionki z polskimi znakami, na wolnej licencji zapisanej w repo, serwowane lokalnie.
+- **Komponenty:** przycisk, pole tekstowe, lista wyboru, okno, pasek postępu, licznik, ikona,
+  komunikat błędu. Ekrany używają tylko ich; brakujący dodaje się do wspólnego zestawu.
+- **Stany:** zwykły, najechany, wciśnięty, fokus, nieaktywny, błąd.
+- **Czytelność:** ozdoby nie zasłaniają treści, kontrast tekstu WCAG AA, obsługa klawiaturą.
+- Ozdoby w CSS i SVG tworzonych w repo. Strona podglądu komponentów do akceptacji przez właściciela.
+
+## Tło logowania
+- Pod formularzem logowania i rejestracji zapętlona, zimowa animacja bez dźwięku: ośnieżona
+  osada na skraju puszczy, padający śnieg, dym z komina, ciepłe światło w oknach.
+- Zbudowana z modeli i palety gry: scena na żywo albo film z niej nagrany. Bez cudzych nagrań.
+- Pętla bez widocznego przeskoku. Formularz działa od razu, zanim tło się wczyta.
+- Nieruchomy obraz, gdy użytkownik ogranicza animacje w systemie albo tło się nie wczyta.
 
 ## Modele (PROPOZYCJA: generowane w kodzie)
 - Geometria budowana w three.js: trawa, krzaki, trzy rodzaje drzew, grządki, etapy wzrostu upraw.

@@ -23,7 +23,7 @@ https://trello.com/b/KQm4kVkI/game, obsługa tylko przez `node scripts/trello.mj
 ## Przepływ jednej karty
 1. Jeśli `To Do` jest puste, przenieś tam z `Backlog` karty, których zależności są w `Done`.
    Za dużą lub nieprecyzyjną kartę analityk najpierw dzieli. Gdy nie ma czego przenieść, zakończ.
-2. Wybierz z `To Do` najlepszy następny krok: wszystkie zależności w `Done`, potem ten,
+2. Wybierz z `To Do` najlepszy następny krok (`node scripts/trello.mjs next` liczy to z zależności): wszystkie zależności w `Done`, potem ten,
    który odblokowuje najwięcej. Przenieś do `In progress`.
 3. `git fetch`, potem `git worktree add ../game-worktrees/<shortLink> -b task/<shortLink>-<nazwa> origin/master`.
    Agenci tej karty pracują wyłącznie w tym katalogu.
