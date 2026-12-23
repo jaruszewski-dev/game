@@ -137,6 +137,7 @@ describe('loadFarmState: niepoprawny stan', () => {
     ['ujemne XP', farm({ xp: -1 })],
     ['ułamkowe XP', farm({ xp: 1.5 })],
     ['zerowy limit kolejki', farm({ queueLimit: 0 })],
+    ['pusta lista terenów', farm({ objects: [], unlockedAreas: [] })],
     [
       'zerowa szerokość terenu',
       farm({ objects: [], unlockedAreas: [{ x: 0, y: 0, width: 0, height: 32 }] }),
