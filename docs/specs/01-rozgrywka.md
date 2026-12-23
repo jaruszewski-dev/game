@@ -10,7 +10,7 @@ Status: zatwierdzony (2026-12-23); pozycje „PROPOZYCJA” przyjęte
 - Wykonuje jedną czynność naraz; w trakcie nie może zacząć innej.
 - Wzrost roślin nie zajmuje robotnika.
 - Kolejka: 3 czynności, licząc trwającą. Po MVP więcej miejsc za mikropłatność, więc limit jest parametrem gracza.
-- PROPOZYCJA: energia schodzi przy dodaniu do kolejki, anulowanie ją zwraca.
+- PROPOZYCJA: energia schodzi przy dodaniu do kolejki, anulowanie ją zwraca (najwyżej do maksimum).
 
 ## Mapa
 - 32×32, identyczna dla każdego gracza (stała definicja w `game-data`).
@@ -35,11 +35,12 @@ Status: zatwierdzony (2026-12-23); pozycje „PROPOZYCJA” przyjęte
 - Zbiór: 0 energii, 0:10. Grządka zostaje, rośliny nie więdną.
 
 ## Poza MVP
-Sprzedaż i market do sprzedawania, samouczek, questy i postacie niezależne.
+Samouczek, questy i postacie niezależne.
 
 ## Postać i sklep
 - Po 3 fryzury na płeć.
 - Nasiona kupuje się w sklepie do ekwipunku; sianie zużywa jedno. Plon trafia do ekwipunku.
+- Plony sprzedaje się na rynku po zmiennej cenie (zasady w 04-ekonomia).
 
 ## Pogoda
 Zima: śnieg na ziemi i padające płatki.
