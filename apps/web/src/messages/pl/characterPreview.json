@@ -1,0 +1,28 @@
+{
+  "title": "Podgląd postaci",
+  "cameraHint": "Lewy przycisk przesuwa, prawy obraca, kółko przybliża.",
+  "sceneLabel": "Postać w wybranym wyglądzie, a za nią wszystkie fryzury",
+  "gender": "Płeć",
+  "genders": { "female": "Kobieta", "male": "Mężczyzna" },
+  "hairstyle": "Fryzura",
+  "hairstyles": {
+    "braids": "Warkocze",
+    "bun": "Kok",
+    "bob": "Bob",
+    "cropped": "Na jeża",
+    "sideParted": "Zaczesane na bok",
+    "curly": "Loki"
+  },
+  "hairColor": "Kolor włosów i brwi",
+  "animation": "Animacja",
+  "animations": {
+    "idle": "Postój",
+    "walk": "Chód",
+    "chop": "Rąbanie",
+    "mow": "Koszenie",
+    "till": "Kopanie",
+    "sow": "Sianie"
+  },
+  "direction": "Kierunek",
+  "directions": { "south": "Południe", "east": "Wschód", "north": "Północ", "west": "Zachód" }
+}
