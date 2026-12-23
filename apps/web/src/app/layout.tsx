@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { LanguageSwitcher } from '../components/language-switcher';
 import { MinWidthGate } from '../components/min-width-gate';
+import { sceneColors } from '../components/ui/scene-colors';
 import './globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,7 +16,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const locale = await getLocale();
 
   return (
-    <html lang={locale}>
+    <html lang={locale} style={sceneColors}>
       <body>
         <NextIntlClientProvider>
           <MinWidthGate>

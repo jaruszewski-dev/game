@@ -5,6 +5,7 @@ import enGame from './en/game.json';
 import enLanguageSwitcher from './en/languageSwitcher.json';
 import enMinWidth from './en/minWidth.json';
 import enObstacles from './en/obstacles.json';
+import enUiPreview from './en/uiPreview.json';
 import plActions from './pl/actions.json';
 import plCommon from './pl/common.json';
 import plCrops from './pl/crops.json';
@@ -12,6 +13,7 @@ import plGame from './pl/game.json';
 import plLanguageSwitcher from './pl/languageSwitcher.json';
 import plMinWidth from './pl/minWidth.json';
 import plObstacles from './pl/obstacles.json';
+import plUiPreview from './pl/uiPreview.json';
 
 /** Nazwa pliku JSON to klucz główny, dzięki czemu `nameKey` z game-data działa wprost w `t()`. */
 export const messages = {
@@ -23,6 +25,7 @@ export const messages = {
     languageSwitcher: plLanguageSwitcher,
     minWidth: plMinWidth,
     obstacles: plObstacles,
+    uiPreview: plUiPreview,
   },
   en: {
     actions: enActions,
@@ -32,5 +35,6 @@ export const messages = {
     languageSwitcher: enLanguageSwitcher,
     minWidth: enMinWidth,
     obstacles: enObstacles,
+    uiPreview: enUiPreview,
   },
 };

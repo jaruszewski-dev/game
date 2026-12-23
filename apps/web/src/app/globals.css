@@ -1,1 +1,67 @@
 @import "tailwindcss";
+@import "../components/ui/fonts.css";
+@import "../components/ui/ui.css" layer(components);
+
+/*
+ * Motyw „sowiecka zima”: jedyne miejsce, w którym definiuje się kolory i czcionki interfejsu.
+ * Kolory --scene-* pochodzą z palety sceny (game/scene/palette.ts), wstawia je layout.tsx.
+ */
+@theme {
+  --color-snow: var(--scene-snow);
+  --color-snow-shade: var(--scene-snow-shade);
+  --color-snow-deep: var(--scene-snow-deep);
+  --color-sky: var(--scene-sky-horizon);
+  --color-sky-deep: var(--scene-sky-zenith);
+  --color-glow: var(--scene-sky-glow);
+
+  --color-ink: #17222f;
+  --color-ink-soft: #46566a;
+
+  --color-cream: #f6ecd4;
+  --color-cream-light: #fffaf0;
+  --color-cream-deep: #d8c69d;
+
+  --color-red: #9c2d28;
+  --color-red-light: #b23c33;
+  --color-red-dark: #641a19;
+
+  --color-navy: #2a4462;
+  --color-navy-light: #3d5d80;
+  --color-navy-dark: #182b41;
+
+  --color-mustard: #d9a236;
+  --color-mustard-light: #f3c860;
+  --color-mustard-dark: #96661a;
+
+  --color-steel: #6f86a3;
+  --color-steel-light: #b9c9dc;
+  --color-rust: #5a3527;
+
+  --font-poster: "Russo One", "Arial Black", sans-serif;
+  --font-body: "Golos Text", "Segoe UI", sans-serif;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-snow-shade);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    accent-color: var(--color-red);
+  }
+
+  ::selection {
+    background-color: var(--color-mustard);
+    color: var(--color-ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      /* biome-ignore lint/complexity/noImportantStyles: ma wygrać z każdym komponentem */
+      animation: none !important;
+      /* biome-ignore lint/complexity/noImportantStyles: jak wyżej */
+      transition: none !important;
+    }
+  }
+}
