@@ -14,6 +14,8 @@ Uruchomienie: `/fabryka [liczba kart]`. Działa bez udziału właściciela.
 | Kod | `developer` | implementacja |
 | Review | `reviewer` | diff przed e2e |
 
+Orkiestrator i wszyscy agenci pracują zawsze na modelu `claude-opus-5-6`.
+
 ## Tablica
 https://trello.com/b/KQm4kVkI/game, obsługa tylko przez `node scripts/trello.mjs`.
 `Backlog` → `To Do` → `In progress` → `Testing` → `Done`, oraz `Blocked`.
