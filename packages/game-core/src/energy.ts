@@ -16,6 +16,10 @@ export const settleEnergy = ({ value, regenFrom }: EnergyState, now: number): En
   return { value: value + gained, regenFrom: regenFrom + gained * ENERGY.regenIntervalMs };
 };
 
+/** Kiedy przybędzie następny punkt; `null` przy pełnej energii. Stan musi być rozliczony. */
+export const nextEnergyAt = ({ value, regenFrom }: EnergyState): number | null =>
+  value < ENERGY.max ? regenFrom + ENERGY.regenIntervalMs : null;
+
 /** Zwraca `null`, gdy energii brakuje. Przy pełnej energii odnawianie rusza od `now`. */
 export const spendEnergy = (
   energy: EnergyState,
