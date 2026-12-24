@@ -1,0 +1,22 @@
+{
+  "queueFull": "Kolejka pełna. Poczekaj, aż skończy się któraś czynność.",
+  "tileBusy": "Na tym polu czeka już inna czynność.",
+  "tileLocked": "Ten teren nie należy jeszcze do osady.",
+  "noObstacle": "Tu nie ma już czego oczyszczać.",
+  "tileNotEmpty": "To pole jest zajęte. Najpierw je oczyść.",
+  "noBed": "Najpierw przygotuj tu grządkę.",
+  "bedOccupied": "Na tej grządce już coś rośnie.",
+  "notGrown": "Plon jeszcze nie dojrzał.",
+  "noSeeds": "Nie masz nasion do zasiania.",
+  "notEnoughProducts": "Nie masz tylu plonów.",
+  "levelTooLow": "Masz na to za niski poziom.",
+  "notEnoughCoins": "Masz za mało monet.",
+  "notEnoughEnergy": "Masz za mało energii. Odpocznij chwilę.",
+  "actionNotFound": "Tej czynności nie ma już w kolejce.",
+  "STALE_REVISION": "Farma zmieniła się w innym oknie. Pokazujemy jej aktualny stan.",
+  "INVALID_REQUEST": "Serwer nie zrozumiał polecenia. Wczytaliśmy farmę od nowa.",
+  "UNAUTHORIZED": "Sesja wygasła. Zaloguj się ponownie.",
+  "PAYLOAD_TOO_LARGE": "Polecenie było za duże. Wczytaliśmy farmę od nowa.",
+  "INTERNAL_ERROR": "Coś poszło nie tak. Wczytaliśmy farmę od nowa.",
+  "NETWORK": "Brak łączności z osadą. Próbujemy wysłać polecenie jeszcze raz."
+}

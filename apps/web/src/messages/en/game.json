@@ -4,5 +4,23 @@
   "loading": "Clearing the road to your farm…",
   "loadErrorTitle": "Could not load your farm",
   "loadError": "The road to the settlement is snowed in. Check your connection and try again.",
-  "retry": "Try again"
+  "retry": "Try again",
+  "tryNow": "Try now",
+  "dismiss": "Close message",
+  "menu": {
+    "close": "Close menu",
+    "emptyTile": "Empty tile",
+    "bed": "Garden bed",
+    "clear": "Clear",
+    "till": "Build a bed",
+    "harvest": "Harvest",
+    "sow": "Sow: {crop}",
+    "chooseSeeds": "What to sow?",
+    "owned": "You have: {count}",
+    "energy": "Energy",
+    "time": "Time",
+    "growing": "Ripe in {time}",
+    "running": "In progress, {time} left",
+    "waiting": "In the queue, starts in {time}"
+  }
 }
