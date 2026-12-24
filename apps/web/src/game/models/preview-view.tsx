@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { SceneFrame } from '../scene/scene-frame';
 import { CROP_STAGES } from './crops';
-import { cropModelId, MODELS, type ModelId } from './models';
+import { cropModelId, MODELS, type ModelId, SETTLEMENT_MODEL_IDS } from './models';
 import type { PreviewRow } from './preview-scene';
 import type { PreviewSet } from './preview-sets';
 
@@ -13,6 +13,11 @@ const PreviewScene = dynamic(() => import('./preview-scene'), { ssr: false });
 
 const OBSTACLE_IDS = Object.keys(OBSTACLES) as ObstacleId[];
 const CROP_IDS = Object.keys(CROPS) as CropId[];
+
+/** Domyślne odstępy starczają na modele wielkości kafelka. */
+const SPACING: Partial<Record<PreviewSet, { x: number; z: number }>> = {
+  settlement: { x: 4.2, z: 3.8 },
+};
 
 const variantsOf = (id: ModelId) => Array.from({ length: MODELS[id].variants }, (_, i) => i);
 
@@ -50,12 +55,25 @@ export function PreviewView({ set }: { set: PreviewSet }) {
         }),
       })),
     ],
+    settlement: () =>
+      SETTLEMENT_MODEL_IDS.map((id) => ({
+        name: t(`modelPreview.settlement.${id}`),
+        cells: variantsOf(id).map((variant) => ({
+          caption: String(variant + 1),
+          models: [{ id, variant }],
+        })),
+      })),
   };
 
   return (
     <SceneFrame>
       {/* Klucz: kamera ustawia się tylko przy tworzeniu sceny. */}
-      <PreviewScene key={set} label={t(`modelPreview.sceneLabels.${set}`)} rows={rows[set]()} />
+      <PreviewScene
+        key={set}
+        label={t(`modelPreview.sceneLabels.${set}`)}
+        rows={rows[set]()}
+        spacing={SPACING[set]}
+      />
     </SceneFrame>
   );
 }

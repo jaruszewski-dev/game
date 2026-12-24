@@ -3,17 +3,25 @@
   "cameraHint": "Lewy przycisk przesuwa, prawy obraca, kółko przybliża.",
   "sets": {
     "vegetation": "Roślinność",
-    "crops": "Uprawy"
+    "crops": "Uprawy",
+    "settlement": "Osada"
   },
   "setsLabel": "Zestaw modeli",
   "sceneLabels": {
     "vegetation": "Modele roślin z wariantami na śniegu",
-    "crops": "Grządka i etapy wzrostu upraw na śniegu"
+    "crops": "Grządka i etapy wzrostu upraw na śniegu",
+    "settlement": "Chaty i obejście z wariantami na śniegu"
   },
   "bed": "Grządka",
   "stages": {
     "sown": "Zasiane",
     "growing": "Rośnie",
     "ready": "Gotowe"
+  },
+  "settlement": {
+    "cabin": "Chata",
+    "fence": "Płot",
+    "woodpile": "Drewno na opał",
+    "well": "Studnia"
   }
 }

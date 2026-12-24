@@ -10,7 +10,7 @@ import type { ModelId } from './models';
 export type PreviewCell = { caption: string; models: readonly { id: ModelId; variant: number }[] };
 export type PreviewRow = { name: string; cells: readonly PreviewCell[] };
 
-const SPACING = { x: 2.2, z: 2.8 };
+const DEFAULT_SPACING = { x: 2.2, z: 2.8 };
 /** Etykiety zostają pod przełącznikiem języka i opisem strony. */
 const LABEL_LAYER = [5, 0];
 
@@ -18,13 +18,19 @@ type PreviewSceneProps = {
   label: string;
   /** Od najbliższego rzędu do najdalszego. */
   rows: readonly PreviewRow[];
+  /** Odległość między środkami sąsiednich modeli. */
+  spacing?: { x: number; z: number };
 };
 
 /** Każdy model w osobnym rzędzie, warianty i etapy obok siebie. */
-export default function PreviewScene({ label, rows }: PreviewSceneProps) {
+export default function PreviewScene({
+  label,
+  rows,
+  spacing = DEFAULT_SPACING,
+}: PreviewSceneProps) {
   const columns = Math.max(...rows.map(({ cells }) => cells.length));
-  const width = (columns - 1) * SPACING.x;
-  const depth = (rows.length - 1) * SPACING.z;
+  const width = (columns - 1) * spacing.x;
+  const depth = (rows.length - 1) * spacing.z;
   const bounds: GroundBounds = {
     minX: -3,
     maxX: Math.ceil(width) + 3,
@@ -37,25 +43,25 @@ export default function PreviewScene({ label, rows }: PreviewSceneProps) {
       label={label}
       bounds={bounds}
       target={{ x: width / 2 - 0.4, z: depth / 2 + 0.4 }}
-      view={{ distance: 13, polarAngle: 0.92, azimuth: 0 }}
+      view={{ distance: 13 * (spacing.x / DEFAULT_SPACING.x) ** 0.5, polarAngle: 0.92, azimuth: 0 }}
     >
       {rows.map(({ name, cells }, row) => {
-        const z = depth - row * SPACING.z;
+        const z = depth - row * spacing.z;
         return (
           <group key={name}>
-            <Html position={[-1.6, 0.2, z]} center zIndexRange={LABEL_LAYER}>
+            <Html position={[0.6 - spacing.x, 0.2, z]} center zIndexRange={LABEL_LAYER}>
               <span className="whitespace-nowrap rounded bg-slate-900/80 px-2 py-1 font-semibold text-sm text-white">
                 {name}
               </span>
             </Html>
             {cells.map(({ caption, models }, column) => {
-              const x = column * SPACING.x;
+              const x = column * spacing.x;
               return (
                 <group key={caption}>
                   {models.map(({ id, variant }) => (
                     <ModelInstances key={id} id={id} variant={variant} placements={[{ x, z }]} />
                   ))}
-                  <Html position={[x, 0.1, z + 0.8]} center zIndexRange={LABEL_LAYER}>
+                  <Html position={[x, 0.1, z + spacing.z * 0.29]} center zIndexRange={LABEL_LAYER}>
                     <span className="whitespace-nowrap rounded bg-white/80 px-1.5 text-slate-900 text-xs">
                       {caption}
                     </span>
