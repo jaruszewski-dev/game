@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@osada/db": "workspace:*",
+    "@osada/game-core": "workspace:*",
     "@osada/game-data": "workspace:*",
     "@react-three/drei": "~10.7.9",
     "@react-three/fiber": "~9.8.2",
@@ -22,7 +23,8 @@
     "next-intl": "4.17.4",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
-    "three": "~0.188.0"
+    "three": "~0.188.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
