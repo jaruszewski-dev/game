@@ -46,6 +46,7 @@ function Choice<T extends string>({ legend, options, value, nameOf, onChange }: 
 
 export function PreviewView() {
   const t = useTranslations('characterPreview');
+  const tCharacter = useTranslations('character');
   const [gender, setGender] = useState<Gender>('female');
   const [hairstyle, setHairstyle] = useState<Hairstyle>(HAIRSTYLES.female[0]);
   const [hairColor, setHairColor] = useState('#a4532a');
@@ -68,24 +69,24 @@ export function PreviewView() {
           <p className="text-sm">{t('cameraHint')}</p>
         </div>
         <Choice
-          legend={t('gender')}
+          legend={tCharacter('gender')}
           options={GENDERS}
           value={gender}
-          nameOf={(id) => t(`genders.${id}`)}
+          nameOf={(id) => tCharacter(`genders.${id}`)}
           onChange={(next) => {
             setGender(next);
             setHairstyle(HAIRSTYLES[next][0]);
           }}
         />
         <Choice<Hairstyle>
-          legend={t('hairstyle')}
+          legend={tCharacter('hairstyle')}
           options={HAIRSTYLES[gender]}
           value={hairstyle}
-          nameOf={(id) => t(`hairstyles.${id}`)}
+          nameOf={(id) => tCharacter(`hairstyles.${id}`)}
           onChange={setHairstyle}
         />
         <label className="flex items-center gap-2 font-semibold text-sm">
-          {t('hairColor')}
+          {tCharacter('hairColor')}
           <input
             type="color"
             value={hairColor}

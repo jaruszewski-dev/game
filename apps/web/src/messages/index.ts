@@ -1,5 +1,6 @@
 import enActions from './en/actions.json';
 import enAuth from './en/auth.json';
+import enCharacter from './en/character.json';
 import enCharacterPreview from './en/characterPreview.json';
 import enCommon from './en/common.json';
 import enCrops from './en/crops.json';
@@ -11,6 +12,7 @@ import enObstacles from './en/obstacles.json';
 import enUiPreview from './en/uiPreview.json';
 import plActions from './pl/actions.json';
 import plAuth from './pl/auth.json';
+import plCharacter from './pl/character.json';
 import plCharacterPreview from './pl/characterPreview.json';
 import plCommon from './pl/common.json';
 import plCrops from './pl/crops.json';
@@ -26,6 +28,7 @@ export const messages = {
   pl: {
     actions: plActions,
     auth: plAuth,
+    character: plCharacter,
     characterPreview: plCharacterPreview,
     common: plCommon,
     crops: plCrops,
@@ -39,6 +42,7 @@ export const messages = {
   en: {
     actions: enActions,
     auth: enAuth,
+    character: enCharacter,
     characterPreview: enCharacterPreview,
     common: enCommon,
     crops: enCrops,

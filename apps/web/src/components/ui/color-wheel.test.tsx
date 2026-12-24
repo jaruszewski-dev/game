@@ -196,6 +196,23 @@ describe('ColorWheel: wskaźnik', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('nieaktywne nie reaguje na wskaźnik, a suwaki są wyłączone', () => {
+    const onChange = vi.fn();
+    render(
+      <ColorWheel
+        label="Kolor włosów"
+        labels={LABELS}
+        value="#4080c0"
+        onChange={onChange}
+        disabled
+      />,
+    );
+    fireEvent.pointerDown(surface(), { ...at(300, 150), button: 0, buttons: 1 });
+    fireEvent.pointerMove(surface(), { ...at(200, 200), button: -1, buttons: 1 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(slider('hue').matches(':disabled')).toBe(true);
+  });
+
   it('prawy przycisk nic nie zmienia', () => {
     const onChange = renderControlled('#4080c0');
     fireEvent.pointerDown(surface(), { ...at(300, 150), button: 2, buttons: 2 });

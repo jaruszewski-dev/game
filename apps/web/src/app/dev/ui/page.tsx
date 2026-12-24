@@ -6,9 +6,11 @@ import { ErrorMessage } from '../../../components/ui/error-message';
 import { GameWindow } from '../../../components/ui/game-window';
 import { ICON_NAMES, Icon } from '../../../components/ui/icon';
 import { ProgressBar } from '../../../components/ui/progress-bar';
+import { RangeField } from '../../../components/ui/range-field';
 import { SelectField } from '../../../components/ui/select-field';
 import { TextField } from '../../../components/ui/text-field';
 import { WinterBackdrop } from '../../../components/ui/winter-backdrop';
+import { ColorWheelExample } from './color-wheel-example';
 import { LiveExample } from './live-example';
 
 /** `data-preview` wymusza w CSS wygląd stanu, którego nie da się pokazać bez myszy. */
@@ -151,6 +153,34 @@ export default function UiPreviewPage() {
               <SelectField label={t('field.crop')} error={t('field.cropError')}>
                 {crops}
               </SelectField>
+            </Specimen>
+          </div>
+        </Section>
+
+        <Section title={t('sections.range')}>
+          <div className="grid grid-cols-3 gap-x-8 gap-y-9">
+            {BUTTON_STATES.map(({ state, ...rest }) => (
+              <Specimen key={state} caption={t(`states.${state}`)}>
+                <RangeField label={t('field.volume')} {...('props' in rest ? rest.props : {})} />
+              </Specimen>
+            ))}
+            <Specimen caption={t('states.error')}>
+              <RangeField
+                label={t('field.volume')}
+                defaultValue={100}
+                error={t('field.volumeError')}
+              />
+            </Specimen>
+          </div>
+        </Section>
+
+        <Section title={t('sections.colorWheel')}>
+          <div className="grid grid-cols-2 gap-14">
+            <Specimen caption={t('states.normal')}>
+              <ColorWheelExample />
+            </Specimen>
+            <Specimen caption={t('states.disabled')}>
+              <ColorWheelExample disabled />
             </Specimen>
           </div>
         </Section>

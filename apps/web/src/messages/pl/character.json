@@ -1,0 +1,30 @@
+{
+  "title": "Nowy osadnik",
+  "text": "Chata czeka, tylko kto w niej zamieszka? Wybierz dobrze: później nie da się tego zmienić.",
+  "sceneLabel": "Twoja postać na ośnieżonej polanie",
+  "gender": "Płeć",
+  "genders": {
+    "female": "Kobieta",
+    "male": "Mężczyzna"
+  },
+  "hairstyle": "Fryzura",
+  "hairstyles": {
+    "braids": "Warkocze",
+    "bun": "Kok",
+    "bob": "Bob",
+    "cropped": "Na jeża",
+    "sideParted": "Zaczesane na bok",
+    "curly": "Loki"
+  },
+  "hairColor": "Kolor włosów i brwi",
+  "wheel": {
+    "hue": "Odcień",
+    "saturation": "Nasycenie",
+    "brightness": "Jasność"
+  },
+  "showBack": "Pokaż tył",
+  "showFront": "Pokaż przód",
+  "submit": "Wprowadź się",
+  "errorTitle": "Nie udało się zapisać",
+  "error": "Atrament zamarzł. Spróbuj za chwilę."
+}
