@@ -168,6 +168,15 @@ async function recordStills(page: Page) {
   }
 }
 
+/** Obraz podglądu linku: kadr startowy filmu przycięty do 1200×630. */
+function createPreview() {
+  // biome-ignore format: argumenty parami
+  ffmpeg([
+    '-i', `${publicDir}/video/poster.webp`, '-vf', 'crop=iw:iw*630/1200,scale=1200:630:flags=lanczos',
+    '-map_metadata', '-1', '-q:v', '3', `${publicDir}/preview.jpg`,
+  ]);
+}
+
 /** Kreator ma napisy, więc każdy język dostaje własny obraz. */
 async function recordCreator(browser: Browser) {
   for (const locale of LOCALES) {
@@ -229,6 +238,7 @@ try {
   });
   const page = await openStage(browser);
   await recordStills(page);
+  createPreview();
   const frames = `${workDir}/frames.mkv`;
   const seconds = await recordFrames(page, frames);
   await page.close();
