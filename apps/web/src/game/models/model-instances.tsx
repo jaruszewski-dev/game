@@ -5,6 +5,8 @@ import { loadModel, type ModelId, type ModelPart } from './models';
 export type Placement = {
   x: number;
   z: number;
+  /** Wysokość podłoża; na mapie zawsze 0. */
+  y?: number;
   /** Obrót wokół osi pionowej w radianach. */
   rotation?: number;
   scale?: number;
@@ -36,8 +38,8 @@ function PartInstances({
   useLayoutEffect(() => {
     if (!mesh.current) return;
     const helper = new Object3D();
-    for (const [index, { x, z, rotation = 0, scale = 1 }] of placements.entries()) {
-      helper.position.set(x, 0, z);
+    for (const [index, { x, y = 0, z, rotation = 0, scale = 1 }] of placements.entries()) {
+      helper.position.set(x, y, z);
       helper.rotation.y = rotation;
       helper.scale.setScalar(scale);
       helper.updateMatrix();

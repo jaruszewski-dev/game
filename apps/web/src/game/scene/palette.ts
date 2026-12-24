@@ -73,4 +73,21 @@ export const PALETTE = {
   toolSteel: '#93a3ba',
   toolEdge: '#dfe8f2',
   sack: '#cfb283',
+
+  // Osada: chaty, obejście i dym
+  log: '#a9764f',
+  logDark: '#8b5c3e',
+  logEnd: '#d9ac78',
+  board: '#b98a5e',
+  boardDark: '#94664a',
+  trimBlue: '#5f97c4',
+  trimGreen: '#6fa287',
+  trimRed: '#b8493f',
+  trimWhite: '#f3ead8',
+  brick: '#b0604e',
+  brickDark: '#85453d',
+  windowGlow: '#ffc65a',
+  windowGlowPale: '#ffe9a8',
+  smoke: '#f2f0f4',
+  smokeShade: '#b9bfd8',
 } as const;
