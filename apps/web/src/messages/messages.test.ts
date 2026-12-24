@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ACTIONS, CROPS, OBSTACLES } from '@osada/game-data';
 import { describe, expect, it } from 'vitest';
+import type { NoticeCode } from '../game/farm-store';
 import { messages } from './index';
 
 /** Zamienia zagnieżdżone tłumaczenia na pary: klucz z kropkami, wartość. */
@@ -50,5 +51,43 @@ describe('nazwy z game-data', () => {
     const keys = new Set(keysOf(locale));
     expect(nameKeys).not.toHaveLength(0);
     expect(nameKeys.filter((key) => !keys.has(key))).toEqual([]);
+  });
+});
+
+describe('komunikaty o błędach', () => {
+  /** `Record` wymusza komplet: nowy kod bez wpisu nie przejdzie sprawdzania typów. */
+  const CODES: Record<NoticeCode, true> = {
+    queueFull: true,
+    tileBusy: true,
+    tileLocked: true,
+    noObstacle: true,
+    tileNotEmpty: true,
+    noBed: true,
+    bedOccupied: true,
+    notGrown: true,
+    noSeeds: true,
+    notEnoughProducts: true,
+    levelTooLow: true,
+    notEnoughCoins: true,
+    notEnoughEnergy: true,
+    actionNotFound: true,
+    STALE_REVISION: true,
+    INVALID_REQUEST: true,
+    UNAUTHORIZED: true,
+    PAYLOAD_TOO_LARGE: true,
+    INTERNAL_ERROR: true,
+    NETWORK: true,
+  };
+  const textsOf = (locale: 'pl' | 'en') =>
+    new Map(flatten(messages[locale]).map(([key, value]) => [key, String(value)]));
+
+  it.each(Object.keys(CODES))('%s ma zdanie po polsku i po angielsku', (code) => {
+    const pl = textsOf('pl').get(`errors.${code}`);
+    const en = textsOf('en').get(`errors.${code}`);
+    for (const text of [pl, en]) {
+      expect(text).toMatch(/\s/);
+      expect(text).not.toContain(code);
+    }
+    expect(pl).not.toBe(en);
   });
 });
