@@ -55,6 +55,7 @@ describe('POST /api/character', () => {
     ['null', null],
     ['zepsuty JSON', '{"gender":'],
     ['pusta treść', ''],
+    ['treść ponad limit', { ...bun, padding: 'x'.repeat(2000) }],
   ])('odrzuca: %s', async (_, body) => {
     const { id, cookie } = await registerAccount(db);
 
