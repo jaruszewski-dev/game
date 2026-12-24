@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button, ButtonLink } from './button';
+import { CostButton } from './cost-button';
 import { Counter } from './counter';
 import { ErrorMessage } from './error-message';
 import { GameWindow } from './game-window';
@@ -57,6 +58,27 @@ describe('ButtonLink', () => {
     const link = screen.getByRole('link', { name: 'Zaloguj się' });
     expect(link.getAttribute('href')).toBe('/login');
     expect(link.className).toContain('ui-button');
+  });
+});
+
+describe('CostButton', () => {
+  it('ma nazwę z czynności i kosztu, a nieaktywny nie reaguje', () => {
+    const onClick = vi.fn();
+    const costs = [{ icon: 'energy', label: 'Energia', value: 2 }] as const;
+    const { rerender } = render(
+      <CostButton costs={costs} onClick={onClick}>
+        Oczyść
+      </CostButton>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Oczyść Energia: 2' }));
+    expect(onClick).toHaveBeenCalledOnce();
+    rerender(
+      <CostButton costs={costs} onClick={onClick} disabled>
+        Oczyść
+      </CostButton>,
+    );
+    fireEvent.click(screen.getByRole('button'));
+    expect(onClick).toHaveBeenCalledOnce();
   });
 });
 
