@@ -8,5 +8,6 @@
 | 03-technologia.md | stack, architektura, dane | zatwierdzony |
 | 04-ekonomia.md | zasoby, ceny, czasy, balans | zatwierdzony |
 | 05-art-audio.md | styl, assety, format | zatwierdzony |
+| 06-strona-glowna.md | strona główna, wideo, teksty | szkic |
 
 Statusy: pusty → szkic → zatwierdzony. Agenci implementują tylko z zatwierdzonych.
