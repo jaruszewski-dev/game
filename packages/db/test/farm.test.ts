@@ -1,0 +1,439 @@
+import { randomUUID } from 'node:crypto';
+import {
+  applyCommand,
+  type Command,
+  createFarmState,
+  type FarmState,
+  FarmStateError,
+} from '@osada/game-core';
+import { eq, sql } from 'drizzle-orm';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import { commandLog, createDb, farm, readFarm, runCommand } from '../src/index';
+import { insertFarm, insertUser, testDatabaseUrl } from './database';
+
+// Koszty i czasy z docs/specs/01-rozgrywka.md, ceny z 04-ekonomia.md.
+const T0 = 1_800_000_000_000;
+const TILL_MS = 5 * 60 * 1000;
+const LONG_AGO = new Date('2020-01-01T00:00:00Z');
+/** Puste pola mapy startowej. */
+const FIELD = { x: 7, y: 24 };
+const OTHER_FIELD = { x: 8, y: 24 };
+
+const BUY_GRAIN: Command = { type: 'buySeeds', cropId: 'grain' };
+const TILL: Command = { type: 'till', ...FIELD };
+const TILL_OTHER: Command = { type: 'till', ...OTHER_FIELD };
+
+const db = createDb(testDatabaseUrl());
+
+afterAll(async () => {
+  await db.$client.end();
+});
+
+const at = (now: number) => () => now;
+
+const request = (command: Command, revision = 0, commandId: string = randomUUID()) => ({
+  commandId,
+  revision,
+  command,
+});
+
+const seedFarm = (changes: Partial<FarmState> = {}, revision = 0) =>
+  insertFarm(db, {
+    state: { ...createFarmState(T0), ...changes },
+    revision,
+    updatedAt: LONG_AGO,
+  });
+
+async function rowOf(userId: string) {
+  const rows = await db.select().from(farm).where(eq(farm.userId, userId));
+  expect(rows).toHaveLength(1);
+  return rows[0] as (typeof rows)[number];
+}
+
+const logOf = (farmId: string) => db.select().from(commandLog).where(eq(commandLog.farmId, farmId));
+
+/** Stan po komendzie, która ma się udać. */
+function after(state: FarmState, command: Command, now: number): FarmState {
+  const result = applyCommand(state, command, now);
+  if (!result.ok) throw new Error(`Nieoczekiwana odmowa: ${result.error}`);
+  return result.state;
+}
+
+/** Otwarta transakcja na osobnym połączeniu; trzyma blokady do `commit`. */
+async function openTransaction() {
+  const client = await db.$client.connect();
+  await client.query('begin');
+  const { rows } = await client.query<{ pid: number }>('select pg_backend_pid() as pid');
+  const pid = rows[0]?.pid;
+  let open = true;
+  const finish = async (statement: 'commit' | 'rollback') => {
+    if (!open) return;
+    open = false;
+    await client.query(statement);
+    client.release();
+  };
+  return {
+    client,
+    commit: () => finish('commit'),
+    /** Do `finally`: po `commit` nic nie robi. */
+    dispose: () => finish('rollback'),
+    /** Czeka, aż na tę transakcję (także pośrednio) zaczeka podana liczba połączeń. */
+    waitForBlocked: (count: number) =>
+      vi.waitFor(
+        async () => {
+          const result = await db.execute<{ blocked: number }>(sql`
+            with recursive blocked(pid) as (
+              select pid from pg_stat_activity where ${pid}::int = any(pg_blocking_pids(pid))
+              union
+              select waiting.pid from pg_stat_activity waiting
+              join blocked on blocked.pid = any(pg_blocking_pids(waiting.pid))
+            )
+            select count(*)::int as blocked from blocked
+          `);
+          expect(result.rows[0]?.blocked).toBe(count);
+        },
+        { timeout: 3000, interval: 20 },
+      ),
+  };
+}
+
+async function lockFarm(farmId: string) {
+  const transaction = await openTransaction();
+  await transaction.client.query('select 1 from farm where id = $1 for update', [farmId]);
+  return transaction;
+}
+
+describe('readFarm', () => {
+  it('pierwszy odczyt zakłada farmę startową z rewizją 0', async () => {
+    const { id: userId } = await insertUser(db);
+
+    const snapshot = await readFarm(db, userId, at(T0));
+
+    expect(snapshot).toEqual({ state: createFarmState(T0), revision: 0, serverTime: T0 });
+    expect(await rowOf(userId)).toMatchObject({
+      revision: 0,
+      schemaVersion: 1,
+      state: createFarmState(T0),
+    });
+  });
+
+  it('kolejny odczyt nie zakłada farmy od nowa', async () => {
+    const { userId } = await seedFarm({ coins: 7 }, 4);
+
+    expect(await readFarm(db, userId, at(T0))).toMatchObject({ state: { coins: 7 }, revision: 4 });
+  });
+
+  it('równoczesne pierwsze odczyty dają jedną farmę i ten sam stan', async () => {
+    const { id: userId } = await insertUser(db);
+
+    const snapshots = await Promise.all(
+      Array.from({ length: 8 }, () => readFarm(db, userId, at(T0))),
+    );
+
+    for (const snapshot of snapshots) {
+      expect(snapshot).toEqual({ state: createFarmState(T0), revision: 0, serverTime: T0 });
+    }
+    await rowOf(userId);
+  });
+
+  it('gdy farmę zakłada właśnie inne żądanie, zwraca tamtą', async () => {
+    const { id: userId } = await insertUser(db);
+    const other = await openTransaction();
+    try {
+      await other.client.query(
+        'insert into farm (user_id, schema_version, state) values ($1, 1, $2)',
+        [userId, JSON.stringify({ ...createFarmState(T0), coins: 7 })],
+      );
+      const reading = readFarm(db, userId, at(T0));
+      await other.waitForBlocked(1);
+      await other.commit();
+
+      expect(await reading).toMatchObject({ state: { coins: 7 }, revision: 0 });
+    } finally {
+      await other.dispose();
+    }
+    await rowOf(userId);
+  });
+
+  it('rozlicza zakończone czynności bez zmiany wiersza', async () => {
+    const { id, userId } = await seedFarm(after(createFarmState(T0), TILL, T0), 3);
+    const before = await rowOf(userId);
+    const now = T0 + TILL_MS;
+
+    const { state, revision, serverTime } = await readFarm(db, userId, at(now));
+
+    expect({ revision, serverTime }).toEqual({ revision: 3, serverTime: now });
+    expect(state.queue.actions).toEqual([]);
+    expect(state.objects).toContainEqual(
+      expect.objectContaining({ type: 'bed', ...FIELD, crop: null }),
+    );
+    expect(state.energy.value).toBe(20);
+    expect(await rowOf(userId)).toEqual(before);
+    expect(await logOf(id)).toEqual([]);
+  });
+});
+
+describe('runCommand: przyjęta komenda', () => {
+  it('zapisuje stan, podbija rewizję o 1 i loguje samą komendę', async () => {
+    const { id, userId } = await seedFarm({}, 5);
+    const command = request(TILL, 5);
+    const expected = after(createFarmState(T0), TILL, T0 + 1000);
+
+    const result = await runCommand(db, userId, command, at(T0 + 1000));
+
+    expect(result).toEqual({
+      error: null,
+      snapshot: { state: expected, revision: 6, serverTime: T0 + 1000 },
+    });
+    const row = await rowOf(userId);
+    expect(row).toMatchObject({ id, revision: 6, schemaVersion: 1, state: expected });
+    expect(row.updatedAt.getTime()).toBeGreaterThan(LONG_AGO.getTime());
+    expect(await logOf(id)).toEqual([
+      { farmId: id, commandId: command.commandId, payload: TILL, createdAt: expect.any(Date) },
+    ]);
+  });
+
+  it('działa jako pierwsze żądanie gracza', async () => {
+    const { id: userId } = await insertUser(db);
+
+    const { error, snapshot } = await runCommand(db, userId, request(BUY_GRAIN), at(T0));
+
+    expect(error).toBeNull();
+    expect(snapshot).toMatchObject({ revision: 1, state: { coins: 35 } });
+    expect(await rowOf(userId)).toMatchObject({ revision: 1, state: snapshot.state });
+  });
+
+  it('wystarcza jej jedno połączenie z bazą', async () => {
+    const { userId } = await seedFarm();
+    const single = createDb(testDatabaseUrl());
+    single.$client.options.max = 1;
+
+    const { error } = await runCommand(single, userId, request(BUY_GRAIN), at(T0));
+
+    expect(error).toBeNull();
+    await single.$client.end();
+  });
+});
+
+describe('runCommand: odmowa', () => {
+  it.each([4, 6])('rewizja %i zamiast 5: zwraca bieżący stan i nic nie zapisuje', async (sent) => {
+    const { id, userId } = await seedFarm(after(createFarmState(T0), TILL, T0), 5);
+    const before = await rowOf(userId);
+    const now = T0 + TILL_MS;
+
+    const result = await runCommand(db, userId, request(BUY_GRAIN, sent), at(now));
+
+    expect(result).toEqual({
+      error: 'STALE_REVISION',
+      snapshot: await readFarm(db, userId, at(now)),
+    });
+    expect(result.snapshot).toMatchObject({ revision: 5, state: { queue: { actions: [] } } });
+    expect(await rowOf(userId)).toEqual(before);
+    expect(await logOf(id)).toEqual([]);
+  });
+
+  it('odmowa z zasad gry: zwraca rozliczony stan i nic nie zapisuje', async () => {
+    const { id, userId } = await seedFarm(
+      { ...after(createFarmState(T0), TILL, T0), coins: 14 },
+      5,
+    );
+    const before = await rowOf(userId);
+    const now = T0 + TILL_MS;
+
+    const result = await runCommand(db, userId, request(BUY_GRAIN, 5), at(now));
+
+    expect(result).toEqual({
+      error: 'notEnoughCoins',
+      snapshot: await readFarm(db, userId, at(now)),
+    });
+    expect(result.snapshot.state.queue.actions).toEqual([]);
+    expect(await rowOf(userId)).toEqual(before);
+    expect(await logOf(id)).toEqual([]);
+  });
+
+  it('ponowiona odrzucona komenda jest oceniana od nowa', async () => {
+    const { userId } = await seedFarm({ energy: { value: 0, regenFrom: T0 } });
+    const command = request(TILL);
+
+    expect((await runCommand(db, userId, command, at(T0))).error).toBe('notEnoughEnergy');
+    // Punkt energii odnawia się co 3 minuty.
+    const retried = await runCommand(db, userId, command, at(T0 + 3 * 60 * 1000));
+
+    expect(retried).toMatchObject({ error: null, snapshot: { revision: 1 } });
+  });
+});
+
+describe('runCommand: powtórzony commandId', () => {
+  it('ze starą rewizją nie działa drugi raz i zwraca bieżący stan', async () => {
+    const { id, userId } = await seedFarm();
+    const first = request(BUY_GRAIN, 0);
+    await runCommand(db, userId, first, at(T0));
+    await runCommand(db, userId, request(TILL, 1), at(T0));
+    const before = await rowOf(userId);
+    const now = T0 + TILL_MS;
+
+    const replay = await runCommand(db, userId, first, at(now));
+
+    expect(replay).toEqual({ error: null, snapshot: await readFarm(db, userId, at(now)) });
+    expect(replay.snapshot).toMatchObject({
+      revision: 2,
+      serverTime: now,
+      state: { coins: 35, queue: { actions: [] } },
+    });
+    expect(await rowOf(userId)).toEqual(before);
+    expect(await logOf(id)).toHaveLength(2);
+  });
+
+  it('z inną treścią to nadal powtórka', async () => {
+    const { id, userId } = await seedFarm();
+    const first = request(BUY_GRAIN, 0);
+    await runCommand(db, userId, first, at(T0));
+
+    const replay = await runCommand(db, userId, { ...first, revision: 1, command: TILL }, at(T0));
+
+    expect(replay).toMatchObject({
+      error: null,
+      snapshot: { revision: 1, state: { queue: { actions: [] } } },
+    });
+    expect((await logOf(id)).map(({ payload }) => payload)).toEqual([BUY_GRAIN]);
+  });
+
+  it('na innej farmie działa niezależnie', async () => {
+    const first = await seedFarm();
+    const second = await seedFarm();
+    const command = request(BUY_GRAIN);
+
+    for (const { userId } of [first, second]) {
+      const { error, snapshot } = await runCommand(db, userId, command, at(T0));
+      expect(error).toBeNull();
+      expect(snapshot).toMatchObject({ revision: 1, state: { coins: 35 } });
+    }
+    expect(await logOf(first.id)).toHaveLength(1);
+    expect(await logOf(second.id)).toHaveLength(1);
+  });
+});
+
+describe('runCommand: równoległe komendy', () => {
+  /** Obie komendy czekają na zajęty wiersz farmy, więc na pewno się nakładają. */
+  async function runOverlapping(
+    seeded: { id: string; userId: string },
+    ...commands: ReturnType<typeof request>[]
+  ) {
+    const lock = await lockFarm(seeded.id);
+    try {
+      const running = Promise.all(
+        commands.map((command) => runCommand(db, seeded.userId, command, at(T0))),
+      );
+      await lock.waitForBlocked(commands.length);
+      await lock.commit();
+      return await running;
+    } finally {
+      await lock.dispose();
+    }
+  }
+
+  it('z tą samą rewizją: jedna przechodzi, druga dostaje stan po pierwszej', async () => {
+    const seeded = await seedFarm();
+
+    const results = await runOverlapping(seeded, request(TILL), request(TILL_OTHER));
+
+    expect(results.map(({ error }) => error).sort()).toEqual(['STALE_REVISION', null].sort());
+    const row = await rowOf(seeded.userId);
+    expect(row.revision).toBe(1);
+    for (const { snapshot } of results) {
+      expect(snapshot).toEqual({ state: row.state, revision: 1, serverTime: T0 });
+    }
+    expect((row.state as FarmState).queue.actions).toHaveLength(1);
+    expect(await logOf(seeded.id)).toHaveLength(1);
+  });
+
+  it('z tym samym commandId: jeden skutek i dwie takie same odpowiedzi', async () => {
+    const seeded = await seedFarm();
+    const command = request(BUY_GRAIN);
+
+    const [first, second] = await runOverlapping(seeded, command, command);
+
+    expect(first).toMatchObject({ error: null, snapshot: { revision: 1, state: { coins: 35 } } });
+    expect(second).toEqual(first);
+    expect(await rowOf(seeded.userId)).toMatchObject({ revision: 1, state: { coins: 35 } });
+    expect(await logOf(seeded.id)).toHaveLength(1);
+  });
+
+  it('czas jest odczytany dopiero po doczekaniu się na farmę', async () => {
+    const { id, userId } = await seedFarm();
+    let now = T0;
+    const lock = await lockFarm(id);
+    try {
+      const running = runCommand(db, userId, request(TILL), () => now);
+      await lock.waitForBlocked(1);
+      now = T0 + 5000;
+      await lock.commit();
+
+      const { error, snapshot } = await running;
+      expect(error).toBeNull();
+      expect(snapshot.serverTime).toBe(T0 + 5000);
+      expect(snapshot.state.queue.startedAt).toBe(T0 + 5000);
+    } finally {
+      await lock.dispose();
+    }
+  });
+});
+
+describe('runCommand: błąd zapisu', () => {
+  it.each([
+    { table: 'command_log', event: 'insert', column: 'farm_id' },
+    { table: 'farm', event: 'update', column: 'id' },
+  ])('nieudany zapis do $table cofa całą komendę', async ({ table, event, column }) => {
+    const { id, userId } = await seedFarm();
+    const before = await rowOf(userId);
+    const command = request(BUY_GRAIN);
+    const name = `fail_${table}`;
+    await db.execute(
+      sql.raw(`
+        create function ${name}() returns trigger language plpgsql
+          as $$ begin raise exception 'awaria testowa'; end $$;
+        create trigger ${name} before ${event} on ${table}
+          for each row when (new.${column} = '${id}') execute function ${name}();
+      `),
+    );
+    try {
+      await expect(runCommand(db, userId, command, at(T0))).rejects.toThrow();
+    } finally {
+      await db.execute(sql.raw(`drop function ${name}() cascade`));
+    }
+
+    expect(await rowOf(userId)).toEqual(before);
+    expect(await logOf(id)).toEqual([]);
+    // Ponowienie po awarii działa jak pierwsza próba.
+    expect(await runCommand(db, userId, command, at(T0))).toMatchObject({
+      error: null,
+      snapshot: { revision: 1, state: { coins: 35 } },
+    });
+  });
+});
+
+describe('nieczytelny stan', () => {
+  it.each([
+    { name: 'uszkodzony', state: { schemaVersion: 1, coins: -1 }, code: 'invalidState' },
+    {
+      name: 'z nowszej wersji',
+      state: { ...createFarmState(T0), schemaVersion: 999 },
+      code: 'unknownSchemaVersion',
+    },
+  ])('$name: odczyt i komenda zgłaszają błąd i nie ruszają wiersza', async ({ state, code }) => {
+    const { id, userId } = await insertFarm(db, { state, schemaVersion: state.schemaVersion });
+    const before = await rowOf(userId);
+
+    for (const attempt of [
+      readFarm(db, userId, at(T0)),
+      runCommand(db, userId, request(BUY_GRAIN), at(T0)),
+    ]) {
+      const error = await attempt.catch((reason: unknown) => reason);
+      expect(error).toBeInstanceOf(FarmStateError);
+      expect(error).toMatchObject({ code });
+    }
+
+    expect(await rowOf(userId)).toEqual(before);
+    expect(await logOf(id)).toEqual([]);
+  });
+});
