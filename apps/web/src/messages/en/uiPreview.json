@@ -9,6 +9,9 @@
     "colorWheel": "Colour wheel",
     "select": "Select",
     "window": "Window",
+    "dialog": "Dialog",
+    "imageFrame": "Framed image",
+    "signHeading": "Heading on a sign",
     "progress": "Progress bar",
     "counter": "Counter",
     "icon": "Icon",
@@ -64,6 +67,17 @@
     "plain": "Notice",
     "plainText": "Snow on the road. Please return to work slowly and in warm boots."
   },
+  "dialog": {
+    "open": "Open the dialog",
+    "title": "You shovel it, you own it",
+    "text": "The shovel is behind the door. Close this with the button, the Esc key or a click outside."
+  },
+  "imageFrame": {
+    "alt": "Ripe crops in beds surrounded by snow",
+    "caption": "Crops in their beds",
+    "button": "Click to enlarge",
+    "drawing": "A drawing made of icons, numbered"
+  },
   "progress": {
     "energy": "Energy",
     "chopping": "Chopping a tree",
@@ -89,6 +103,8 @@
     "close": "Close",
     "lock": "Lock",
     "mail": "Mail",
+    "pause": "Pause",
+    "play": "Play",
     "user": "Person",
     "basket": "Harvest basket",
     "clock": "Clock",
