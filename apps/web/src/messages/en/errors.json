@@ -13,6 +13,7 @@
   "notEnoughCoins": "You do not have enough coins.",
   "notEnoughEnergy": "You do not have enough energy. Rest for a while.",
   "actionNotFound": "This action is no longer in the queue.",
+  "FARM_CHANGED": "Another account logged in from another window. This is its farm.",
   "STALE_REVISION": "Your farm changed in another window. This is its current state.",
   "INVALID_REQUEST": "The server did not understand the order. We reloaded your farm.",
   "UNAUTHORIZED": "Your session has expired. Log in again.",

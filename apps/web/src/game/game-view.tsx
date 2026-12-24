@@ -1,8 +1,9 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { Button } from '../components/ui/button';
 import { ErrorMessage } from '../components/ui/error-message';
@@ -30,6 +31,9 @@ export function GameView({ appearance, testHook }: GameViewProps) {
   const [store] = useState(createFarmStore);
   const [anchors] = useState(createScreenAnchors);
   const status = useStore(store, (state) => state.status);
+  const farmId = useStore(store, (state) => state.farmId);
+  const shownFarmId = useRef(farmId);
+  const router = useRouter();
   const [attempt, setAttempt] = useState(0);
   const [drawn, setDrawn] = useState(false);
 
@@ -45,6 +49,13 @@ export function GameView({ appearance, testHook }: GameViewProps) {
     loadScene().catch(() => {});
     return store.getState().start();
   }, [store]);
+
+  // Inne konto: serwer podaje jego postać i język albo prowadzi do kreatora. Magazyn zostaje,
+  // więc gracz widzi, dlaczego farma się zmieniła.
+  useEffect(() => {
+    if (shownFarmId.current !== null && shownFarmId.current !== farmId) router.refresh();
+    shownFarmId.current = farmId;
+  }, [farmId, router]);
 
   return (
     <FarmStoreContext value={store}>

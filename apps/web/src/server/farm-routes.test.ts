@@ -88,7 +88,7 @@ const envelope = (command: Command, revision = 0) => ({
 const send = (player: Pick<Player, 'cookie'>, body: unknown, headers: Headers = {}) =>
   postBody(player, JSON.stringify(body), headers);
 
-type Snapshot = { state: FarmState; revision: number; serverTime: number };
+type Snapshot = { farmId: string; state: FarmState; revision: number; serverTime: number };
 
 /** Sprawdza status, brak pamięci podręcznej i dokładny zestaw pól; zwraca treść. */
 async function expectSnapshot(
@@ -101,6 +101,7 @@ async function expectSnapshot(
   expect(response.headers.get('cache-control')).toBe('no-store');
   expect(body).toEqual({
     ...(code === undefined ? {} : { code }),
+    farmId: expect.stringMatching(/^[0-9a-f-]{36}$/),
     state: expect.any(Object),
     revision: expect.any(Number),
     serverTime: expect.any(Number),
@@ -319,6 +320,7 @@ describe('POST /api/commands: niepoprawne żądanie', () => {
       'wynik w komendzie': { ...valid, command: { ...BUY_GRAIN, coins: 1000 } },
       'stan od klienta': { ...valid, state: { coins: 1000 } },
       'czas od klienta': { ...valid, now: 0 },
+      'farmId spoza UUID': { ...valid, farmId: 'abc' },
       'cudzy userId': { ...valid, userId: randomUUID() },
     }).map(([name, body]): [string, string] => [name, JSON.stringify(body)]),
   ])('%s daje 400 i niczego nie zmienia', async (_name, body) => {
@@ -385,6 +387,42 @@ describe('cudza farma', () => {
     expect(bought).toMatchObject({ revision: 1, state: { coins: 35 } });
 
     expect(await storedFarm(owner)).toEqual(before);
+  });
+});
+
+describe('zmiana konta w innej karcie', () => {
+  /** Karta zna farmę A, a ciasteczko należy już do B. */
+  async function switchAccounts(revision: number) {
+    const [a, b] = [await register(), await register()];
+    const { id: farmA } = await seedFarm(a, createFarmState(Date.now()), revision);
+    const { id: farmB } = await seedFarm(b, createFarmState(Date.now()));
+    return { a, b, farmA, farmB };
+  }
+
+  it.each([0, 1])('komenda dla farmy A z rewizją %i nie działa na B', async (revision) => {
+    const { a, b, farmA, farmB } = await switchAccounts(revision);
+    const before = [await storedFarm(a), await storedFarm(b)];
+
+    const body = await expectSnapshot(
+      await send(b, { ...envelope(BUY_GRAIN, revision), farmId: farmA }),
+      409,
+      'FARM_CHANGED',
+    );
+
+    expect(body).toMatchObject({ farmId: farmB, revision: 0, state: { coins: 50 } });
+    expect([await storedFarm(a), await storedFarm(b)]).toEqual(before);
+  });
+
+  it('ponowiona po zmianie koperta nie działa na B', async () => {
+    const { a, b, farmA } = await switchAccounts(0);
+    const frozen = { ...envelope(BUY_GRAIN), farmId: farmA };
+    await expectSnapshot(await send(a, frozen), 200);
+
+    await expectSnapshot(await send(b, frozen), 409, 'FARM_CHANGED');
+
+    expect((await storedFarm(b)).log).toEqual([]);
+    // Po powrocie na konto A to zwykła powtórka.
+    expect(await expectSnapshot(await send(a, frozen), 200)).toMatchObject({ revision: 1 });
   });
 });
 

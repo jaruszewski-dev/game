@@ -20,15 +20,26 @@ type Transaction = Parameters<Parameters<Db['transaction']>[0]>[0];
 type Clock = () => number;
 
 /** `state` jest rozliczony na `serverTime` (milisekundy epoki). */
-export type FarmSnapshot = { state: FarmState; revision: number; serverTime: number };
+export type FarmSnapshot = {
+  farmId: string;
+  state: FarmState;
+  revision: number;
+  serverTime: number;
+};
 
 /** Wynik sprzedaży: sprzedane sztuki i zarobione monety. */
 export type Sale = { amount: number; coins: number };
 
-type CommandRequest = { commandId: string; revision: number; command: Command };
+type CommandRequest = {
+  commandId: string;
+  /** Farma, dla której gracz wydał komendę; bez niej liczy się tylko sesja. */
+  farmId?: string | undefined;
+  revision: number;
+  command: Command;
+};
 
 type CommandOutcome = {
-  error: null | 'STALE_REVISION' | CommandErrorCode;
+  error: null | 'FARM_CHANGED' | 'STALE_REVISION' | CommandErrorCode;
   snapshot: FarmSnapshot;
   /** `null` poza wykonaną sprzedażą. */
   sale: Sale | null;
@@ -63,6 +74,7 @@ export async function readFarm(db: Db, userId: string, clock: Clock): Promise<Fa
   const row = await getOrCreateFarm(db, userId, clock, { lock: false });
   const now = clock();
   return {
+    farmId: row.id,
     state: settleFarm(loadFarmState(row.state), now),
     revision: row.revision,
     serverTime: now,
@@ -76,7 +88,7 @@ export async function readFarm(db: Db, userId: string, clock: Clock): Promise<Fa
 export function runCommand(
   db: Db,
   userId: string,
-  { commandId, revision, command }: CommandRequest,
+  { commandId, farmId, revision, command }: CommandRequest,
   clock: Clock,
   factorsAt: (now: number) => MarketFactors,
 ): Promise<CommandOutcome> {
@@ -91,9 +103,17 @@ export function runCommand(
         sale: Sale | null = null,
       ): CommandOutcome => ({
         error,
-        snapshot: { state: settleFarm(state, now), revision: row.revision, serverTime: now },
+        snapshot: {
+          farmId: row.id,
+          state: settleFarm(state, now),
+          revision: row.revision,
+          serverTime: now,
+        },
         sale,
       });
+
+      // Najpierw: w innej karcie zalogowało się inne konto, a rewizje obu farm mogą być równe.
+      if (farmId !== undefined && farmId !== row.id) return unchanged('FARM_CHANGED');
 
       // Przed rewizją: ponowione żądanie niesie starą. Osobne zapytanie po blokadzie widzi wpis
       // komendy, na którą czekaliśmy.
@@ -132,7 +152,12 @@ export function runCommand(
         .values({ farmId: row.id, commandId, payload: command, result: sale });
       return {
         error: null,
-        snapshot: { state: result.state, revision: nextRevision, serverTime: now },
+        snapshot: {
+          farmId: row.id,
+          state: result.state,
+          revision: nextRevision,
+          serverTime: now,
+        },
         sale,
       };
     },

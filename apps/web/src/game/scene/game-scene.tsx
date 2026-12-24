@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useMediaQuery } from '../../hooks/use-media-query';
 import type { Appearance } from '../character/appearance';
-import { hasBed, useFarmStore } from '../farm-store';
+import { hasBed, useFarm, useFarmStore } from '../farm-store';
 import type { ScreenAnchors } from '../screen-anchors';
 import { FarmObjects, TileHighlights } from './farm-map';
 import { mapBounds, tileToWorld } from './grid';
@@ -38,6 +38,7 @@ export default function GameScene({
 }: GameSceneProps) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const store = useFarmStore();
+  const farmId = useFarm((state) => state.farmId);
   const characterStatus = useRef<CharacterStatus>(null);
   const [hovered, setHovered] = useState<TilePosition | null>(null);
   const [groundHandlers] = useState(() =>
@@ -53,7 +54,13 @@ export default function GameScene({
     <SceneCanvas label={label} bounds={BOUNDS} target={START} groundHandlers={groundHandlers}>
       <Suspense fallback={null}>
         <FarmObjects />
-        <WorkerCharacter appearance={appearance} bounds={BOUNDS} statusRef={characterStatus} />
+        {/* Klucz: postać innego konta zaczyna od swojego miejsca, a nie od cudzego. */}
+        <WorkerCharacter
+          key={farmId}
+          appearance={appearance}
+          bounds={BOUNDS}
+          statusRef={characterStatus}
+        />
         <DrawnSignal onDrawnChange={onDrawnChange} />
         {testHook && <TestHook bounds={BOUNDS} characterStatus={characterStatus} />}
       </Suspense>

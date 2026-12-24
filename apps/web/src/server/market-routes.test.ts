@@ -94,6 +94,7 @@ const sell = (cropId: CropId, amount: number, revision = 0) =>
 type CropQuote = { price: number; trend: number; factor: number };
 type Body = {
   state: FarmState;
+  farmId: string;
   revision: number;
   serverTime: number;
   market: { nextChangeAt: number; crops: Record<CropId, CropQuote> };
@@ -101,6 +102,7 @@ type Body = {
 
 const SNAPSHOT = {
   state: expect.any(Object),
+  farmId: expect.any(String),
   revision: expect.any(Number),
   serverTime: expect.any(Number),
 };

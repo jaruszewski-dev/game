@@ -71,6 +71,7 @@ describe('komunikaty o błędach', () => {
     notEnoughCoins: true,
     notEnoughEnergy: true,
     actionNotFound: true,
+    FARM_CHANGED: true,
     STALE_REVISION: true,
     INVALID_REQUEST: true,
     UNAUTHORIZED: true,

@@ -55,7 +55,11 @@ const runCommand = (
   factorsAt: FactorsAt = noMarket,
 ) => runCommandWithMarket(target, userId, body, clock, factorsAt);
 
-const request = (command: Command, revision = 0, commandId: string = randomUUID()) => ({
+const request = (
+  command: Command,
+  revision = 0,
+  commandId: string = randomUUID(),
+): { commandId: string; farmId?: string; revision: number; command: Command } => ({
   commandId,
   revision,
   command,
@@ -133,7 +137,8 @@ describe('readFarm', () => {
 
     const snapshot = await readFarm(db, userId, at(T0));
 
-    expect(snapshot).toEqual({ state: createFarmState(T0), revision: 0, serverTime: T0 });
+    const { id: farmId } = await rowOf(userId);
+    expect(snapshot).toEqual({ farmId, state: createFarmState(T0), revision: 0, serverTime: T0 });
     expect(await rowOf(userId)).toMatchObject({
       revision: 0,
       schemaVersion: 2,
@@ -154,10 +159,10 @@ describe('readFarm', () => {
       Array.from({ length: 8 }, () => readFarm(db, userId, at(T0))),
     );
 
+    const { id: farmId } = await rowOf(userId);
     for (const snapshot of snapshots) {
-      expect(snapshot).toEqual({ state: createFarmState(T0), revision: 0, serverTime: T0 });
+      expect(snapshot).toEqual({ farmId, state: createFarmState(T0), revision: 0, serverTime: T0 });
     }
-    await rowOf(userId);
   });
 
   it('gdy farmę zakłada właśnie inne żądanie, zwraca tamtą', async () => {
@@ -207,7 +212,7 @@ describe('runCommand: przyjęta komenda', () => {
 
     expect(result).toEqual({
       error: null,
-      snapshot: { state: expected, revision: 6, serverTime: T0 + 1000 },
+      snapshot: { farmId: id, state: expected, revision: 6, serverTime: T0 + 1000 },
       sale: null,
     });
     const row = await rowOf(userId);
@@ -350,6 +355,59 @@ describe('runCommand: powtórzony commandId', () => {
   });
 });
 
+describe('runCommand: farma innego konta', () => {
+  it.each([
+    ['tą samą rewizją', 0],
+    ['inną rewizją', 5],
+  ])('z %s: nic nie wykonuje i zwraca farmę z sesji', async (_name, revision) => {
+    const other = await seedFarm({}, revision);
+    const { id, userId } = await seedFarm({ coins: 40 });
+    const before = await rowOf(userId);
+
+    const result = await runCommand(
+      db,
+      userId,
+      { ...request(BUY_GRAIN, revision), farmId: other.id },
+      at(T0),
+    );
+
+    expect(result).toEqual({
+      error: 'FARM_CHANGED',
+      snapshot: await readFarm(db, userId, at(T0)),
+      sale: null,
+    });
+    expect(result.snapshot).toMatchObject({ farmId: id, revision: 0, state: { coins: 40 } });
+    expect(await rowOf(userId)).toEqual(before);
+    expect(await logOf(id)).toEqual([]);
+    expect(await logOf(other.id)).toEqual([]);
+  });
+
+  it('jest ważniejsza niż powtórzony commandId', async () => {
+    const other = await seedFarm();
+    const { id, userId } = await seedFarm();
+    const command = request(BUY_GRAIN);
+    await runCommand(db, userId, command, at(T0));
+
+    const replay = await runCommand(db, userId, { ...command, farmId: other.id }, at(T0));
+
+    expect(replay.error).toBe('FARM_CHANGED');
+    expect(await logOf(id)).toHaveLength(1);
+  });
+
+  it('z własnym farmId komenda i jej powtórka działają jak zwykle', async () => {
+    const { id, userId } = await seedFarm();
+    const command = { ...request(BUY_GRAIN), farmId: id };
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      expect(await runCommand(db, userId, command, at(T0))).toMatchObject({
+        error: null,
+        snapshot: { farmId: id, revision: 1, state: { coins: 35 } },
+      });
+    }
+    expect(await logOf(id)).toHaveLength(1);
+  });
+});
+
 describe('runCommand: równoległe komendy', () => {
   /** Obie komendy czekają na zajęty wiersz farmy, więc na pewno się nakładają. */
   async function runOverlapping(
@@ -378,7 +436,7 @@ describe('runCommand: równoległe komendy', () => {
     const row = await rowOf(seeded.userId);
     expect(row.revision).toBe(1);
     for (const { snapshot } of results) {
-      expect(snapshot).toEqual({ state: row.state, revision: 1, serverTime: T0 });
+      expect(snapshot).toEqual({ farmId: row.id, state: row.state, revision: 1, serverTime: T0 });
     }
     expect((row.state as FarmState).queue.actions).toHaveLength(1);
     expect(await logOf(seeded.id)).toHaveLength(1);
@@ -603,7 +661,7 @@ describe('runCommand: sprzedaż', () => {
 
     expect(result).toEqual({
       error,
-      snapshot: { state: settleFarm(state, T0), revision: 5, serverTime: T0 },
+      snapshot: { farmId: id, state: settleFarm(state, T0), revision: 5, serverTime: T0 },
       sale: null,
     });
     expect(await rowOf(userId)).toEqual(before);

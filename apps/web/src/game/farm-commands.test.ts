@@ -1,13 +1,17 @@
 import {
   applyCommand,
   type Command,
-  type CommandErrorCode,
   createFarmState,
   type FarmState,
   settleFarm,
 } from '@osada/game-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type CommandRequest, commandRequestSchema, type FarmResponse } from './farm-api';
+import {
+  type CommandRejection,
+  type CommandRequest,
+  commandRequestSchema,
+  type FarmResponse,
+} from './farm-api';
 import { createFarmStore } from './farm-store';
 
 /** Zegar gracza i serwera na początku testu. */
@@ -17,6 +21,9 @@ const MINUTE = 60 * SECOND;
 /** Droga odpowiedzi z serwera; komenda dociera od razu. */
 const LATENCY = 100;
 const REQUEST_TIMEOUT = 15 * SECOND;
+
+const FARM_A = '00000000-0000-4000-8000-00000000000a';
+const FARM_B = '00000000-0000-4000-8000-00000000000b';
 
 const GRASS = { x: 0, y: 0 };
 const BED = { x: 1, y: 0 };
@@ -61,6 +68,7 @@ function createServer() {
   let pending = 0;
 
   const server = {
+    farmId: FARM_A,
     state: initialFarm,
     revision: 7,
     /** Losy kolejnych komend; potem wszystko działa. */
@@ -72,6 +80,7 @@ function createServer() {
     maxPending: 0,
 
     snapshot: (): FarmResponse => ({
+      farmId: server.farmId,
       state: settleFarm(server.state, Date.now()),
       revision: server.revision,
       serverTime: Date.now(),
@@ -81,9 +90,17 @@ function createServer() {
       server.state = run(server.state, command, Date.now());
       server.revision += 1;
     },
-    handle({ commandId, revision, command }: CommandRequest): Response {
-      const reject = (code: 'STALE_REVISION' | CommandErrorCode, status: number) =>
+    /** W innej karcie zalogowało się konto z inną farmą. */
+    switchAccount(revision: number) {
+      server.farmId = FARM_B;
+      server.state = { ...initialFarm, coins: 33 };
+      server.revision = revision;
+      done.clear();
+    },
+    handle({ commandId, farmId, revision, command }: CommandRequest): Response {
+      const reject = (code: CommandRejection['code'], status: number) =>
         Response.json({ code, ...server.snapshot() }, { status });
+      if (farmId !== undefined && farmId !== server.farmId) return reject('FARM_CHANGED', 409);
       if (!done.has(commandId)) {
         if (revision !== server.revision) return reject('STALE_REVISION', 409);
         const result = applyCommand(server.state, command, Date.now());
@@ -565,7 +582,99 @@ describe('odpowiedzi, po których nie ma czego ponawiać', () => {
   });
 });
 
+describe('inne konto w innej karcie', () => {
+  /** Widać tylko farmę B, a poprzednie konto nic po sobie nie zostawiło. */
+  const expectFarmB = (get: ReturnType<typeof createFarmStore>['getState'], revision: number) => {
+    expect(get()).toMatchObject({
+      status: 'ready',
+      farmId: FARM_B,
+      revision,
+      outbox: [],
+      connection: 'ok',
+      notice: 'FARM_CHANGED',
+      selectedTile: null,
+    });
+    expect(get().farm).toEqual(settleFarm(server.state, get().now));
+    expect(get().farm?.queue.actions).toEqual([]);
+  };
+
+  it.each([
+    ['niższą', 0],
+    ['tą samą', 7],
+    ['wyższą', 20],
+  ])('farma z %s rewizją zastępuje starą, a jej komendy nie działają', async (_name, revision) => {
+    const { get } = await openGame();
+    get().selectTile(GRASS);
+    server.switchAccount(revision);
+    get().submit(CLEAR);
+    get().submit(TILL);
+    await pass(MINUTE);
+    expectFarmB(get, revision);
+    expect(server.revision).toBe(revision);
+    expect(server.posts).toHaveLength(1);
+
+    // Następna komenda dotyczy już nowej farmy.
+    expect(get().submit(CLEAR)).toBe(true);
+    await pass(LATENCY);
+    expect(server.posts[1]?.request).toMatchObject({ farmId: FARM_B, revision });
+    expect(get()).toMatchObject({ revision: revision + 1, notice: null });
+  });
+
+  it('zamrożona powtórka niesie starą farmę i nic nie robi na nowej', async () => {
+    const { get } = await openGame();
+    server.faults = ['lost'];
+    get().submit(BUY);
+    await pass(LATENCY);
+    expect(get().connection).toBe('retrying');
+    server.switchAccount(7);
+    await pass(MINUTE);
+    expect(server.posts).toHaveLength(2);
+    expect(server.posts[1]?.body).toBe(server.posts[0]?.body);
+    expect(server.posts[0]?.request.farmId).toBe(FARM_A);
+    expectFarmB(get, 7);
+    expect(server.state.coins).toBe(33);
+  });
+
+  it.each([
+    ['spóźniona odpowiedź farmy A', true],
+    ['brak odpowiedzi', false],
+  ])('odczyt farmy B w czasie wysyłania unieważnia komendę: %s', async (_name, answered) => {
+    const { get } = await openGame();
+    const late = { ...server.snapshot(), revision: 8 };
+    server.faults = [answered ? { status: 200, body: late } : 'hang'];
+    get().submit(CLEAR);
+    await pass(0);
+    server.switchAccount(0);
+    get().applySnapshot(server.snapshot());
+    expectFarmB(get, 0);
+    await pass(MINUTE);
+    expectFarmB(get, 0);
+    expect(server.posts).toHaveLength(1);
+    expect(get().submit(CLEAR)).toBe(true);
+  });
+
+  it('zmiana w czasie ponownego wczytania też jest zauważona', async () => {
+    const { get } = await openGame();
+    server.faults = [{ status: 400, body: { code: 'INVALID_REQUEST' } }];
+    get().submit(CLEAR);
+    server.switchAccount(0);
+    await pass(MINUTE);
+    expectFarmB(get, 0);
+  });
+});
+
 describe('starsza rewizja', () => {
+  it('odmowa z niższą rewizją tej samej farmy jest przyjmowana', async () => {
+    const { get } = await openGame();
+    server.revision = 3;
+    get().submit(CLEAR);
+    await pass(LATENCY);
+    expect(get()).toMatchObject({ revision: 3, notice: 'STALE_REVISION', outbox: [] });
+    expect(get().submit(CLEAR)).toBe(true);
+    await pass(LATENCY);
+    expect(get()).toMatchObject({ revision: 4, notice: null });
+  });
+
   it('spóźniona odpowiedź nie cofa gry', async () => {
     const { get } = await openGame();
     const old = server.snapshot();

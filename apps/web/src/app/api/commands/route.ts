@@ -20,7 +20,8 @@ export const POST = withSession(async (request, { user }) => {
 
   if (error !== null) {
     const rejection: CommandRejection = { code: error, ...snapshot };
-    return Response.json(rejection, { status: error === 'STALE_REVISION' ? 409 : 422 });
+    const outdated = error === 'FARM_CHANGED' || error === 'STALE_REVISION';
+    return Response.json(rejection, { status: outdated ? 409 : 422 });
   }
   const response: CommandResponse = {
     ...snapshot,

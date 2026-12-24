@@ -13,6 +13,7 @@
   "notEnoughCoins": "Masz za mało monet.",
   "notEnoughEnergy": "Masz za mało energii. Odpocznij chwilę.",
   "actionNotFound": "Tej czynności nie ma już w kolejce.",
+  "FARM_CHANGED": "W innym oknie zalogowało się inne konto. Pokazujemy jego farmę.",
   "STALE_REVISION": "Farma zmieniła się w innym oknie. Pokazujemy jej aktualny stan.",
   "INVALID_REQUEST": "Serwer nie zrozumiał polecenia. Wczytaliśmy farmę od nowa.",
   "UNAUTHORIZED": "Sesja wygasła. Zaloguj się ponownie.",

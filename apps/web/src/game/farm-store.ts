@@ -22,7 +22,8 @@ const TICK_MS = 1000;
 const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000];
 
 /** Powód komunikatu dla gracza; każdy ma zdanie w `errors.json`. */
-export type NoticeCode = CommandErrorCode | 'STALE_REVISION' | ApiErrorCode | 'NETWORK';
+export type NoticeCode =
+  CommandErrorCode | 'FARM_CHANGED' | 'STALE_REVISION' | ApiErrorCode | 'NETWORK';
 
 /** Komenda, której serwer jeszcze nie potwierdził. */
 export type OutboxEntry = { commandId: string; command: Command };
@@ -34,6 +35,8 @@ export type FarmStore = {
   farm: FarmState | null;
   /** Ostatni stan z serwera, rozliczony do `now`. */
   base: FarmState | null;
+  /** Czyja to farma. Zostaje, gdy `farm` znika na czas ponownego wczytania. */
+  farmId: string | null;
   revision: number;
   /** Ile dodać do zegara gracza, żeby dostać czas serwera. */
   clockOffset: number;
@@ -46,7 +49,7 @@ export type FarmStore = {
   connection: 'ok' | 'retrying';
   notice: NoticeCode | null;
   load(signal?: AbortSignal): Promise<void>;
-  /** Nadpisuje wszystko danymi serwera, chyba że są starsze od znanych. */
+  /** Nadpisuje wszystko danymi serwera, chyba że to starszy stan tej samej farmy. */
   applySnapshot(response: FarmResponse): void;
   /** Przesuwa czas i kończy czynności, których czas minął. */
   tick(): void;
@@ -88,23 +91,42 @@ export const createFarmStore = () =>
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
     /** Przyjmuje dane serwera razem ze zmianą kolejki, więc przewidywanie nie miga. */
-    const adopt = ({ state, revision, serverTime }: FarmResponse, changes: Partial<FarmStore>) => {
-      const outbox = changes.outbox ?? get().outbox;
-      if (get().farm && revision < get().revision) {
-        set(changes);
-        get().tick();
-        return;
+    const adopt = (response: FarmResponse, requested: Partial<FarmStore> = {}) => {
+      const { state, farmId, revision, serverTime } = response;
+      const known = get();
+      const switched = known.farmId !== null && farmId !== known.farmId;
+      if (switched) {
+        // Także koperta: jej komenda dotyczyła farmy poprzedniego konta.
+        envelope = null;
+        failures = 0;
+        clearTimeout(retryTimer);
       }
+      const changes: Partial<FarmStore> = switched
+        ? { outbox: [], connection: 'ok', selectedTile: null, notice: 'FARM_CHANGED' }
+        : requested;
+      const outbox = changes.outbox ?? known.outbox;
       const base = settleFarm(state, serverTime);
       set({
         ...changes,
         status: 'ready',
         base,
         farm: withOutbox(base, outbox, serverTime),
+        farmId,
         revision,
         clockOffset: serverTime - Date.now(),
         now: serverTime,
       });
+    };
+
+    /** Dla udanych odpowiedzi, które mogły się spóźnić: starszy stan tej samej farmy pomija. */
+    const adoptNewer = (response: FarmResponse, changes: Partial<FarmStore> = {}) => {
+      const { farm, farmId, revision } = get();
+      if (farm && response.farmId === farmId && response.revision < revision) {
+        set(changes);
+        get().tick();
+      } else {
+        adopt(response, changes);
+      }
     };
 
     const retryLater = () => {
@@ -116,18 +138,21 @@ export const createFarmStore = () =>
 
     /** Wysyła pierwszą komendę z kolejki; kolejną dopiero po odpowiedzi. */
     const send = async (): Promise<void> => {
-      const [head] = get().outbox;
-      if (!running || sending || !head) return;
+      const { outbox, farmId, revision } = get();
+      const [head] = outbox;
+      if (!running || sending || !head || !farmId) return;
       clearTimeout(retryTimer);
-      envelope ??= { ...head, revision: get().revision };
+      envelope ??= { ...head, farmId, revision };
+      const sent = envelope;
       sending = true;
-      const outcome = await postCommand(envelope);
+      const outcome = await postCommand(sent);
       // `sending` zostaje: strona zaraz zniknie, a kolejne komendy też byłyby bez sesji.
       if (outcome.type === 'signedOut') return leaveTo('/login');
       sending = false;
+      // W czasie wysyłania przyszła farma innego konta, więc ta odpowiedź już nic nie znaczy.
+      if (envelope !== sent) return send();
       if (outcome.type === 'unknown') return retryLater();
 
-      const sent = envelope;
       envelope = null;
       failures = 0;
       if (outcome.type === 'broken') {
@@ -148,7 +173,7 @@ export const createFarmStore = () =>
       const waiting = get().outbox.slice(1);
       // Nowsza rewizja: w międzyczasie zmieniła farmę inna karta przeglądarki.
       const conflict = outcome.response.revision > sent.revision + 1 && waiting.length > 0;
-      adopt(outcome.response, {
+      adoptNewer(outcome.response, {
         outbox: conflict ? [] : waiting,
         connection: 'ok',
         ...(conflict && { notice: 'STALE_REVISION' }),
@@ -160,6 +185,7 @@ export const createFarmStore = () =>
       status: 'loading',
       farm: null,
       base: null,
+      farmId: null,
       revision: 0,
       clockOffset: 0,
       now: 0,
@@ -188,7 +214,7 @@ export const createFarmStore = () =>
 
       // Przesunięcie liczone przy odbiorze zostawia klienta odrobinę za serwerem, więc gra nie
       // pokaże gotowego plonu przed czasem.
-      applySnapshot: (response) => adopt(response, {}),
+      applySnapshot: (response) => adoptNewer(response),
 
       // Rozlicza poprzedni wynik, a nie stan z serwera: `farm.objects` jest wtedy tym samym
       // obiektem, dopóki nie skończy się jakaś czynność.
