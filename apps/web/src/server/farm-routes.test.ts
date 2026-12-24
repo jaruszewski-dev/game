@@ -307,6 +307,11 @@ describe('POST /api/commands: niepoprawne żądanie', () => {
       'revision jako tekst': { ...valid, revision: '0' },
       'komenda bez zagnieżdżenia': { ...withoutCommand, ...BUY_GRAIN },
       'nieznana komenda': { ...valid, command: { type: 'addCoins', amount: 100 } },
+      // Do karty 26 API nie podaje mnożników rynku.
+      'sprzedaż przed kartą 26': {
+        ...valid,
+        command: { type: 'sell', cropId: 'grain', amount: 1 },
+      },
       'wynik w komendzie': { ...valid, command: { ...BUY_GRAIN, coins: 1000 } },
       'stan od klienta': { ...valid, state: { coins: 1000 } },
       'czas od klienta': { ...valid, now: 0 },
