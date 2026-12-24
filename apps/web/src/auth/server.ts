@@ -45,7 +45,7 @@ export async function getSession() {
   return findSession(await headers());
 }
 
-/** Dla stron gry. Wywołuj w `page.tsx`: layout nie renderuje się przy każdym przejściu. */
+/** Strony gry wołają `requirePlayer`, które sprawdza też postać. Wywołuj w `page.tsx`: layout nie renderuje się przy każdym przejściu. */
 export async function requireSession(): Promise<Session> {
   return (await getSession()) ?? redirect('/login');
 }
