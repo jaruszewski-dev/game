@@ -111,6 +111,7 @@ async function expectSnapshot(
 async function expectCode(response: Response, status: number, code: string) {
   expect(response.status).toBe(status);
   expect(await response.json()).toEqual({ code });
+  expect(response.headers.get('cache-control')).toBe('no-store');
 }
 
 async function storedFarm({ userId }: Pick<Player, 'userId'>) {
@@ -393,6 +394,18 @@ describe('zegar testowy', () => {
       expect(serverTime).toBeLessThanOrEqual(Date.now());
       expect(state.queue.actions).toHaveLength(1);
     }
+  });
+
+  it('z flagą niepoprawny nagłówek daje 400 i nie wykonuje komendy', async () => {
+    vi.stubEnv('DEV_PREVIEW', '1');
+    const player = await register();
+    await getFarm(player);
+    const invalid = { 'x-test-clock-offset-ms': '-1' };
+
+    await expectCode(await getFarm(player, invalid), 400, 'INVALID_REQUEST');
+    await expectCode(await send(player, envelope(BUY_GRAIN), invalid), 400, 'INVALID_REQUEST');
+
+    expect((await storedFarm(player)).row.revision).toBe(0);
   });
 
   it('z flagą przesuwa tylko żądanie z nagłówkiem', async () => {
