@@ -1,6 +1,7 @@
 import { type FarmState, objectAt, queueSchedule } from '@osada/game-core';
 import { START_MAP, type TilePosition } from '@osada/game-data';
-import { type CharacterAnimation, WALK_SPEED } from './character/animations';
+import type { CharacterAnimation } from './character/animations';
+import { WALK_SPEED } from './character/walk-speed';
 import { type GroundPoint, tileToWorld } from './scene/grid';
 
 /** Odległość postaci od środka pola, na którym pracuje. */

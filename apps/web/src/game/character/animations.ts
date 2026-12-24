@@ -10,6 +10,7 @@ import {
 import { bendLimb } from './limb';
 import { type JointId, jointPosition, LIMBS } from './skeleton';
 import type { ToolId } from './tools';
+import { WALK_SPEED } from './walk-speed';
 
 /** `chop` rąbie drzewa i krzaki, `mow` kosi trawę, `till` kopie grządkę, `sow` sieje. */
 export const WORK_ANIMATIONS = ['chop', 'mow', 'till', 'sow'] as const;
@@ -23,8 +24,7 @@ export const TOOL_OF: Readonly<Partial<Record<CharacterAnimation, ToolId>>> = {
   sow: 'seedBag',
 };
 
-/** Kafelki na sekundę, przy których stopy nie ślizgają się po śniegu. */
-export const WALK_SPEED = 1.2;
+export { WALK_SPEED };
 
 type Angles = readonly [x: number, y: number, z: number];
 type Point = readonly [x: number, y: number, z: number];

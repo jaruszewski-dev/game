@@ -1,11 +1,12 @@
 import type { TilePosition } from '@osada/game-data';
 import { useThree } from '@react-three/fiber';
-import { useEffect } from 'react';
+import { type RefObject, useEffect } from 'react';
 import { InstancedMesh, Vector3 } from 'three';
 import { hasBed, useFarmStore } from '../farm-store';
 import { BED_SOIL_HEIGHT } from '../models/bed';
 import { type GroundBounds, tileToWorld } from './grid';
 import { terrainHeight } from './terrain';
+import type { CharacterStatus } from './worker-character';
 
 /** Podgląd sceny dla testów e2e, które klikają prawdziwą myszą. */
 export type FarmTestHook = {
@@ -14,6 +15,8 @@ export type FarmTestHook = {
   tileToScreen(tile: TilePosition): { x: number; y: number };
   /** Ile egzemplarzy każdego modelu jest naprawdę w scenie, bez modeli z zerem. */
   modelCounts(): Record<string, number>;
+  /** Gdzie postać naprawdę stoi i co robi. */
+  character(): CharacterStatus | null;
 };
 
 declare global {
@@ -23,7 +26,13 @@ declare global {
 }
 
 /** Montowany tylko przy DEV_PREVIEW=1. */
-export function TestHook({ bounds }: { bounds: GroundBounds }) {
+export function TestHook({
+  bounds,
+  characterStatus,
+}: {
+  bounds: GroundBounds;
+  characterStatus: RefObject<CharacterStatus | null>;
+}) {
   const get = useThree((state) => state.get);
   const store = useFarmStore();
 
@@ -43,6 +52,7 @@ export function TestHook({ bounds }: { bounds: GroundBounds }) {
           y: canvas.top + ((1 - point.y) / 2) * canvas.height,
         };
       },
+      character: () => characterStatus.current && { ...characterStatus.current },
       modelCounts() {
         // Model z kilku części ma kilka siatek o tej samej nazwie i liczbie egzemplarzy.
         const variants = new Map<string, number>();
@@ -60,7 +70,7 @@ export function TestHook({ bounds }: { bounds: GroundBounds }) {
     return () => {
       delete window.__farmTest;
     };
-  }, [get, store, bounds]);
+  }, [get, store, bounds, characterStatus]);
 
   return null;
 }
