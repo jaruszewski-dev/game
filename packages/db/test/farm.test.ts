@@ -5,10 +5,19 @@ import {
   createFarmState,
   type FarmState,
   FarmStateError,
+  type MarketFactors,
+  settleFarm,
 } from '@osada/game-core';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { commandLog, createDb, farm, readFarm, runCommand } from '../src/index';
+import {
+  commandLog,
+  createDb,
+  type Db,
+  farm,
+  readFarm,
+  runCommand as runCommandWithMarket,
+} from '../src/index';
 import { insertFarm, insertUser, testDatabaseUrl } from './database';
 
 // Koszty i czasy z docs/specs/01-rozgrywka.md, ceny z 04-ekonomia.md.
@@ -30,6 +39,21 @@ afterAll(async () => {
 });
 
 const at = (now: number) => () => now;
+
+type FactorsAt = (now: number) => MarketFactors;
+
+/** Mnożniki rynku potrzebuje tylko sprzedaż, więc inne komendy nie mogą o nie pytać. */
+const noMarket: FactorsAt = () => {
+  throw new Error('Tylko sprzedaż pyta o mnożniki rynku');
+};
+
+const runCommand = (
+  target: Db,
+  userId: string,
+  body: ReturnType<typeof request>,
+  clock: () => number,
+  factorsAt: FactorsAt = noMarket,
+) => runCommandWithMarket(target, userId, body, clock, factorsAt);
 
 const request = (command: Command, revision = 0, commandId: string = randomUUID()) => ({
   commandId,
@@ -184,12 +208,19 @@ describe('runCommand: przyjęta komenda', () => {
     expect(result).toEqual({
       error: null,
       snapshot: { state: expected, revision: 6, serverTime: T0 + 1000 },
+      sale: null,
     });
     const row = await rowOf(userId);
     expect(row).toMatchObject({ id, revision: 6, schemaVersion: 2, state: expected });
     expect(row.updatedAt.getTime()).toBeGreaterThan(LONG_AGO.getTime());
     expect(await logOf(id)).toEqual([
-      { farmId: id, commandId: command.commandId, payload: TILL, createdAt: expect.any(Date) },
+      {
+        farmId: id,
+        commandId: command.commandId,
+        payload: TILL,
+        result: null,
+        createdAt: expect.any(Date),
+      },
     ]);
   });
 
@@ -226,6 +257,7 @@ describe('runCommand: odmowa', () => {
     expect(result).toEqual({
       error: 'STALE_REVISION',
       snapshot: await readFarm(db, userId, at(now)),
+      sale: null,
     });
     expect(result.snapshot).toMatchObject({ revision: 5, state: { queue: { actions: [] } } });
     expect(await rowOf(userId)).toEqual(before);
@@ -245,6 +277,7 @@ describe('runCommand: odmowa', () => {
     expect(result).toEqual({
       error: 'notEnoughCoins',
       snapshot: await readFarm(db, userId, at(now)),
+      sale: null,
     });
     expect(result.snapshot.state.queue.actions).toEqual([]);
     expect(await rowOf(userId)).toEqual(before);
@@ -274,7 +307,11 @@ describe('runCommand: powtórzony commandId', () => {
 
     const replay = await runCommand(db, userId, first, at(now));
 
-    expect(replay).toEqual({ error: null, snapshot: await readFarm(db, userId, at(now)) });
+    expect(replay).toEqual({
+      error: null,
+      snapshot: await readFarm(db, userId, at(now)),
+      sale: null,
+    });
     expect(replay.snapshot).toMatchObject({
       revision: 2,
       serverTime: now,
@@ -409,6 +446,184 @@ describe('runCommand: błąd zapisu', () => {
       error: null,
       snapshot: { revision: 1, state: { coins: 35 } },
     });
+  });
+});
+
+describe('runCommand: sprzedaż', () => {
+  const HOUR = 60 * 60 * 1000;
+  // Mnożnik 1 to 20 000: zboże po 20, godzinę później po 30.
+  const EVEN: MarketFactors = { grain: 20_000, potato: 20_000, carrot: 20_000, tomato: 20_000 };
+  const HIGH: MarketFactors = { ...EVEN, grain: 30_000 };
+  const factorsAt: FactorsAt = (now) => (now < T0 + HOUR ? EVEN : HIGH);
+  const sellGrain = (amount: number): Command => ({ type: 'sell', cropId: 'grain', amount });
+  const withGrain = (grain: number): Partial<FarmState> => {
+    const { inventory } = createFarmState(T0);
+    return { inventory: { ...inventory, products: { ...inventory.products, grain } } };
+  };
+
+  it('zapisuje stan i wynik oraz zwraca sztuki i monety', async () => {
+    const { id, userId } = await seedFarm(withGrain(7), 5);
+    const command = request(sellGrain(5), 5);
+
+    const result = await runCommand(db, userId, command, at(T0), factorsAt);
+
+    // Przykład ze specki: 20 + 19 + 18 + 17 + 16.
+    const sale = { amount: 5, coins: 90 };
+    expect(result).toMatchObject({
+      error: null,
+      snapshot: {
+        revision: 6,
+        serverTime: T0,
+        state: {
+          coins: 140,
+          inventory: { products: { grain: 2 } },
+          saturation: { grain: { units: 5, recoverFrom: T0 } },
+        },
+      },
+    });
+    expect(result.sale).toEqual(sale);
+    expect(await rowOf(userId)).toMatchObject({ revision: 6, state: result.snapshot.state });
+    expect(await logOf(id)).toEqual([
+      {
+        farmId: id,
+        commandId: command.commandId,
+        payload: command.command,
+        result: sale,
+        createdAt: expect.any(Date),
+      },
+    ]);
+  });
+
+  it('monety uwzględniają nasycenie odzyskane do chwili sprzedaży', async () => {
+    const { userId } = await seedFarm({
+      ...withGrain(2),
+      saturation: { ...createFarmState(T0).saturation, grain: { units: 5, recoverFrom: T0 } },
+    });
+
+    const now = T0 + 20 * 60 * 1000;
+    const { sale, snapshot } = await runCommand(
+      db,
+      userId,
+      request(sellGrain(2)),
+      at(now),
+      factorsAt,
+    );
+
+    // Po 20 minutach zostają 3 sztuki: 17 + 16.
+    expect(sale).toEqual({ amount: 2, coins: 33 });
+    expect(snapshot.state.coins).toBe(83);
+  });
+
+  it('powtórzona w następnej godzinie zwraca zapisany wynik i nie sprzedaje drugi raz', async () => {
+    const { id, userId } = await seedFarm(withGrain(7));
+    const command = request(sellGrain(3));
+    const first = await runCommand(db, userId, command, at(T0), factorsAt);
+    expect(first.sale).toEqual({ amount: 3, coins: 57 });
+    const before = await rowOf(userId);
+    const now = T0 + HOUR;
+
+    const replay = await runCommand(db, userId, command, at(now), factorsAt);
+
+    expect(replay).toEqual({
+      error: null,
+      snapshot: await readFarm(db, userId, at(now)),
+      sale: { amount: 3, coins: 57 },
+    });
+    expect(await rowOf(userId)).toEqual(before);
+    expect(await logOf(id)).toHaveLength(1);
+  });
+
+  it('commandId innej wykonanej komendy nie udaje sprzedaży', async () => {
+    const { userId } = await seedFarm(withGrain(7));
+    const first = request(BUY_GRAIN);
+    await runCommand(db, userId, first, at(T0));
+
+    const replay = await runCommand(
+      db,
+      userId,
+      { ...first, command: sellGrain(1) },
+      at(T0),
+      factorsAt,
+    );
+
+    expect(replay).toMatchObject({
+      error: null,
+      sale: null,
+      snapshot: { state: { coins: 35, inventory: { products: { grain: 7 } } } },
+    });
+  });
+
+  it('czekając na farmę przez zmianę godziny, sprzedaje po nowej cenie', async () => {
+    const { id, userId } = await seedFarm(withGrain(2));
+    const asked: number[] = [];
+    let now = T0 + HOUR - 1;
+    const lock = await lockFarm(id);
+    try {
+      const running = runCommand(
+        db,
+        userId,
+        request(sellGrain(2)),
+        () => now,
+        (time) => {
+          asked.push(time);
+          return factorsAt(time);
+        },
+      );
+      await lock.waitForBlocked(1);
+      now = T0 + HOUR;
+      await lock.commit();
+
+      const { sale, snapshot } = await running;
+      // 30 + 29
+      expect(sale).toEqual({ amount: 2, coins: 59 });
+      expect(snapshot).toMatchObject({ serverTime: T0 + HOUR, state: { coins: 109 } });
+      expect(new Set(asked)).toEqual(new Set([T0 + HOUR]));
+    } finally {
+      await lock.dispose();
+    }
+  });
+
+  it.each([
+    { name: 'za mało plonów', amount: 3, revision: 5, error: 'notEnoughProducts' },
+    // Zapłaty nie wolno liczyć przed odmową: `amount` nie ma górnej granicy.
+    { name: 'sto milionów sztuk', amount: 100_000_000, revision: 5, error: 'notEnoughProducts' },
+    { name: 'stara rewizja', amount: 1, revision: 4, error: 'STALE_REVISION' },
+  ])('odmowa, $name: brak wyniku i zapisu', async ({ amount, revision, error }) => {
+    const { id, userId } = await seedFarm(withGrain(2), 5);
+    const before = await rowOf(userId);
+    const state = before.state as FarmState;
+
+    const result = await runCommand(
+      db,
+      userId,
+      request(sellGrain(amount), revision),
+      at(T0),
+      factorsAt,
+    );
+
+    expect(result).toEqual({
+      error,
+      snapshot: { state: settleFarm(state, T0), revision: 5, serverTime: T0 },
+      sale: null,
+    });
+    expect(await rowOf(userId)).toEqual(before);
+    expect(await logOf(id)).toEqual([]);
+  });
+
+  it('ponowiona po odmowie i zmianie godziny sprzedaje po nowej cenie', async () => {
+    const { userId } = await seedFarm(withGrain(2));
+    const command = request(sellGrain(2), 1);
+    expect((await runCommand(db, userId, command, at(T0), factorsAt)).error).toBe('STALE_REVISION');
+
+    const { sale } = await runCommand(
+      db,
+      userId,
+      { ...command, revision: 0 },
+      at(T0 + HOUR),
+      factorsAt,
+    );
+
+    expect(sale).toEqual({ amount: 2, coins: 59 });
   });
 });
 

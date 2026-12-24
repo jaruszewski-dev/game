@@ -4,6 +4,8 @@ import { testDatabaseUrl } from '@osada/db/testing';
 
 export const BASE_URL = 'http://localhost:3000';
 export const SECRET = 'test-only-placeholder-secret-0123456789';
+/** Ziarno z testów `game-core`: ceny dla godzin od 500 000 są tam policzone niezależnie. */
+export const MARKET_SEED = '000102030405060708090a0b0c0d0e0f';
 export const PASSWORD = 'zimowa-osada-1';
 export const SESSION_COOKIE = 'better-auth.session_token';
 
@@ -15,6 +17,7 @@ export function setAuthEnv(): void {
     DATABASE_URL: testDatabaseUrl('web_test'),
     BETTER_AUTH_SECRET: SECRET,
     BETTER_AUTH_URL: BASE_URL,
+    MARKET_SEED,
     AUTH_RATE_LIMIT_MAX: '1000',
     AUTH_RATE_LIMIT_WINDOW_SECONDS: '60',
   });
