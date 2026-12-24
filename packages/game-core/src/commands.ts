@@ -50,6 +50,15 @@ export const buySeedsCommandSchema = z.strictObject({
 
 export type BuySeedsCommand = z.infer<typeof buySeedsCommandSchema>;
 
+/** Sprzedaje plony grze po bieżącej cenie rynkowej. */
+export const sellCommandSchema = z.strictObject({
+  type: z.literal('sell'),
+  cropId: cropIdSchema,
+  amount: z.int().positive(),
+});
+
+export type SellCommand = z.infer<typeof sellCommandSchema>;
+
 /** Komendy gracza; `commandId` i `revision` należą do koperty API, nie do zasad. */
 export const commandSchema = z.discriminatedUnion('type', [
   cancelActionCommandSchema,
@@ -58,6 +67,7 @@ export const commandSchema = z.discriminatedUnion('type', [
   sowCommandSchema,
   harvestCommandSchema,
   buySeedsCommandSchema,
+  sellCommandSchema,
 ]);
 
 export type Command = z.infer<typeof commandSchema>;
@@ -72,6 +82,7 @@ export type CommandErrorCode =
   | 'bedOccupied'
   | 'notGrown'
   | 'noSeeds'
+  | 'notEnoughProducts'
   | 'levelTooLow'
   | 'notEnoughCoins'
   | 'notEnoughEnergy'

@@ -352,6 +352,7 @@ describe('loadFarmState: niepoprawny stan', () => {
     ['nasycenie bez jednej uprawy', farmWithSaturation({ tomato: undefined })],
     ['nasycenie nieznanej uprawy', farmWithSaturation({ pumpkin: { units: 0, recoverFrom: 0 } })],
     ['ujemne nasycenie', farmWithSaturation({ grain: { units: -1, recoverFrom: NOW } })],
+    ['nasycenie ponad limit', farmWithSaturation({ grain: { units: 11, recoverFrom: NOW } })],
     ['ułamkowe nasycenie', farmWithSaturation({ grain: { units: 0.5, recoverFrom: NOW } })],
     ['nasycenie bez recoverFrom', farmWithSaturation({ grain: { units: 1 } })],
     ['ujemne recoverFrom', farmWithSaturation({ grain: { units: 1, recoverFrom: -1 } })],
