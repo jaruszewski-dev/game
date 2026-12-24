@@ -1,12 +1,14 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { Button, ButtonLink } from '../../../components/ui/button';
+import { CostButton } from '../../../components/ui/cost-button';
 import { Counter } from '../../../components/ui/counter';
 import { ErrorMessage } from '../../../components/ui/error-message';
 import { GameWindow } from '../../../components/ui/game-window';
 import { ICON_NAMES, Icon } from '../../../components/ui/icon';
 import { ImageFrame, ImageFrameButton } from '../../../components/ui/image-frame';
 import { LoadingMessage } from '../../../components/ui/loading-message';
+import { Panel } from '../../../components/ui/panel';
 import { ProgressBar } from '../../../components/ui/progress-bar';
 import { RangeField } from '../../../components/ui/range-field';
 import { SelectField } from '../../../components/ui/select-field';
@@ -96,6 +98,25 @@ export default function UiPreviewPage() {
             <ButtonLink href="/" variant="secondary" icon="house">
               {t('button.link')}
             </ButtonLink>
+          </div>
+        </Section>
+
+        <Section title={t('sections.costButton')}>
+          <div className="grid grid-cols-3 gap-x-8 gap-y-9">
+            {BUTTON_STATES.map(({ state, ...rest }) => (
+              <Specimen key={state} caption={t(`states.${state}`)}>
+                <CostButton
+                  note={t('costButton.owned')}
+                  costs={[
+                    { icon: 'energy', label: t('costButton.energy'), value: 1 },
+                    { icon: 'clock', label: t('costButton.time'), value: '0:30' },
+                  ]}
+                  {...('props' in rest ? rest.props : {})}
+                >
+                  {t('crops.potatoes')}
+                </CostButton>
+              </Specimen>
+            ))}
           </div>
         </Section>
 
@@ -209,6 +230,14 @@ export default function UiPreviewPage() {
           </div>
         </Section>
 
+        <Section title={t('sections.panel')}>
+          <div className="w-72">
+            <Panel title={t('panel.title')} headingLevel={3}>
+              <p>{t('panel.text')}</p>
+            </Panel>
+          </div>
+        </Section>
+
         <Section title={t('sections.dialog')}>
           <DialogExample />
         </Section>
@@ -275,6 +304,9 @@ export default function UiPreviewPage() {
             </Specimen>
             <Specimen caption={t('states.disabled')}>
               <ProgressBar label={t('progress.growth')} value={55} valueText="55%" disabled />
+            </Specimen>
+            <Specimen caption={t('progress.floating')}>
+              <ProgressBar floating label={t('progress.chopping')} value={40} valueText="5:58" />
             </Specimen>
           </div>
         </Section>
