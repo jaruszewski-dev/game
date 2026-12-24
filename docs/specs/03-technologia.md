@@ -57,7 +57,9 @@ Czas: uprawy, budowy i energia mają znaczniki czasu serwera, liczone przy odczy
 Nazwy i opisy w `game-data` to klucze tłumaczeń.
 
 ## Dane
-- `user`, `session`, `account`: zarządzane przez Better Auth; `user` ma dodatkowe pole `locale`
+- `user`, `session`, `account`: zarządzane przez Better Auth; `user` ma dodatkowe pola
+  `locale` i `appearance` (JSONB, wygląd postaci). `appearance` jest puste do czasu kreatora, zapisuje je
+  raz `POST /api/character`, a Better Auth o nim nie wie
 - `farm`: `user_id`, `revision`, `schema_version`, `state` (JSONB), `updated_at`
 - `command_log`: `farm_id`, `command_id` (unikalne w farmie), `payload`, `created_at`
 
