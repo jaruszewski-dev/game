@@ -8,7 +8,11 @@ import { z } from 'zod';
 export const commandRequestSchema = z.strictObject({
   commandId: z.uuid(),
   revision: z.int().nonnegative(),
-  command: commandSchema,
+  // Karta 26 usuwa to ograniczenie, gdy serwer zacznie podawać mnożniki rynku. Do tego czasu
+  // `applyCommand` rzuciłoby błąd, czyli sprzedaż dałaby 500 zamiast 400.
+  command: commandSchema.refine(({ type }) => type !== 'sell', {
+    error: 'Sprzedaż nie jest jeszcze dostępna',
+  }),
 });
 
 export type CommandRequest = z.infer<typeof commandRequestSchema>;

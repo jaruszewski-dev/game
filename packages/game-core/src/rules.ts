@@ -2,6 +2,8 @@ import { clear } from './clearing';
 import type { CancelActionCommand, Command, CommandResult, Rejection } from './commands';
 import { refundEnergy, settleEnergy, spendEnergy } from './energy';
 import { buySeeds, harvest, sow, till } from './farming';
+import type { MarketFactors } from './market';
+import { sell } from './selling';
 import {
   type FarmState,
   isUnlocked,
@@ -34,7 +36,8 @@ export type ActionDefinition<C extends TileCommand = TileCommand> = {
 
 /** Komenda natychmiastowa: działa od razu, z pominięciem kolejki. */
 export type InstantDefinition<C extends AnyCommand = AnyCommand> = {
-  apply(state: FarmState, command: C, now: number): CommandResult;
+  /** `market` podaje serwer albo klient na podstawie danych z serwera; potrzebuje go sprzedaż. */
+  apply(state: FarmState, command: C, now: number, market?: MarketFactors): CommandResult;
 };
 
 const reject = (error: Rejection['error']): Rejection => ({ ok: false, error });
@@ -127,11 +130,16 @@ export const createRules = (definitions: {
   };
 
   /** Rozlicza stan do `now` i wykonuje komendę; przy odmowie wywołujący zostaje przy starym stanie. */
-  const applyCommand = (state: FarmState, command: AnyCommand, now: number): CommandResult => {
+  const applyCommand = (
+    state: FarmState,
+    command: AnyCommand,
+    now: number,
+    market?: MarketFactors,
+  ): CommandResult => {
     const settled = settleFarm(state, now);
     const definition = instant[command.type];
     return definition
-      ? definition.apply(settled, command, now)
+      ? definition.apply(settled, command, now, market)
       : enqueue(settled, tileCommandSchema.parse(command), now);
   };
 
@@ -152,10 +160,15 @@ export const queueSchedule = ({
 
 const shippedRules = createRules({
   actions: { clear, till, sow, harvest },
-  instant: { buySeeds },
+  instant: { buySeeds, sell },
 });
 
 export const settleFarm: (state: FarmState, now: number) => FarmState = shippedRules.settleFarm;
 
-export const applyCommand: (state: FarmState, command: Command, now: number) => CommandResult =
-  shippedRules.applyCommand;
+/** `sell` wymaga `market` z godziny `now`; bez niego rzuca. */
+export const applyCommand: (
+  state: FarmState,
+  command: Command,
+  now: number,
+  market?: MarketFactors,
+) => CommandResult = shippedRules.applyCommand;

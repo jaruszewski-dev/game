@@ -18,7 +18,7 @@ const withCrop = (state: FarmState, tile: TilePosition, crop: Bed['crop']): Farm
   ),
 });
 
-const addToInventory = (
+export const addToInventory = (
   state: FarmState,
   kind: keyof FarmState['inventory'],
   cropId: CropId,

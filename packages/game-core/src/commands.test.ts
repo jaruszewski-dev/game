@@ -21,6 +21,8 @@ describe('commandSchema', () => {
     { type: 'harvest', x: 0, y: -1 },
     { type: 'buySeeds', cropId: 'potato' },
     { type: 'buySeeds', cropId: 'carrot' },
+    { type: 'sell', cropId: 'grain', amount: 1 },
+    { type: 'sell', cropId: 'tomato', amount: 250 },
   ])('przyjmuje komendę uprawy: $type $cropId', (command) => {
     expect(commandSchema.parse(command)).toEqual(command);
   });
@@ -53,6 +55,15 @@ describe('commandSchema', () => {
     ['zakup bez uprawy', { type: 'buySeeds' }],
     ['zakup nieznanej uprawy', { type: 'buySeeds', cropId: 'pumpkin' }],
     ['zakup z ceną od klienta', { type: 'buySeeds', cropId: 'grain', seedPrice: 0 }],
+    ['sprzedaż bez uprawy', { type: 'sell', amount: 1 }],
+    ['sprzedaż nieznanej uprawy', { type: 'sell', cropId: 'pumpkin', amount: 1 }],
+    ['sprzedaż bez liczby sztuk', { type: 'sell', cropId: 'grain' }],
+    ['sprzedaż zera sztuk', { type: 'sell', cropId: 'grain', amount: 0 }],
+    ['sprzedaż ujemnej liczby sztuk', { type: 'sell', cropId: 'grain', amount: -1 }],
+    ['sprzedaż ułamka sztuki', { type: 'sell', cropId: 'grain', amount: 1.5 }],
+    ['sprzedaż z liczbą jako tekst', { type: 'sell', cropId: 'grain', amount: '1' }],
+    ['sprzedaż z ceną od klienta', { type: 'sell', cropId: 'grain', amount: 1, price: 99 }],
+    ['sprzedaż z mnożnikiem od klienta', { type: 'sell', cropId: 'grain', amount: 1, market: {} }],
   ])('odrzuca: %s', (_name, command) => {
     expect(commandSchema.safeParse(command).success).toBe(false);
   });
