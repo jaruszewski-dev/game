@@ -45,6 +45,9 @@ for (const { obstacleId } of START_MAP.obstacles) {
 const modelCounts = (page: Page) => page.evaluate(() => window.__farmTest?.modelCounts());
 const selectedTile = (page: Page) => page.evaluate(() => window.__farmTest?.selectedTile());
 
+/** Paski czynności nad polami, bez paska poziomu z HUD. */
+const actionBars = (page: Page) => page.getByRole('progressbar', { name: /^(?!Poziom|Level)/ });
+
 async function tileOnScreen(page: Page, tile: TilePosition) {
   const point = await page.evaluate((at) => window.__farmTest?.tileToScreen(at), tile);
   if (!point) throw new Error('Brak window.__farmTest');
@@ -222,14 +225,14 @@ test.describe('zmiana konta', () => {
 
     await expect(page.getByRole('main').getByRole('alert')).toContainText('inne konto', SLOW);
     await refreshed;
-    await expect(page.getByRole('progressbar')).toHaveCount(0);
+    await expect(actionBars(page)).toHaveCount(0);
     const farm = await (await page.request.get('/api/farm')).json();
     expect(farm).toMatchObject({ revision: 0, state: { coins: 50, queue: { actions: [] } } });
 
     // Następna komenda działa już na nowej farmie.
     await clickTile(page, { x: 6, y: 22 });
     await page.getByRole('button', { name: /Zrób grządkę/ }).click(SLOW);
-    await expect(page.getByRole('progressbar')).toHaveCount(1, SLOW);
+    await expect(actionBars(page)).toHaveCount(1, SLOW);
     await expect
       .poll(async () => (await (await page.request.get('/api/farm')).json()).revision, SLOW)
       .toBe(1);

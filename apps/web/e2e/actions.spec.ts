@@ -69,6 +69,8 @@ async function choose(page: Page, tile: TilePosition, action: string) {
 }
 
 const bar = (page: Page, name: string) => page.getByRole('progressbar', { name, exact: true });
+/** Paski czynności nad polami, bez paska poziomu z HUD. */
+const actionBars = (page: Page) => page.getByRole('progressbar', { name: /^(?!Poziom|Level)/ });
 
 async function readFarm(page: Page, offset = 0) {
   const response = await page.request.get('/api/farm', { headers: clockHeader(offset) });
@@ -164,7 +166,7 @@ test('gracz oczyszcza pole, robi grządkę, sieje i zbiera bez odświeżania', a
   await expect(bar(page, 'Zbiór')).toBeVisible(SLOW);
   await skip(10 * SECOND);
   await expect.poll(() => modelCounts(page), SLOW).toEqual({ bed: 2 });
-  await expect(page.getByRole('progressbar')).toHaveCount(0);
+  await expect(actionBars(page)).toHaveCount(0);
 
   // Wszystko powyżej gra policzyła sama; serwer ma dojść do tego samego.
   expect(farmReads).toBe(1);
@@ -286,7 +288,7 @@ for (const { lang, locale, scene, till, clearing, message } of [
 
       await expect(page.getByRole('main').getByRole('alert')).toContainText(message, SLOW);
       // Przewidziana grządka znika, a widać czynność z innego okna.
-      await expect(page.getByRole('progressbar')).toHaveCount(1);
+      await expect(actionBars(page)).toHaveCount(1);
       await expect(bar(page, clearing)).toBeVisible(SLOW);
       const { revision, state } = await readFarm(page);
       expect(revision).toBe(1);
