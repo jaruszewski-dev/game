@@ -1,0 +1,16 @@
+{
+  "energy": "Energy",
+  "energyIn": "Energy · +1 in {time}",
+  "coins": "Coins",
+  "level": "Level {level}",
+  "xp": "{xp} XP",
+  "xpTo": "{xp}/{next} XP",
+  "queue": "Queue",
+  "startsIn": "Starts in {time}",
+  "emptySlot": "Empty slot",
+  "cancel": "Cancel: {name}",
+  "inventory": "Inventory",
+  "crop": "Crop",
+  "seeds": "Seeds",
+  "products": "Crops"
+}

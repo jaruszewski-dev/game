@@ -6,6 +6,7 @@ import { ProgressBar } from '../components/ui/progress-bar';
 import { actionNameKey } from './action-name';
 import { formatDuration } from './duration';
 import { useFarm } from './farm-store';
+import { HUD_FREE_FROM } from './hud/hud-area';
 import { type Place, type ScreenAnchors, useScreenAnchor } from './screen-anchors';
 import { actionProgress } from './worker';
 
@@ -47,18 +48,23 @@ type FloatingBarProps = {
   remainingMs: number;
 };
 
+/** Odstęp od paneli HUD, razem z cieniem. */
+const PANEL_GAP = 8;
+
 const placeBar: Place = (element, point) => {
+  // Pod kolumną paneli nie widać pola, a ten sam czas pokazuje kolejka.
   const visible =
     point !== null &&
-    point.x >= 0 &&
+    point.x >= HUD_FREE_FROM.x &&
     point.x <= innerWidth &&
     point.y >= 0 &&
     point.y <= innerHeight;
   element.style.visibility = visible ? 'visible' : 'hidden';
   if (visible) {
-    const x = Math.round(point.x - element.offsetWidth / 2);
-    const y = Math.round(point.y - element.offsetHeight);
-    element.style.transform = `translate(${x}px, ${y}px)`;
+    // Pasek odsuwa się od paneli, zamiast pod nie wchodzić.
+    const x = Math.max(point.x - element.offsetWidth / 2, HUD_FREE_FROM.x + PANEL_GAP);
+    const y = Math.max(point.y - element.offsetHeight, HUD_FREE_FROM.y + PANEL_GAP);
+    element.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }
 };
 

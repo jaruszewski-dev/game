@@ -1,6 +1,6 @@
 import type { FarmState, TileCommand } from '@osada/game-core';
 import { objectAt } from '@osada/game-core';
-import { CROPS, OBSTACLES, type TilePosition } from '@osada/game-data';
+import { CROPS, type CropId, OBSTACLES, type TilePosition } from '@osada/game-data';
 
 /** Klucz nazwy tego, co stoi na polu. */
 export function tileNameKey(farm: FarmState, tile: TilePosition) {
@@ -12,3 +12,10 @@ export function tileNameKey(farm: FarmState, tile: TilePosition) {
 
 /** Klucz nazwy trwającej albo czekającej czynności. */
 export const actionNameKey = ({ type }: TileCommand) => `actions.${type}`;
+
+/** Klucz nazwy tego, czego dotyczy czynność; `null`, gdy mówi to już jej nazwa. */
+export function actionObjectKey(farm: FarmState, command: TileCommand): string | null {
+  if (command.type === 'till') return null;
+  if (command.type === 'sow') return CROPS[command.cropId as CropId].nameKey;
+  return tileNameKey(farm, command);
+}

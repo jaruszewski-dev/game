@@ -4,11 +4,13 @@
   "sections": {
     "live": "W użyciu",
     "button": "Przycisk",
+    "costButton": "Przycisk z kosztem",
     "textField": "Pole tekstowe",
     "range": "Suwak",
     "colorWheel": "Koło kolorów",
     "select": "Lista wyboru",
     "window": "Okno",
+    "panel": "Panel nad mapą",
     "dialog": "Okno nad stroną",
     "imageFrame": "Obraz w ramie",
     "signHeading": "Nagłówek na tablicy",
@@ -39,6 +41,11 @@
     "retry": "Spróbuj ponownie",
     "link": "Łącze"
   },
+  "costButton": {
+    "energy": "Energia",
+    "time": "Czas",
+    "owned": "Masz: 2"
+  },
   "field": {
     "email": "Adres e-mail",
     "emailPlaceholder": "ty@przyklad.pl",
@@ -67,6 +74,10 @@
     "plain": "Ogłoszenie",
     "plainText": "Śnieg na drodze. Proszę wracać do pracy powoli i w ciepłych butach."
   },
+  "panel": {
+    "title": "Tablica ogłoszeń",
+    "text": "Mała tabliczka na treść, która jest stale na ekranie."
+  },
   "dialog": {
     "open": "Otwórz okno",
     "title": "Kto odśnieża, ten ma",
@@ -82,7 +93,8 @@
     "energy": "Energia",
     "chopping": "Rąbanie drzewa",
     "growth": "Wzrost zboża",
-    "noEnergy": "Brak energii"
+    "noEnergy": "Brak energii",
+    "floating": "nad mapą"
   },
   "counter": {
     "coins": "Monety",

@@ -5,6 +5,7 @@ import {
   farmStateSchema,
   grantXp,
   levelForXp,
+  levelProgress,
   settleEnergy,
   spendEnergy,
 } from './index';
@@ -33,6 +34,23 @@ describe('levelForXp', () => {
     [10_000, 5],
   ])('%i XP to poziom %i', (xp, level) => {
     expect(levelForXp(xp)).toBe(level);
+  });
+});
+
+describe('levelProgress', () => {
+  it.each([
+    [0, { level: 1, from: 0, to: 30 }],
+    [29, { level: 1, from: 0, to: 30 }],
+    [30, { level: 2, from: 30, to: 80 }],
+    [79, { level: 2, from: 30, to: 80 }],
+    [80, { level: 3, from: 80, to: 150 }],
+    [149, { level: 3, from: 80, to: 150 }],
+    [150, { level: 4, from: 150, to: 250 }],
+    [249, { level: 4, from: 150, to: 250 }],
+    [250, { level: 5, from: 250, to: null }],
+    [10_000, { level: 5, from: 250, to: null }],
+  ])('%i XP: poziom i jego progi', (xp, progress) => {
+    expect(levelProgress(xp)).toEqual(progress);
   });
 });
 

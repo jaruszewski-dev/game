@@ -716,6 +716,45 @@
   text-shadow: 0 5px 0 var(--color-red-dark);
 }
 
+/* ---------- Panel ---------- */
+
+/* Mniejszy od okna: stoi stale nad mapą, więc ma zasłaniać jak najmniej. */
+.ui-panel {
+  position: relative;
+  padding: 6px;
+  border-radius: 12px;
+  background: linear-gradient(var(--color-navy-light), var(--color-navy) 40px);
+  box-shadow:
+    inset 0 0 0 2px var(--color-navy-dark),
+    inset 0 0 0 3px rgb(255 255 255 / 0.15),
+    0 4px 0 var(--color-navy-dark),
+    0 9px 12px color-mix(in srgb, var(--color-ink) 35%, transparent);
+}
+
+.ui-panel-title {
+  padding: 10px 12px 5px;
+  border-radius: 7px 7px 0 0;
+  background:
+    var(--ui-rivet) calc(100% - 8px) 62% / 8px 8px no-repeat,
+    var(--ui-gloss),
+    linear-gradient(var(--color-red), var(--color-red));
+  box-shadow: inset 0 0 0 1px var(--color-red-dark);
+  color: var(--color-cream);
+  font-family: var(--font-poster);
+  font-size: 0.9375rem;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.ui-panel-body {
+  padding: 6px 12px 8px;
+  border-top: 3px solid var(--color-mustard);
+  border-radius: 0 0 7px 7px;
+  background-color: var(--color-cream);
+  background-image: linear-gradient(115deg, rgb(255 255 255 / 0.5), transparent 35%);
+}
+
 /* ---------- Przełącznik ---------- */
 
 .ui-toggle {
@@ -923,6 +962,7 @@
 
 .ui-counter-label {
   font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   letter-spacing: 0.05em;
   line-height: 1.1;
@@ -1252,7 +1292,8 @@
 .ui-button:not(:disabled):is(:focus-visible, [data-preview="focus"]),
 .ui-control:not(:disabled):is(:focus-visible, [data-preview="focus"]),
 .ui-range:not(:disabled):is(:focus-visible, [data-preview="focus"]),
-.ui-toggle-option:focus-visible {
+.ui-toggle-option:focus-visible,
+.ui-panel:focus-visible {
   outline: 3px solid var(--color-ink);
   outline-offset: 3px;
   box-shadow: 0 0 0 3px var(--color-mustard-light);

@@ -8,6 +8,7 @@ import { Icon } from '../components/ui/icon';
 import { actionNameKey, tileNameKey } from './action-name';
 import { formatDuration } from './duration';
 import { useFarm } from './farm-store';
+import { HUD_FREE_FROM } from './hud/hud-area';
 import { type Place, type ScreenAnchors, useScreenAnchor } from './screen-anchors';
 import { placeMenu } from './screen-place';
 import { type TileOption, tileMenu } from './tile-menu';
@@ -25,7 +26,12 @@ const placeWindow: Place = (element, point) => {
   // Pole za kamerą: menu zostaje tam, gdzie było.
   if (!point) return;
   const size = { width: element.offsetWidth, height: element.offsetHeight };
-  const { x, y } = placeMenu(point, size, { width: innerWidth, height: innerHeight });
+  const { x, y } = placeMenu(
+    point,
+    size,
+    { width: innerWidth, height: innerHeight },
+    HUD_FREE_FROM,
+  );
   element.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
 };
 

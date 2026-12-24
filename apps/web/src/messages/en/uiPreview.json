@@ -4,11 +4,13 @@
   "sections": {
     "live": "In use",
     "button": "Button",
+    "costButton": "Button with a cost",
     "textField": "Text input",
     "range": "Slider",
     "colorWheel": "Colour wheel",
     "select": "Select",
     "window": "Window",
+    "panel": "Panel over the map",
     "dialog": "Dialog",
     "imageFrame": "Framed image",
     "signHeading": "Heading on a sign",
@@ -39,6 +41,11 @@
     "retry": "Try again",
     "link": "Link"
   },
+  "costButton": {
+    "energy": "Energy",
+    "time": "Time",
+    "owned": "You have: 2"
+  },
   "field": {
     "email": "E-mail address",
     "emailPlaceholder": "you@example.com",
@@ -67,6 +74,10 @@
     "plain": "Notice",
     "plainText": "Snow on the road. Please return to work slowly and in warm boots."
   },
+  "panel": {
+    "title": "Notice board",
+    "text": "A small plate for content that stays on the screen."
+  },
   "dialog": {
     "open": "Open the dialog",
     "title": "You shovel it, you own it",
@@ -82,7 +93,8 @@
     "energy": "Energy",
     "chopping": "Chopping a tree",
     "growth": "Wheat growth",
-    "noEnergy": "Out of energy"
+    "noEnergy": "Out of energy",
+    "floating": "over the map"
   },
   "counter": {
     "coins": "Coins",

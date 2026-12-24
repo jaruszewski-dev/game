@@ -1,0 +1,16 @@
+{
+  "energy": "Energia",
+  "energyIn": "Energia · +1 za {time}",
+  "coins": "Monety",
+  "level": "Poziom {level}",
+  "xp": "{xp} XP",
+  "xpTo": "{xp}/{next} XP",
+  "queue": "Kolejka",
+  "startsIn": "Początek za {time}",
+  "emptySlot": "Wolne miejsce",
+  "cancel": "Anuluj: {name}",
+  "inventory": "Ekwipunek",
+  "crop": "Uprawa",
+  "seeds": "Nasiona",
+  "products": "Plony"
+}
