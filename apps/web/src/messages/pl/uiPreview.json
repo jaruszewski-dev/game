@@ -9,6 +9,9 @@
     "colorWheel": "Koło kolorów",
     "select": "Lista wyboru",
     "window": "Okno",
+    "dialog": "Okno nad stroną",
+    "imageFrame": "Obraz w ramie",
+    "signHeading": "Nagłówek na tablicy",
     "progress": "Pasek postępu",
     "counter": "Licznik",
     "icon": "Ikona",
@@ -64,6 +67,17 @@
     "plain": "Ogłoszenie",
     "plainText": "Śnieg na drodze. Proszę wracać do pracy powoli i w ciepłych butach."
   },
+  "dialog": {
+    "open": "Otwórz okno",
+    "title": "Kto odśnieża, ten ma",
+    "text": "Łopata stoi za drzwiami. Zamknij okno przyciskiem, klawiszem Esc albo kliknięciem obok."
+  },
+  "imageFrame": {
+    "alt": "Dojrzałe uprawy na grządkach wśród śniegu",
+    "caption": "Uprawy na grządkach",
+    "button": "Kliknij, żeby powiększyć",
+    "drawing": "Rysunek z ikon, z numerem"
+  },
   "progress": {
     "energy": "Energia",
     "chopping": "Rąbanie drzewa",
@@ -89,6 +103,8 @@
     "close": "Zamknij",
     "lock": "Kłódka",
     "mail": "Poczta",
+    "pause": "Pauza",
+    "play": "Odtwórz",
     "user": "Osoba",
     "basket": "Kosz plonów",
     "clock": "Zegar",

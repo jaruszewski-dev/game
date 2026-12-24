@@ -1,0 +1,73 @@
+{
+  "previewAlt": "A snowy settlement at the edge of the forest, smoke rising from the chimneys",
+  "video": {
+    "label": "Game film: a snowy settlement, clearing the land, sowing, ripening crops and the harvest",
+    "play": "Play the film",
+    "pause": "Pause the film"
+  },
+  "story": {
+    "title": "The winter that overstayed",
+    "first": "There used to be a settlement at the edge of the forest. Chimneys smoked, carts creaked, and the neighbour always knew what everyone was having for dinner. Then winter came. It was supposed to leave in March.",
+    "second": "March went by and winter made itself at home. The villagers disappeared, and nobody knows where to. What is left is snowdrifts, overgrown fields and one empty cottage with a rather decent stove.",
+    "third": "It is yours now. Grab an axe, dig out the soil and sow your first grain. The more life returns to the clearing, the more you will learn about those who lived here."
+  },
+  "steps": {
+    "title": "How to play",
+    "clear": "Clear: remove grass, bushes and trees to make room.",
+    "sow": "Sow: build a bed and pick your seeds.",
+    "harvest": "Harvest: crops keep growing while you are away.",
+    "sell": "Sell: market prices change every hour."
+  },
+  "gallery": {
+    "title": "Gallery",
+    "close": "Close",
+    "settlement": {
+      "title": "Cottages under the snow",
+      "alt": "Wooden cottages in the snow with lit windows and smoking chimneys, a settler walks among the scrub"
+    },
+    "clearing": {
+      "title": "Clearing",
+      "alt": "A settler with an axe by a spruce, surrounded by tall dry grass and bushes"
+    },
+    "sowing": {
+      "title": "Sowing",
+      "alt": "A settler scatters seeds over a wooden bed"
+    },
+    "crops": {
+      "title": "Crops",
+      "alt": "Ripe grain, tomatoes, carrots and potatoes in beds surrounded by snow"
+    },
+    "harvest": {
+      "title": "Harvest",
+      "alt": "A settler gathers crops from the beds in a clearing between the cottages"
+    },
+    "creator": {
+      "title": "Character creator",
+      "alt": "The character creation screen: a settler with red braids and a hair colour wheel"
+    }
+  },
+  "questions": {
+    "title": "Questions and requirements",
+    "cost": {
+      "question": "How much does it cost?",
+      "answer": "Nothing. This version of the game has no payments."
+    },
+    "platform": {
+      "question": "What can I play on?",
+      "answer": "On a computer, in a browser window at least 1280 px wide."
+    },
+    "install": {
+      "question": "Do I need to install anything?",
+      "answer": "No, an account is all you need."
+    },
+    "multiplayer": {
+      "question": "Do I play with others?",
+      "answer": "For now it is a single-player game."
+    },
+    "languages": {
+      "question": "Which languages?",
+      "answer": "Polish and English."
+    }
+  },
+  "closing": "The door is open"
+}

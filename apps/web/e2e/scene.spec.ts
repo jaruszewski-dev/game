@@ -108,7 +108,7 @@ async function drag(page: Page, button: 'left' | 'right', dx: number, dy: number
 
 test('ze strony startowej wchodzi się do sceny, a wyjście ją sprząta', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Wejdź do gry' }).click();
+  await page.getByRole('link', { name: 'Wejdź do gry' }).first().click();
   await expect(page).toHaveURL('/game');
 
   const canvas = await expectRendered(page);
@@ -120,7 +120,7 @@ test('ze strony startowej wchodzi się do sceny, a wyjście ją sprząta', async
   await page.goBack();
 
   await expect(page).toHaveURL('/');
-  await expect(page.getByRole('link', { name: 'Wejdź do gry' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Wejdź do gry' }).first()).toBeVisible();
   await expect(canvas).toHaveCount(0);
   // Przeglądarka ma mało kontekstów WebGL, więc scena musi oddać swój.
   await expect.poll(() => context.evaluate((gl) => gl?.isContextLost()), SLOW).toBe(true);
