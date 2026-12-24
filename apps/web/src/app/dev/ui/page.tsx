@@ -5,13 +5,16 @@ import { Counter } from '../../../components/ui/counter';
 import { ErrorMessage } from '../../../components/ui/error-message';
 import { GameWindow } from '../../../components/ui/game-window';
 import { ICON_NAMES, Icon } from '../../../components/ui/icon';
+import { ImageFrame, ImageFrameButton } from '../../../components/ui/image-frame';
 import { LoadingMessage } from '../../../components/ui/loading-message';
 import { ProgressBar } from '../../../components/ui/progress-bar';
 import { RangeField } from '../../../components/ui/range-field';
 import { SelectField } from '../../../components/ui/select-field';
+import { SignHeading } from '../../../components/ui/sign-heading';
 import { TextField } from '../../../components/ui/text-field';
 import { WinterBackdrop } from '../../../components/ui/winter-backdrop';
 import { ColorWheelExample } from './color-wheel-example';
+import { DialogExample } from './dialog-example';
 import { LiveExample } from './live-example';
 
 /** `data-preview` wymusza w CSS wygląd stanu, którego nie da się pokazać bez myszy. */
@@ -204,6 +207,37 @@ export default function UiPreviewPage() {
               <p>{t('window.shopText')}</p>
             </GameWindow>
           </div>
+        </Section>
+
+        <Section title={t('sections.dialog')}>
+          <DialogExample />
+        </Section>
+
+        <Section title={t('sections.imageFrame')}>
+          <div className="grid grid-cols-3 gap-8">
+            <ImageFrame src="/gallery/crops.webp" alt={t('imageFrame.alt')} sizes="400px">
+              {t('imageFrame.caption')}
+            </ImageFrame>
+            <ImageFrame drawing={<Icon name="basket" size={84} />} badge={1}>
+              {t('imageFrame.drawing')}
+            </ImageFrame>
+            {BUTTON_STATES.map(({ state, ...rest }) => (
+              <Specimen key={state} caption={t(`states.${state}`)}>
+                <ImageFrameButton
+                  src="/gallery/crops.webp"
+                  alt={t('imageFrame.alt')}
+                  sizes="400px"
+                  {...('props' in rest ? rest.props : {})}
+                >
+                  {t('imageFrame.button')}
+                </ImageFrameButton>
+              </Specimen>
+            ))}
+          </div>
+        </Section>
+
+        <Section title={t('sections.signHeading')}>
+          <SignHeading>{t('window.plain')}</SignHeading>
         </Section>
 
         <Section title={t('sections.progress')}>
