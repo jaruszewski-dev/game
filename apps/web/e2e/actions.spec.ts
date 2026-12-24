@@ -1,24 +1,23 @@
 import { randomUUID } from 'node:crypto';
-import { createDb, user } from '@osada/db';
-import { insertFarm, testDatabaseUrl } from '@osada/db/testing';
-import { createFarmState, type FarmState } from '@osada/game-core';
 import type { TilePosition } from '@osada/game-data';
 import { expect, type Page, test } from '@playwright/test';
-import { eq } from 'drizzle-orm';
-import type {} from '../src/game/scene/test-hook';
-import { registerPlayer } from './player';
+import {
+  bar,
+  choose,
+  clickTile,
+  clockHeader,
+  EMPTY,
+  GRASS,
+  openGame,
+  readFarm,
+  registerWithFarm,
+  SLOW,
+} from './sparse-farm';
 
 // Koszty i czasy z docs/specs/01-rozgrywka.md, XP z 04-ekonomia.md.
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 
-/** Wysoka trawa, jak na mapie startowej. */
-const GRASS = { x: 12, y: 23 };
-/** Puste pole, jak na mapie startowej. */
-const EMPTY = { x: 9, y: 23 };
-
-// Programowy WebGL w CI rysuje wolno, więc limity są hojne, a czekanie zawsze na warunek.
-const SLOW = { timeout: 60_000 };
 test.describe.configure({ timeout: 180_000 });
 
 // Niskie okno rysuje się szybciej.
@@ -45,61 +44,11 @@ test.afterEach(() => {
   expect(errors).toEqual(simulated.map((pattern) => expect.stringMatching(pattern)));
 });
 
-const clockHeader = (offset: number) => ({ 'x-test-clock-offset-ms': String(offset) });
-
 const modelCounts = (page: Page) => page.evaluate(() => window.__farmTest?.modelCounts());
 const character = (page: Page) => page.evaluate(() => window.__farmTest?.character());
 
-async function openGame(page: Page, scene = 'Zimowa mapa osady') {
-  await page.goto('/game');
-  await expect(page.getByLabel(scene)).toBeVisible(SLOW);
-}
-
-async function clickTile(page: Page, tile: TilePosition) {
-  const point = await page.evaluate((at) => window.__farmTest?.tileToScreen(at), tile);
-  if (!point) throw new Error('Brak window.__farmTest');
-  await page.mouse.click(point.x, point.y);
-  return point;
-}
-
-/** Klika pole, a potem czynność w menu, które się przy nim otworzy. */
-async function choose(page: Page, tile: TilePosition, action: string) {
-  await clickTile(page, tile);
-  await page.getByRole('button', { name: action, exact: true }).click(SLOW);
-}
-
-const bar = (page: Page, name: string) => page.getByRole('progressbar', { name, exact: true });
 /** Paski czynności nad polami, bez paska poziomu z HUD. */
 const actionBars = (page: Page) => page.getByRole('progressbar', { name: /^(?!Poziom|Level)/ });
-
-async function readFarm(page: Page, offset = 0) {
-  const response = await page.request.get('/api/farm', { headers: clockHeader(offset) });
-  expect(response.status()).toBe(200);
-  return response.json();
-}
-
-/** Gracz z prawie pustą mapą: bez setek drzew scena rysuje się znacznie szybciej. */
-async function registerWithFarm(
-  page: Page,
-  changes: Partial<FarmState> = {},
-  locale: 'pl' | 'en' = 'pl',
-) {
-  const { email } = await registerPlayer(page.request, locale);
-  const db = createDb(testDatabaseUrl('e2e'));
-  try {
-    const [owner] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
-    if (!owner) throw new Error(`Brak konta ${email}`);
-    const objects: FarmState['objects'] = [
-      { id: 1, type: 'obstacle', ...GRASS, obstacleId: 'tallGrass' },
-    ];
-    await insertFarm(db, {
-      userId: owner.id,
-      state: { ...createFarmState(Date.now()), objects, ...changes },
-    });
-  } finally {
-    await db.$client.end();
-  }
-}
 
 /** Komenda spoza otwartej strony, np. z innego okna. */
 async function sendFromElsewhere(page: Page, baseURL: string | undefined, command: object) {
