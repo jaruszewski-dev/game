@@ -13,6 +13,15 @@
   --color-sky: var(--scene-sky-horizon);
   --color-sky-deep: var(--scene-sky-zenith);
   --color-glow: var(--scene-sky-glow);
+  --color-spruce: var(--scene-spruce);
+  --color-spruce-dark: var(--scene-spruce-dark);
+  --color-log: var(--scene-log-dark);
+  --color-log-dark: var(--scene-leather);
+  --color-brick: var(--scene-brick-dark);
+  --color-window: var(--scene-window-glow);
+  --color-smoke: var(--scene-smoke);
+  --color-trim-blue: var(--scene-trim-blue);
+  --color-trim-green: var(--scene-trim-green);
 
   --color-ink: #17222f;
   --color-ink-soft: #46566a;

@@ -1,6 +1,7 @@
 import type { CropId, ObstacleId } from '@osada/game-data';
-import { type BufferGeometry, type Material, MeshLambertMaterial } from 'three';
+import { type BufferGeometry, type Material, MeshBasicMaterial, MeshLambertMaterial } from 'three';
 import { createBed } from './bed';
+import { createCabin, createFence, createWell, createWoodpile } from './buildings';
 import { CROP_SHAPES, type CropStage } from './crops';
 import {
   createBush,
@@ -11,7 +12,10 @@ import {
 } from './vegetation';
 
 export type CropModelId = `${CropId}-${CropStage}`;
-export type ModelId = ObstacleId | 'bed' | CropModelId;
+/** Zabudowa osady: na razie tylko dekoracja, bez miejsca w regułach gry. */
+export const SETTLEMENT_MODEL_IDS = ['fence', 'woodpile', 'well', 'cabin'] as const;
+export type SettlementModelId = (typeof SETTLEMENT_MODEL_IDS)[number];
+export type ModelId = ObstacleId | 'bed' | CropModelId | SettlementModelId;
 
 /** Model rośliny na danym etapie. Stawiamy go w tym samym punkcie co grządkę pod nim. */
 export const cropModelId = (cropId: CropId, stage: CropStage): CropModelId => `${cropId}-${stage}`;
@@ -23,7 +27,7 @@ export type ModelPart = { geometry: BufferGeometry; material: Material };
  * Wspólny interfejs modeli. Model stoi na środku kafelka: punkt (0, 0, 0) to ziemia, Y w górę,
  * jednostka to bok kafelka. Przeszkoda mieści się w kole o średnicy 1, więc można ją dowolnie
  * obracać. Grządka i uprawy wypełniają kwadrat, a zagony biegną wzdłuż osi X: obracamy je razem
- * i tylko o 0 albo 180 stopni.
+ * i tylko o 0 albo 180 stopni. Zabudowa bywa większa niż kafelek; przód ma od strony +Z.
  *
  * Podmiana na `.glb`: `load` wczytuje plik i zwraca części z jego siatek
  * (geometrie z zastosowaną macierzą siatki). Reszta gry się nie zmienia.
@@ -38,9 +42,12 @@ const OBSTACLE_VARIANTS = 4;
 const BED_VARIANTS = 3;
 /** Mało, bo każdy etap każdej uprawy to osobne wywołania rysowania. */
 const CROP_VARIANTS = 2;
+const CABIN_VARIANTS = 3;
 
 /** Wspólny dla wszystkich modeli z kodu: kolory siedzą w wierzchołkach. */
 const paintedMaterial = new MeshLambertMaterial({ vertexColors: true });
+/** Świecące szyby: nie zależą od słońca ani cienia. */
+const glowingMaterial = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 
 /** Numer wariantu jest ziarnem losowości. */
 const fromCode = (
@@ -70,6 +77,19 @@ export const MODELS: Readonly<Record<ModelId, ModelSource>> = {
   'tomato-sown': fromCode(CROP_SHAPES.tomato.sown, CROP_VARIANTS),
   'tomato-growing': fromCode(CROP_SHAPES.tomato.growing, CROP_VARIANTS),
   'tomato-ready': fromCode(CROP_SHAPES.tomato.ready, CROP_VARIANTS),
+  cabin: {
+    variants: CABIN_VARIANTS,
+    load: async (variant) => {
+      const { body, glass } = createCabin(variant);
+      return [
+        { geometry: body, material: paintedMaterial },
+        { geometry: glass, material: glowingMaterial },
+      ];
+    },
+  },
+  fence: fromCode(createFence, 2),
+  woodpile: fromCode(createWoodpile, 2),
+  well: fromCode(createWell, 1),
 };
 
 const loaded = new Map<string, Promise<readonly ModelPart[]>>();

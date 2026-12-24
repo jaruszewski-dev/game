@@ -1,17 +1,15 @@
 import { getTranslations } from 'next-intl/server';
-import { getSession } from '../auth/server';
-import { LogoutButton } from '../components/logout-button';
-import { ButtonLink } from '../components/ui/button';
-import { GameWindow } from '../components/ui/game-window';
-import { WinterBackdrop } from '../components/ui/winter-backdrop';
+import { getSession } from '../../auth/server';
+import { LogoutButton } from '../../components/logout-button';
+import { ButtonLink } from '../../components/ui/button';
+import { GameWindow } from '../../components/ui/game-window';
 
 export default async function HomePage() {
   const session = await getSession();
   const t = await getTranslations();
 
   return (
-    <main className="relative isolate flex min-h-screen items-center justify-center py-16">
-      <WinterBackdrop />
+    <main className="flex min-h-screen items-center justify-center py-16">
       <GameWindow
         title={t('common.title')}
         headingLevel={1}

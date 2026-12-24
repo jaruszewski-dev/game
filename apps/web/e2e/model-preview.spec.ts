@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 // Programowy WebGL w CI rysuje wolno, więc limity są hojne.
 const SLOW = { timeout: 60_000 };
-test.describe.configure({ timeout: 180_000 });
+test.describe.configure({ timeout: 240_000 });
 test.use({
   contextOptions: { reducedMotion: 'reduce' },
   locale: 'pl-PL',
@@ -30,6 +30,11 @@ const SETS = [
       'Gotowe 1': 4,
       'Gotowe 2': 4,
     },
+  },
+  {
+    link: 'Osada',
+    names: ['Chata', 'Płot', 'Drewno na opał', 'Studnia'],
+    captions: { 1: 4, 2: 3, 3: 1 },
   },
 ];
 

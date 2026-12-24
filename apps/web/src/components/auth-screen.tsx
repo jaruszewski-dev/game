@@ -4,7 +4,6 @@ import { getSession } from '../auth/server';
 import { AuthForm } from './auth-form';
 import { ButtonLink } from './ui/button';
 import { GameWindow } from './ui/game-window';
-import { WinterBackdrop } from './ui/winter-backdrop';
 
 /** Wspólny ekran `/login` i `/register`. */
 export async function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
@@ -12,8 +11,7 @@ export async function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
   const t = await getTranslations(`auth.${mode}`);
 
   return (
-    <main className="relative isolate flex min-h-screen items-center justify-center py-9">
-      <WinterBackdrop />
+    <main className="flex min-h-screen items-center justify-center py-9">
       <GameWindow
         title={t('title')}
         headingLevel={1}

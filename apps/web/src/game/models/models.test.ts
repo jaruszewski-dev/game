@@ -3,11 +3,22 @@ import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { MAX_GROUND_RELIEF } from '../scene/terrain';
 import { BED_SOIL_HEIGHT } from './bed';
+import { CABIN_CHIMNEY } from './buildings';
 import { CROP_STAGES } from './crops';
-import { cropModelId, loadModel, MODELS, type ModelId } from './models';
+import {
+  cropModelId,
+  loadModel,
+  MODELS,
+  type ModelId,
+  SETTLEMENT_MODEL_IDS,
+  type SettlementModelId,
+} from './models';
 
 /** Na mapie stoi ok. 780 przeszkód albo setki grządek z uprawami, a wszystko rysuje się też do cienia. */
 const MAX_TRIANGLES = 300;
+/** Budynków jest w kadrze kilka, więc mogą mieć więcej szczegółów. */
+const MAX_BUILDING_TRIANGLES = 1700;
+const isSettlement = (id: ModelId) => SETTLEMENT_MODEL_IDS.includes(id as SettlementModelId);
 
 const ids = Object.keys(MODELS) as ModelId[];
 const withVariants = <Id extends ModelId>(models: readonly Id[]) =>
@@ -116,25 +127,47 @@ describe('uprawy', () => {
   });
 });
 
+describe('zabudowa', () => {
+  it.each(withVariants(SETTLEMENT_MODEL_IDS))(
+    '$id/$variant zaczyna się w ziemi i wystaje ze śniegu',
+    async ({ id, variant }) => {
+      const heights = (await verticesOf(id, variant)).map(({ y }) => y);
+      expect(Math.min(...heights)).toBeLessThanOrEqual(0);
+      expect(Math.max(...heights)).toBeGreaterThan(MAX_GROUND_RELIEF + 0.3);
+    },
+  );
+
+  it('wylot komina jest nad dachem w miejscu, z którego leci dym', async () => {
+    const near = (await verticesOf('cabin', 0)).filter(
+      ({ x, z }) => Math.hypot(x - CABIN_CHIMNEY.x, z - CABIN_CHIMNEY.z) < 0.3,
+    );
+    expect(Math.max(...near.map(({ y }) => y))).toBeCloseTo(CABIN_CHIMNEY.y, 1);
+  });
+});
+
 describe('wszystkie modele', () => {
   it('każda przeszkoda i uprawa z game-data ma model', () => {
-    expect([...ids].sort()).toEqual([...Object.keys(OBSTACLES), 'bed', ...cropModelIds].sort());
+    expect([...ids].sort()).toEqual(
+      [...Object.keys(OBSTACLES), 'bed', ...cropModelIds, ...SETTLEMENT_MODEL_IDS].sort(),
+    );
   });
 
   it.each(cases)('$id/$variant nadaje się do instancingu', async ({ id, variant }) => {
     const parts = await MODELS[id].load(variant);
-    expect(parts).toHaveLength(1);
+    // Chata ma osobno świecące szyby.
+    expect(parts).toHaveLength(id === 'cabin' ? 2 : 1);
+    const limit = isSettlement(id) ? MAX_BUILDING_TRIANGLES : MAX_TRIANGLES;
     for (const { geometry } of parts) {
-      expect(geometry.getAttribute('position').count / 3).toBeLessThanOrEqual(MAX_TRIANGLES);
+      expect(geometry.getAttribute('position').count / 3).toBeLessThanOrEqual(limit);
       for (const name of ['position', 'normal', 'color']) {
         expect(valuesOf(geometry, name).every(Number.isFinite)).toBe(true);
       }
     }
   });
 
-  it('wszystkie modele z kodu mają wspólny materiał', async () => {
+  it('wszystkie modele z kodu mają wspólny materiał, a szyby drugi', async () => {
     const parts = await Promise.all(cases.map(({ id, variant }) => MODELS[id].load(variant)));
-    expect(new Set(parts.flat().map(({ material }) => material)).size).toBe(1);
+    expect(new Set(parts.flat().map(({ material }) => material)).size).toBe(2);
   });
 
   it.each(cases)('$id/$variant: to samo ziarno daje ten sam model', async ({ id, variant }) => {

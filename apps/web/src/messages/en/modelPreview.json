@@ -3,17 +3,25 @@
   "cameraHint": "Left button pans, right button rotates, wheel zooms.",
   "sets": {
     "vegetation": "Vegetation",
-    "crops": "Crops"
+    "crops": "Crops",
+    "settlement": "Settlement"
   },
   "setsLabel": "Model set",
   "sceneLabels": {
     "vegetation": "Plant models with their variants on snow",
-    "crops": "Garden bed and crop growth stages on snow"
+    "crops": "Garden bed and crop growth stages on snow",
+    "settlement": "Cottages and yard props with their variants on snow"
   },
   "bed": "Garden bed",
   "stages": {
     "sown": "Sown",
     "growing": "Growing",
     "ready": "Ready"
+  },
+  "settlement": {
+    "cabin": "Cottage",
+    "fence": "Fence",
+    "woodpile": "Firewood",
+    "well": "Well"
   }
 }
