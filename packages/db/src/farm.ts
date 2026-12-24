@@ -6,6 +6,8 @@ import {
   FARM_SCHEMA_VERSION,
   type FarmState,
   loadFarmState,
+  type MarketFactors,
+  saleTotal,
   settleFarm,
 } from '@osada/game-core';
 import { and, eq } from 'drizzle-orm';
@@ -20,11 +22,16 @@ type Clock = () => number;
 /** `state` jest rozliczony na `serverTime` (milisekundy epoki). */
 export type FarmSnapshot = { state: FarmState; revision: number; serverTime: number };
 
+/** Wynik sprzedaży: sprzedane sztuki i zarobione monety. */
+export type Sale = { amount: number; coins: number };
+
 type CommandRequest = { commandId: string; revision: number; command: Command };
 
 type CommandOutcome = {
   error: null | 'STALE_REVISION' | CommandErrorCode;
   snapshot: FarmSnapshot;
+  /** `null` poza wykonaną sprzedażą. */
+  sale: Sale | null;
 };
 
 async function getOrCreateFarm(
@@ -62,12 +69,16 @@ export async function readFarm(db: Db, userId: string, clock: Clock): Promise<Fa
   };
 }
 
-/** Wykonuje komendę najwyżej raz; stan i wpis w `command_log` zapisuje w jednej transakcji. */
+/**
+ * Wykonuje komendę najwyżej raz; stan i wpis w `command_log` zapisuje w jednej transakcji.
+ * `factorsAt` podaje mnożniki rynku na daną chwilę i jest wołane tylko dla sprzedaży.
+ */
 export function runCommand(
   db: Db,
   userId: string,
   { commandId, revision, command }: CommandRequest,
   clock: Clock,
+  factorsAt: (now: number) => MarketFactors,
 ): Promise<CommandOutcome> {
   return db.transaction(
     async (tx) => {
@@ -75,22 +86,36 @@ export function runCommand(
       // Dopiero po uzyskaniu blokady: czekająca komenda nie może użyć starszego czasu.
       const now = clock();
       const state = loadFarmState(row.state);
-      const unchanged = (error: CommandOutcome['error']): CommandOutcome => ({
+      const unchanged = (
+        error: CommandOutcome['error'],
+        sale: Sale | null = null,
+      ): CommandOutcome => ({
         error,
         snapshot: { state: settleFarm(state, now), revision: row.revision, serverTime: now },
+        sale,
       });
 
       // Przed rewizją: ponowione żądanie niesie starą. Osobne zapytanie po blokadzie widzi wpis
       // komendy, na którą czekaliśmy.
       const [repeated] = await tx
-        .select({ commandId: commandLog.commandId })
+        .select({ sale: commandLog.result })
         .from(commandLog)
         .where(and(eq(commandLog.farmId, row.id), eq(commandLog.commandId, commandId)));
-      if (repeated) return unchanged(null);
+      if (repeated) return unchanged(null, command.type === 'sell' ? repeated.sale : null);
       if (revision !== row.revision) return unchanged('STALE_REVISION');
 
-      const result = applyCommand(state, command, now);
+      const factors = command.type === 'sell' ? factorsAt(now) : undefined;
+      const result = applyCommand(state, command, now, factors);
       if (!result.ok) return unchanged(result.error);
+
+      // Dopiero po przyjęciu: `amount` nie ma górnej granicy, a zapłata liczy się po sztuce.
+      const sale: Sale | null =
+        command.type === 'sell' && factors
+          ? {
+              amount: command.amount,
+              coins: saleTotal(state, command.cropId, command.amount, factors[command.cropId], now),
+            }
+          : null;
 
       const nextRevision = row.revision + 1;
       await tx
@@ -102,10 +127,13 @@ export function runCommand(
           updatedAt: new Date(),
         })
         .where(eq(farm.id, row.id));
-      await tx.insert(commandLog).values({ farmId: row.id, commandId, payload: command });
+      await tx
+        .insert(commandLog)
+        .values({ farmId: row.id, commandId, payload: command, result: sale });
       return {
         error: null,
         snapshot: { state: result.state, revision: nextRevision, serverTime: now },
+        sale,
       };
     },
     { isolationLevel: 'read committed' },
