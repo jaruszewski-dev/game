@@ -1,6 +1,6 @@
 # Strona główna
 
-Status: szkic
+Status: zatwierdzony (2026-12-24)
 
 ## Cel
 Nowy gracz w kilka sekund widzi, jak wygląda gra, i zakłada konto. Powracający od razu się loguje.
@@ -20,6 +20,8 @@ Przewijana strona w motywie z 05 (Interfejs), na tle ze śniegiem jak na ekranie
 - Przycisk logowania prowadzi do `/login`, rejestracji do `/register`.
 - Zalogowany gracz zamiast nich widzi „Wejdź do gry” i „Wyloguj się”.
 - Przełącznik języka jest dostępny jak na pozostałych ekranach.
+- Na razie tylko desktop: poniżej 1280 px zostaje obecny komunikat, także na stronie głównej.
+- Nazwa gry: „Osada” (na razie), brana z jednego miejsca w tłumaczeniach, bez wpisywania w wideo.
 
 ## Wideo
 Wyreżyserowane ujęcia z modeli, palety i świateł gry, nagrane do pliku skryptem z repo, więc po
@@ -88,8 +90,3 @@ EN, „The winter that overstayed”:
 ## Jakość
 - Tytuł, opis i obraz podglądu strony przy udostępnianiu linku.
 - Nagłówki po kolei, obsługa klawiaturą, kontrast WCAG AA, opisy obrazów w obu językach.
-
-## DO USTALENIA
-- Czy strona główna ma działać także poniżej 1280 px (np. link otwarty na telefonie).
-  Dziś próg zasłania całą aplikację komunikatem.
-- Czy „Osada” to ostateczna nazwa gry.
