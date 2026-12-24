@@ -190,6 +190,14 @@ describe('Icon', () => {
     render(<Icon name={name} label="Opis" />);
     expect(screen.getByRole('img', { name: 'Opis' })).toBeDefined();
   });
+
+  it('ma różne rysunki odtwarzania i pauzy', () => {
+    expect(ICON_NAMES).toEqual(expect.arrayContaining(['play', 'pause']));
+    const drawings = ICON_NAMES.map(
+      (name) => render(<Icon name={name} />).container.querySelector('svg')?.innerHTML,
+    );
+    expect(new Set(drawings).size).toBe(ICON_NAMES.length);
+  });
 });
 
 describe('ErrorMessage', () => {

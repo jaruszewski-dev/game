@@ -43,8 +43,10 @@ const EN: Texts = {
 };
 
 const newEmail = () => `${randomUUID()}@example.com`;
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
+// Strona główna ma przyciski wejścia dwa razy: na górze i na dole.
+const button = (page: Page, name: string) =>
+  page.getByRole('button', { name, exact: true }).first();
+const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true }).first();
 const field = (page: Page, name: string) => page.getByLabel(name, { exact: true });
 const alertIn = (page: Page) => page.getByRole('main').getByRole('alert');
 

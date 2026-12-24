@@ -1,0 +1,73 @@
+{
+  "previewAlt": "Ośnieżona osada na skraju puszczy, z kominów idzie dym",
+  "video": {
+    "label": "Film z gry: ośnieżona osada, karczowanie polany, siew, dojrzewające uprawy i zbiory",
+    "play": "Odtwórz film",
+    "pause": "Zatrzymaj film"
+  },
+  "story": {
+    "title": "Zima, która się zasiedziała",
+    "first": "Na skraju puszczy stała kiedyś osada. Dymiło z kominów, skrzypiały wozy, a sąsiadka zawsze wiedziała, co kto ugotował na obiad. Potem przyszła zima. Miała zostać do marca.",
+    "second": "Marzec minął, a zima się rozgościła. Mieszkańcy zniknęli i nikt nie wie dokąd. Zostały zaspy, zarośnięte pola i jedna wolna chata z całkiem porządnym piecem.",
+    "third": "Teraz jest twoja. Chwyć siekierę, odkop ziemię i zasiej pierwsze zboże. Im więcej życia wróci na polanę, tym więcej dowiesz się o tych, którzy tu mieszkali."
+  },
+  "steps": {
+    "title": "Jak się gra",
+    "clear": "Karczuj: usuń trawę, krzaki i drzewa, żeby zrobić miejsce.",
+    "sow": "Siej: zrób grządkę i wybierz nasiona.",
+    "harvest": "Zbieraj: rośliny rosną także wtedy, gdy cię nie ma.",
+    "sell": "Sprzedawaj: ceny na rynku zmieniają się co godzinę."
+  },
+  "gallery": {
+    "title": "Galeria",
+    "close": "Zamknij",
+    "settlement": {
+      "title": "Chaty pod śniegiem",
+      "alt": "Drewniane chaty w śniegu, światło w oknach i dym z kominów, a wśród zarośli idzie osadniczka"
+    },
+    "clearing": {
+      "title": "Karczowanie",
+      "alt": "Osadniczka z siekierą przy świerku, wokół wysoka sucha trawa i krzaki"
+    },
+    "sowing": {
+      "title": "Siew",
+      "alt": "Osadniczka rozsypuje nasiona nad drewnianą grządką"
+    },
+    "crops": {
+      "title": "Uprawy",
+      "alt": "Dojrzałe zboże, pomidory, marchew i ziemniaki na grządkach wśród śniegu"
+    },
+    "harvest": {
+      "title": "Zbiory",
+      "alt": "Osadniczka zbiera plony z grządek na polanie między chatami"
+    },
+    "creator": {
+      "title": "Kreator postaci",
+      "alt": "Ekran tworzenia postaci: osadniczka z rudymi warkoczami i koło kolorów włosów"
+    }
+  },
+  "questions": {
+    "title": "Pytania i wymagania",
+    "cost": {
+      "question": "Ile to kosztuje?",
+      "answer": "Nic. W tej wersji gry nie ma płatności."
+    },
+    "platform": {
+      "question": "Na czym zagram?",
+      "answer": "Na komputerze, w przeglądarce, w oknie szerokim na co najmniej 1280 px."
+    },
+    "install": {
+      "question": "Czy muszę coś instalować?",
+      "answer": "Nie, wystarczy konto."
+    },
+    "multiplayer": {
+      "question": "Czy gram z innymi?",
+      "answer": "Na razie to gra dla jednej osoby."
+    },
+    "languages": {
+      "question": "W jakich językach?",
+      "answer": "Po polsku i angielsku."
+    }
+  },
+  "closing": "Chata stoi otworem"
+}
