@@ -14,7 +14,6 @@
     "clear": "Clear",
     "till": "Build a bed",
     "harvest": "Harvest",
-    "sow": "Sow: {crop}",
     "chooseSeeds": "What to sow?",
     "owned": "You have: {count}",
     "energy": "Energy",

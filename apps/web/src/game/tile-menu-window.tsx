@@ -60,9 +60,7 @@ function OpenMenu({ anchors, tile, farm }: OpenMenuProps) {
   const sowing = options[0]?.command.type === 'sow';
 
   const nameOf = ({ command }: TileOption) =>
-    command.type === 'sow'
-      ? t('game.menu.sow', { crop: t(CROPS[command.cropId].nameKey) })
-      : t(`game.menu.${command.type}`);
+    command.type === 'sow' ? t(CROPS[command.cropId].nameKey) : t(`game.menu.${command.type}`);
 
   return (
     <div ref={box} className="fixed top-0 left-0 z-20 w-100">
