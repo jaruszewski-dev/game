@@ -24,6 +24,9 @@ export const user = pgTable('user', {
   locale: text('locale', { enum: ['pl', 'en'] })
     .notNull()
     .default('en'),
+  // Wygląd postaci, zapisywany raz przez grę; `null` oznacza konto przed kreatorem.
+  // Nie dodawaj go do `additionalFields`: Better Auth pozwoliłby go wtedy zmieniać.
+  appearance: jsonb('appearance'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

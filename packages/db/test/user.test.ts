@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import {
   account,
   commandLog,
   createDb,
+  createUserAppearance,
   farm,
+  readUserAppearance,
   session,
   setUserLocale,
   user,
@@ -82,6 +84,65 @@ describe('setUserLocale', () => {
       (await db.select().from(user).where(eq(user.id, id)))[0]?.locale;
     expect(await localeOf(changed.id)).toBe('pl');
     expect(await localeOf(other.id)).toBe('en');
+  });
+});
+
+describe('wygląd postaci', () => {
+  const appearance = { gender: 'female', hairstyle: 'bun', hairColor: '#a1b2c3' };
+  const another = { gender: 'male', hairstyle: 'curly', hairColor: '#102030' };
+
+  async function countLockWaits() {
+    const { rows } = await db.execute<{ waits: number }>(sql`
+      select count(*)::int as waits from pg_stat_activity
+      where datname = current_database() and wait_event_type = 'Lock'
+    `);
+    return rows[0]?.waits ?? 0;
+  }
+
+  it('nowe konto nie ma wyglądu', async () => {
+    const { id } = await insertUser(db);
+
+    expect(await readUserAppearance(db, id)).toBeNull();
+  });
+
+  it('zapisuje wygląd tylko wskazanego użytkownika', async () => {
+    const changed = await insertUser(db);
+    const other = await insertUser(db);
+
+    expect(await createUserAppearance(db, changed.id, appearance)).toBe(true);
+
+    expect(await readUserAppearance(db, changed.id)).toEqual(appearance);
+    expect(await db.select().from(user).where(eq(user.id, other.id))).toEqual([other]);
+  });
+
+  it('drugi zapis nic nie zmienia', async () => {
+    const { id } = await insertUser(db);
+    await createUserAppearance(db, id, appearance);
+
+    expect(await createUserAppearance(db, id, another)).toBe(false);
+
+    expect(await readUserAppearance(db, id)).toEqual(appearance);
+  });
+
+  it('z równoczesnych zapisów udaje się dokładnie jeden i to on zostaje', async () => {
+    const { id } = await insertUser(db);
+    const candidates = [0, 1, 2].map((index) => ({ ...appearance, index }));
+
+    // Blokada wiersza zatrzymuje wszystkie zapisy naraz; sama równoległość nie wykrywa wyścigu.
+    let results: Promise<boolean[]> = Promise.resolve([]);
+    await db.transaction(async (tx) => {
+      await tx.select().from(user).where(eq(user.id, id)).for('update');
+      results = Promise.all(candidates.map((candidate) => createUserAppearance(db, id, candidate)));
+      await vi.waitUntil(async () => (await countLockWaits()) >= candidates.length);
+    });
+
+    const created = await results;
+    expect(created.filter(Boolean)).toHaveLength(1);
+    expect(await readUserAppearance(db, id)).toEqual(candidates[created.indexOf(true)]);
+  });
+
+  it('nie zapisuje niczego dla nieistniejącego użytkownika', async () => {
+    expect(await createUserAppearance(db, randomUUID(), appearance)).toBe(false);
   });
 });
 

@@ -1,0 +1,30 @@
+{
+  "title": "New settler",
+  "text": "The cabin is ready, but who will live in it? Choose well: this cannot be changed later.",
+  "sceneLabel": "Your character in a snowy clearing",
+  "gender": "Gender",
+  "genders": {
+    "female": "Woman",
+    "male": "Man"
+  },
+  "hairstyle": "Hairstyle",
+  "hairstyles": {
+    "braids": "Braids",
+    "bun": "Bun",
+    "bob": "Bob",
+    "cropped": "Crew cut",
+    "sideParted": "Swept aside",
+    "curly": "Curls"
+  },
+  "hairColor": "Hair and brow colour",
+  "wheel": {
+    "hue": "Hue",
+    "saturation": "Saturation",
+    "brightness": "Brightness"
+  },
+  "showBack": "Show back",
+  "showFront": "Show front",
+  "submit": "Move in",
+  "errorTitle": "Could not save",
+  "error": "The ink has frozen. Try again shortly."
+}

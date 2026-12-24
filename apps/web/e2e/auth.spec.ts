@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { PASSWORD, registerPlayer } from './player';
+import { createCharacter, PASSWORD, registerPlayer } from './player';
 
 // Po zalogowaniu rusza scena 3D, a programowy WebGL w CI rysuje wolno.
 const SLOW = { timeout: 60_000 };
@@ -60,6 +60,15 @@ async function expectGame(page: Page, t: Texts) {
   await expect(page.locator('html')).toHaveAttribute('lang', t.lang);
 }
 
+/** Nowe konto trafia do kreatora; te testy go pomijają i wchodzą do gry. */
+async function expectNewPlayer(page: Page, t: Texts) {
+  await expect(page).toHaveURL('/character', SLOW);
+  await expect(page.locator('html')).toHaveAttribute('lang', t.lang);
+  await createCharacter(page.request);
+  await page.goto('/game');
+  await expectGame(page, t);
+}
+
 async function expectLoginScreen(page: Page, t: Texts) {
   await expect(page).toHaveURL('/login', SLOW);
   await expect(page.getByRole('heading', { level: 1, name: t.loginTitle })).toBeVisible();
@@ -82,7 +91,7 @@ for (const t of [PL, EN]) {
       await link(page, t.register).click();
       await expect(page.getByRole('heading', { level: 1, name: t.registerTitle })).toBeVisible();
       await submitForm(page, t, t.register, email, PASSWORD);
-      await expectGame(page, t);
+      await expectNewPlayer(page, t);
       const session = (await context.cookies()).find(({ name }) => name.includes('session_token'));
       expect(session?.httpOnly).toBe(true);
 
@@ -163,7 +172,7 @@ test('nowe konto dostaje język wybrany przed rejestracją', async ({ page, brow
   await button(page, 'English').click();
   await expect(page.getByRole('heading', { level: 1, name: EN.registerTitle })).toBeVisible();
   await submitForm(page, EN, EN.register, email, PASSWORD);
-  await expectGame(page, EN);
+  await expectNewPlayer(page, EN);
 
   const context = await browser.newContext({ locale: PL.browserLocale });
   const freshPage = await context.newPage();
@@ -228,7 +237,7 @@ test('konto da się założyć, opuścić i otworzyć samą klawiaturą', async 
   await tabTo(page, field(page, PL.password));
   await page.keyboard.type(PASSWORD);
   await page.keyboard.press('Enter');
-  await expectGame(page, PL);
+  await expectNewPlayer(page, PL);
 
   await tabTo(page, button(page, PL.logOut));
   await page.keyboard.press('Enter');

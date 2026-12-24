@@ -1,10 +1,10 @@
 import { getTranslations } from 'next-intl/server';
-import { requireSession } from '../../auth/server';
 import { LogoutButton } from '../../components/logout-button';
+import { requirePlayer } from '../../game/character/player';
 import { GameView } from '../../game/game-view';
 
 export default async function GamePage() {
-  await requireSession();
+  await requirePlayer();
   const t = await getTranslations('common');
 
   return (

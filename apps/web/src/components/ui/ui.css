@@ -434,6 +434,158 @@
   padding-left: 44px;
 }
 
+/* ---------- Suwak ---------- */
+
+.ui-range {
+  --thumb: var(--color-red);
+  --thumb-edge: var(--color-red-dark);
+  width: 100%;
+  height: 26px;
+  border-radius: 8px;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ui-range::-webkit-slider-runnable-track {
+  height: 16px;
+  border: 3px solid var(--color-navy);
+  border-radius: 8px;
+  background: var(--range-track, var(--color-cream-light));
+}
+
+.ui-range::-moz-range-track {
+  box-sizing: border-box;
+  height: 16px;
+  border: 3px solid var(--color-navy);
+  border-radius: 8px;
+  background: var(--range-track, var(--color-cream-light));
+}
+
+/* Emaliowany guzik z nitem. */
+.ui-range::-webkit-slider-thumb {
+  width: 18px;
+  height: 26px;
+  margin-top: -8px;
+  border: 2px solid var(--thumb-edge);
+  border-radius: 6px;
+  appearance: none;
+  background:
+    var(--ui-rivet) 50% 50% / 8px 8px no-repeat,
+    var(--thumb);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-cream) 60%, transparent),
+    0 2px 3px color-mix(in srgb, var(--color-ink) 40%, transparent);
+}
+
+.ui-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 18px;
+  height: 26px;
+  border: 2px solid var(--thumb-edge);
+  border-radius: 6px;
+  background:
+    var(--ui-rivet) 50% 50% / 8px 8px no-repeat,
+    var(--thumb);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-cream) 60%, transparent),
+    0 2px 3px color-mix(in srgb, var(--color-ink) 40%, transparent);
+}
+
+.ui-range:disabled {
+  --thumb: var(--color-steel-light);
+  --thumb-edge: var(--color-steel);
+  cursor: not-allowed;
+  filter: grayscale(0.75);
+  opacity: 0.75;
+}
+
+.ui-range:not(:disabled):is(:hover, [data-preview="hover"]) {
+  --thumb: var(--color-red-light);
+  --thumb-edge: var(--color-mustard-dark);
+}
+
+.ui-range:not(:disabled):is(:active, [data-preview="pressed"]) {
+  --thumb: var(--color-red-dark);
+}
+
+.ui-range[aria-invalid="true"] {
+  box-shadow: 0 0 0 3px var(--color-red);
+}
+
+/* ---------- Koło kolorów ---------- */
+
+.ui-color-wheel {
+  min-width: 0;
+}
+
+.ui-color-wheel > legend {
+  margin-bottom: 8px;
+}
+
+.ui-color-wheel-content {
+  position: relative;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 164px 1fr;
+  gap: 22px;
+}
+
+.ui-color-wheel-sliders {
+  display: grid;
+  gap: 8px;
+}
+
+.ui-color-wheel-sliders .ui-field {
+  gap: 2px;
+}
+
+.ui-color-wheel-surface {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, white, transparent),
+    conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+  box-shadow:
+    0 0 0 4px var(--color-navy),
+    0 0 0 6px var(--color-navy-dark),
+    0 5px 8px 4px color-mix(in srgb, var(--color-ink) 35%, transparent);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.ui-color-wheel-marker {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--color-snow);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--color-ink);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+/* Próbka wybranego koloru w rogu koła. */
+.ui-color-wheel-swatch {
+  position: absolute;
+  bottom: 0;
+  left: 126px;
+  width: 42px;
+  height: 42px;
+  border: 4px solid var(--color-cream-light);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px var(--color-navy),
+    0 3px 5px 2px color-mix(in srgb, var(--color-ink) 35%, transparent);
+}
+
+.ui-color-wheel:disabled :is(.ui-color-wheel-surface, .ui-color-wheel-swatch) {
+  cursor: not-allowed;
+  filter: grayscale(0.75);
+  opacity: 0.75;
+}
+
 /* ---------- Okno ---------- */
 
 .ui-window {
@@ -991,6 +1143,7 @@
 /* Fokus: dwa kolory, więc widać go i na śniegu, i na ciemnej blasze. */
 .ui-button:not(:disabled):is(:focus-visible, [data-preview="focus"]),
 .ui-control:not(:disabled):is(:focus-visible, [data-preview="focus"]),
+.ui-range:not(:disabled):is(:focus-visible, [data-preview="focus"]),
 .ui-toggle-option:focus-visible {
   outline: 3px solid var(--color-ink);
   outline-offset: 3px;
