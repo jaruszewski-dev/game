@@ -4,5 +4,22 @@
   "loading": "Odśnieżamy drogę do farmy…",
   "loadErrorTitle": "Nie udało się wczytać farmy",
   "loadError": "Droga do osady zasypana. Sprawdź połączenie i spróbuj ponownie.",
-  "retry": "Spróbuj ponownie"
+  "retry": "Spróbuj ponownie",
+  "tryNow": "Spróbuj teraz",
+  "dismiss": "Zamknij komunikat",
+  "menu": {
+    "close": "Zamknij menu",
+    "emptyTile": "Puste pole",
+    "bed": "Grządka",
+    "clear": "Oczyść",
+    "till": "Zrób grządkę",
+    "harvest": "Zbierz plon",
+    "chooseSeeds": "Co zasiać?",
+    "owned": "Masz: {count}",
+    "energy": "Energia",
+    "time": "Czas",
+    "growing": "Dojrzeje za {time}",
+    "running": "Trwa, zostało {time}",
+    "waiting": "W kolejce, początek za {time}"
+  }
 }

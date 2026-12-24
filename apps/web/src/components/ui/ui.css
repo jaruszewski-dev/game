@@ -184,6 +184,10 @@
   pointer-events: none;
 }
 
+.ui-cost-button .ui-button-face {
+  padding-inline: 20px 16px;
+}
+
 .ui-button[data-size="sm"] .ui-button-face {
   min-height: 34px;
   padding: 7px 20px 5px;
@@ -854,6 +858,30 @@
   opacity: 0.75;
 }
 
+/* Nad mapą: nazwa na tabliczce, a pasek płynie razem z zegarem gry, który tyka co sekundę. */
+.ui-progress[data-floating] {
+  gap: 6px;
+  justify-items: center;
+}
+
+.ui-progress[data-floating] .ui-progress-label {
+  padding: 3px 12px 2px;
+  border-radius: 6px;
+  background-color: var(--color-cream);
+  box-shadow:
+    inset 0 0 0 2px var(--color-navy),
+    0 3px 6px color-mix(in srgb, var(--color-ink) 35%, transparent);
+  font-size: 0.8125rem;
+}
+
+.ui-progress[data-floating] .ui-progress-track {
+  width: 100%;
+}
+
+.ui-progress[data-floating] .ui-progress-fill {
+  transition: width 1s linear;
+}
+
 /* ---------- Licznik ---------- */
 
 .ui-counter {
@@ -1030,6 +1058,45 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+/* ---------- Przycisk z kosztem ---------- */
+
+/* Koszt leży na tabliczce, jak metka. */
+.ui-cost-button {
+  width: 100%;
+}
+
+.ui-cost-button .ui-button-face > span {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+}
+
+.ui-cost-name {
+  flex: 1;
+  text-align: left;
+}
+
+.ui-cost-note {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.ui-cost {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px 3px 5px;
+  border-radius: 6px;
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  letter-spacing: 0;
 }
 
 /* ---------- Pejzaż ---------- */

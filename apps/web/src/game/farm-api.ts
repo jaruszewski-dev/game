@@ -8,6 +8,8 @@ import { z } from 'zod';
 /** Treść `POST /api/commands`. */
 export const commandRequestSchema = z.strictObject({
   commandId: z.uuid(),
+  /** Farma, którą widział gracz. Klient podaje ją zawsze; inna niż w sesji daje `FARM_CHANGED`. */
+  farmId: z.uuid().optional(),
   revision: z.int().nonnegative(),
   command: commandSchema,
 });
@@ -36,7 +38,9 @@ export type MarketResponse = FarmSnapshot & { market: Market };
 export type CommandResponse = FarmSnapshot & { sale?: Sale; market?: Market };
 
 /** Odmowa komendy (409 i 422) z bieżącym stanem. */
-export type CommandRejection = FarmSnapshot & { code: 'STALE_REVISION' | CommandErrorCode };
+export type CommandRejection = FarmSnapshot & {
+  code: 'FARM_CHANGED' | 'STALE_REVISION' | CommandErrorCode;
+};
 
 /** Pozostałe błędy: sam kod, bez stanu. */
 export type ApiErrorCode =

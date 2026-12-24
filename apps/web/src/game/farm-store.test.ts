@@ -15,6 +15,7 @@ const T0 = 1_800_000_000_000;
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
+const FARM_ID = '00000000-0000-4000-8000-00000000000a';
 const LOAD_TIMEOUT = 15 * SECOND;
 
 const GRASS = { x: 0, y: 0 };
@@ -43,6 +44,7 @@ const after = (command: Command): FarmState => {
 };
 
 const snapshot = (state: FarmState = farm, revision = 7, serverTime = T0): FarmResponse => ({
+  farmId: FARM_ID,
   state,
   revision,
   serverTime,

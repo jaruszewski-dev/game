@@ -1,21 +1,24 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { Button } from '../components/ui/button';
 import { ErrorMessage } from '../components/ui/error-message';
 import { LoadingMessage } from '../components/ui/loading-message';
 import { WinterBackdrop } from '../components/ui/winter-backdrop';
+import { ActionProgress } from './action-progress';
 import type { Appearance } from './character/appearance';
+import { CommandNotice } from './command-notice';
 import { createFarmStore, FarmStoreContext } from './farm-store';
 import { SceneFrame } from './scene/scene-frame';
+import { createScreenAnchors } from './screen-anchors';
+import { TileMenuWindow } from './tile-menu-window';
 
 const loadScene = () => import('./scene/game-scene');
 const GameScene = dynamic(loadScene, { ssr: false });
-
-const TICK_MS = 1000;
 
 type GameViewProps = {
   appearance: Appearance;
@@ -26,7 +29,11 @@ type GameViewProps = {
 export function GameView({ appearance, testHook }: GameViewProps) {
   const t = useTranslations('game');
   const [store] = useState(createFarmStore);
+  const [anchors] = useState(createScreenAnchors);
   const status = useStore(store, (state) => state.status);
+  const farmId = useStore(store, (state) => state.farmId);
+  const shownFarmId = useRef(farmId);
+  const router = useRouter();
   const [attempt, setAttempt] = useState(0);
   const [drawn, setDrawn] = useState(false);
 
@@ -40,9 +47,15 @@ export function GameView({ appearance, testHook }: GameViewProps) {
   useEffect(() => {
     // Scena pobiera się równolegle z farmą; błąd pobierania zgłosi `GameScene`.
     loadScene().catch(() => {});
-    const timer = setInterval(() => store.getState().tick(), TICK_MS);
-    return () => clearInterval(timer);
+    return store.getState().start();
   }, [store]);
+
+  // Inne konto: serwer podaje jego postać i język albo prowadzi do kreatora. Magazyn zostaje,
+  // więc gracz widzi, dlaczego farma się zmieniła.
+  useEffect(() => {
+    if (shownFarmId.current !== null && shownFarmId.current !== farmId) router.refresh();
+    shownFarmId.current = farmId;
+  }, [farmId, router]);
 
   return (
     <FarmStoreContext value={store}>
@@ -53,12 +66,20 @@ export function GameView({ appearance, testHook }: GameViewProps) {
             <GameScene
               label={t('sceneLabel')}
               appearance={appearance}
+              anchors={anchors}
               testHook={testHook}
               onDrawnChange={setDrawn}
             />
           </div>
         )}
       </SceneFrame>
+      {drawn && (
+        <>
+          <ActionProgress anchors={anchors} />
+          <TileMenuWindow anchors={anchors} />
+          <CommandNotice />
+        </>
+      )}
       {!drawn && (
         <div className="fixed inset-0 isolate flex items-center justify-center">
           <WinterBackdrop />

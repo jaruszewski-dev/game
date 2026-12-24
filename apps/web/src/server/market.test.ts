@@ -75,6 +75,7 @@ describe('quoteMarket', () => {
     const state = createFarmState(T0);
     return quoteMarket(MARKET_SEED, {
       state: { ...state, saturation: { ...state.saturation, ...saturation } },
+      farmId: 'farma',
       revision: 3,
       serverTime,
     });

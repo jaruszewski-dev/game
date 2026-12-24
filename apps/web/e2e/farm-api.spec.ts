@@ -14,6 +14,7 @@ async function snapshotOf(response: APIResponse) {
   const body = await response.json();
   expect(response.status(), JSON.stringify(body.code)).toBe(200);
   expect(body).toEqual({
+    farmId: expect.any(String),
     state: expect.any(Object),
     revision: expect.any(Number),
     serverTime: expect.any(Number),

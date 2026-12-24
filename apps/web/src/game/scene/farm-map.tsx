@@ -1,19 +1,13 @@
 import type { TilePosition } from '@osada/game-data';
-import { START_MAP } from '@osada/game-data';
 import { useMemo } from 'react';
-import type { Appearance } from '../character/appearance';
-import { Character } from '../character/character';
 import { hasBed, useFarm } from '../farm-store';
 import { MAP_MODELS, mapInstances } from '../map-instances';
 import { ModelInstances, type Placement } from '../models/model-instances';
-import { DEFAULT_VIEW } from './camera-limits';
-import { type GroundBounds, tileToWorld } from './grid';
+import type { GroundBounds } from './grid';
 import { PALETTE } from './palette';
-import { terrainHeight } from './terrain';
 import { TileHighlight } from './tile-highlight';
 
 const NOWHERE: readonly Placement[] = [];
-const START = tileToWorld(START_MAP.start);
 
 /**
  * Obiekty z farmy. Każdy model jest zamontowany od początku, nawet bez egzemplarzy: nowy etap
@@ -32,17 +26,6 @@ export function FarmObjects() {
       placements={instances.get(key) ?? NOWHERE}
     />
   ));
-}
-
-type PlayerCharacterProps = { appearance: Appearance; bounds: GroundBounds };
-
-/** Na polu startowym, twarzą do kamery z początku gry. */
-export function PlayerCharacter({ appearance, bounds }: PlayerCharacterProps) {
-  return (
-    <group position={[START.x, terrainHeight(START.x, START.z, bounds), START.z]}>
-      <Character appearance={appearance} facing={DEFAULT_VIEW.azimuth} />
-    </group>
-  );
 }
 
 type TileHighlightsProps = { hovered: TilePosition | null; bounds: GroundBounds };

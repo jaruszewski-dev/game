@@ -189,6 +189,53 @@ test.describe('bez awarii', () => {
   });
 });
 
+test.describe('zmiana konta', () => {
+  test.use({ locale: 'pl-PL' });
+
+  test('po zalogowaniu innego konta w drugiej karcie widać jego farmę', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerPlayer(page.request);
+    const bought = await page.request.post('/api/commands', {
+      headers: { origin: baseURL ?? '' },
+      data: {
+        commandId: randomUUID(),
+        revision: 0,
+        command: { type: 'buySeeds', cropId: 'grain' },
+      },
+    });
+    expect(bought.status()).toBe(200);
+    await page.goto('/game');
+    await expectDrawn(page);
+
+    // Ciasteczko jest wspólne dla kart, więc drugą kartę zastępują: wylogowanie i zapytania.
+    await page.context().clearCookies();
+    await registerPlayer(page.request);
+    // Serwer podaje też wygląd nowej postaci.
+    const refreshed = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === '/game' && response.ok(),
+      SLOW,
+    );
+    await clickTile(page, { x: 6, y: 22 });
+    await page.getByRole('button', { name: /Zrób grządkę/ }).click(SLOW);
+
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('inne konto', SLOW);
+    await refreshed;
+    await expect(page.getByRole('progressbar')).toHaveCount(0);
+    const farm = await (await page.request.get('/api/farm')).json();
+    expect(farm).toMatchObject({ revision: 0, state: { coins: 50, queue: { actions: [] } } });
+
+    // Następna komenda działa już na nowej farmie.
+    await clickTile(page, { x: 6, y: 22 });
+    await page.getByRole('button', { name: /Zrób grządkę/ }).click(SLOW);
+    await expect(page.getByRole('progressbar')).toHaveCount(1, SLOW);
+    await expect
+      .poll(async () => (await (await page.request.get('/api/farm')).json()).revision, SLOW)
+      .toBe(1);
+  });
+});
+
 for (const lang of ['pl', 'en'] as const) {
   const t = TEXTS[lang];
 

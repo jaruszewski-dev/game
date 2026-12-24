@@ -10,6 +10,8 @@ type ProgressBarProps = {
   valueText?: string;
   icon?: IconName;
   tone?: 'mustard' | 'red' | 'frost';
+  /** Wisi nad mapą, więc nazwa dostaje własne tło. */
+  floating?: boolean;
   error?: boolean;
   disabled?: boolean;
 };
@@ -21,6 +23,7 @@ export function ProgressBar({
   valueText,
   icon,
   tone = 'mustard',
+  floating = false,
   error = false,
   disabled = false,
 }: ProgressBarProps) {
@@ -32,6 +35,7 @@ export function ProgressBar({
     <div
       className="ui-progress"
       data-tone={tone}
+      data-floating={floating || undefined}
       data-error={error || undefined}
       data-disabled={disabled || undefined}
     >
