@@ -9,7 +9,8 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --dir src --passWithNoTests",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "record:video": "node scripts/record-video.ts"
   },
   "dependencies": {
     "@osada/db": "workspace:*",

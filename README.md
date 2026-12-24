@@ -22,3 +22,15 @@ pnpm dev
 ```
 
 Postgres działa na `127.0.0.1:5433` i jest wspólny dla wszystkich worktree.
+
+## Wideo i obrazy strony głównej
+Po zmianie modeli nagrywa je od nowa jedna komenda. Wymaga `ffmpeg` i przeglądarki Playwrighta
+(`pnpm --filter web exec playwright install chromium`):
+
+```sh
+pnpm --filter web record:video
+```
+
+Wynik trafia do `apps/web/public/video` i `apps/web/public/gallery`. Najlepszą jakość (1080p) daje
+ffmpeg z `libx264`; bez niego skrypt używa `libopenh264` i nagrywa w 720p. Przebieg ujęć podgląda
+się pod `/dev/video`, a pozostałe opcje są na początku `apps/web/scripts/record-video.ts`.

@@ -16,6 +16,7 @@
     "next-env.d.ts",
     "src",
     "e2e",
+    "scripts",
     "test",
     "playwright.config.ts",
     "vitest.config.ts",
