@@ -1,3 +1,4 @@
+import { testDatabaseUrl } from '@osada/db/testing';
 import { defineConfig, devices } from '@playwright/test';
 
 const port = Number(process.env.PORT || 3100);
@@ -5,6 +6,7 @@ const baseURL = `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './e2e/global-setup.ts',
   forbidOnly: !!process.env.CI,
   reporter: 'list',
   use: {
@@ -20,7 +22,14 @@ export default defineConfig({
   webServer: {
     command: `pnpm start --port ${port}`,
     url: baseURL,
-    env: { DEV_PREVIEW: '1' },
+    // Serwer startuje przed globalSetup, więc bazę dostaje dopiero pierwszy test.
+    env: {
+      DEV_PREVIEW: '1',
+      DATABASE_URL: testDatabaseUrl('e2e'),
+      BETTER_AUTH_URL: baseURL,
+      // Testy zakładają wiele kont z jednego adresu IP.
+      AUTH_RATE_LIMIT_MAX: '1000',
+    },
     reuseExistingServer: false,
   },
 });

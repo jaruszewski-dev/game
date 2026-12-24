@@ -30,7 +30,8 @@
     "large": "Large",
     "close": "Close",
     "addCoins": "Add coins",
-    "retry": "Try again"
+    "retry": "Try again",
+    "link": "Link"
   },
   "field": {
     "email": "E-mail address",

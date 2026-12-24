@@ -1,7 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { type Db, farm } from '../src/index';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { Client } from 'pg';
+import { type Db, farm, user } from '../src/index';
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const envFile = fileURLToPath(new URL('../../../.env', import.meta.url));
@@ -16,19 +19,56 @@ export function baseDatabaseUrl(): string {
   return url;
 }
 
-/** Osobna baza dla każdego worktree: ten sam serwer, nazwa z hasha ścieżki repo. */
-export function testDatabaseUrl(): string {
+/** Osobna baza dla każdego worktree i zestawu testów: ten sam serwer, nazwa z hasha ścieżki repo. */
+export function testDatabaseUrl(kind: 'test' | 'web_test' | 'e2e' = 'test'): string {
   const url = new URL(baseDatabaseUrl());
   const hash = createHash('sha256').update(repoRoot).digest('hex').slice(0, 8);
-  url.pathname = `/osada_test_${hash}`;
+  url.pathname = `/osada_${kind}_${hash}`;
   return url.href;
 }
 
-/** Jedyne miejsce, w którym testy wstawiają farmę. */
+/** Tworzy bazę testową od zera i zakłada tabele tymi samymi migracjami co db:migrate. */
+export async function recreateDatabase(url: string): Promise<void> {
+  const name = new URL(url).pathname.slice(1);
+
+  const admin = new Client({ connectionString: baseDatabaseUrl() });
+  await admin.connect();
+  try {
+    await admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
+    await admin.query(`CREATE DATABASE "${name}"`);
+  } finally {
+    await admin.end();
+  }
+
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  try {
+    await migrate(drizzle(client), { migrationsFolder });
+  } finally {
+    await client.end();
+  }
+}
+
+export async function insertUser(db: Db, values: Partial<typeof user.$inferInsert> = {}) {
+  const id = values.id ?? randomUUID();
+  const [row] = await db
+    .insert(user)
+    .values({ name: '', email: `${id}@example.com`, ...values, id })
+    .returning();
+  if (!row) throw new Error('INSERT do user nie zwrócił wiersza');
+  return row;
+}
+
+/** Jedyne miejsce, w którym testy wstawiają farmę. Brakującego właściciela zakłada samo. */
 export async function insertFarm(db: Db, values: Partial<typeof farm.$inferInsert> = {}) {
+  const userId = values.userId ?? randomUUID();
+  await db
+    .insert(user)
+    .values({ id: userId, name: '', email: `${userId}@example.com` })
+    .onConflictDoNothing();
   const [row] = await db
     .insert(farm)
-    .values({ userId: randomUUID(), schemaVersion: 1, state: {}, ...values })
+    .values({ schemaVersion: 1, state: {}, ...values, userId })
     .returning();
   if (!row) throw new Error('INSERT do farm nie zwrócił wiersza');
   return row;

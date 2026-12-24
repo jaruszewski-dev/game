@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { registerPlayer } from './player';
 
 // Niskie okno: programowy WebGL rysuje je wyraźnie szybciej.
 const height = 480;
@@ -15,12 +16,14 @@ test.use({ contextOptions: { reducedMotion: 'reduce' }, locale: 'pl-PL', viewpor
 
 const errors: string[] = [];
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
   errors.length = 0;
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
   page.on('pageerror', (error) => errors.push(error.message));
+  // Strony gry wymagają sesji.
+  await registerPlayer(page.request);
 });
 
 test.afterEach(() => {
@@ -127,6 +130,7 @@ test('ze strony startowej wchodzi się do sceny, a wyjście ją sprząta', async
 });
 
 test('serwer nie renderuje sceny', async ({ request }) => {
+  await registerPlayer(request);
   const response = await request.get('/game');
   expect(response.status()).toBe(200);
   expect(await response.text()).not.toContain('<canvas');

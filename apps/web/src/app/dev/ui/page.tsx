@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { Button } from '../../../components/ui/button';
+import { Button, ButtonLink } from '../../../components/ui/button';
 import { Counter } from '../../../components/ui/counter';
 import { ErrorMessage } from '../../../components/ui/error-message';
 import { GameWindow } from '../../../components/ui/game-window';
@@ -87,6 +87,9 @@ export default function UiPreviewPage() {
             </Button>
             <Button variant="secondary" icon="close" aria-label={t('button.close')} />
             <Button size="sm" icon="check" aria-label={t('icons.check')} />
+            <ButtonLink href="/" variant="secondary" icon="house">
+              {t('button.link')}
+            </ButtonLink>
           </div>
         </Section>
 

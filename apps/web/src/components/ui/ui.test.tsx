@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Button } from './button';
+import { Button, ButtonLink } from './button';
 import { Counter } from './counter';
 import { ErrorMessage } from './error-message';
 import { GameWindow } from './game-window';
@@ -44,6 +44,19 @@ describe('Button', () => {
     expect(onClick).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Tak' }));
     expect(onClick).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ButtonLink', () => {
+  it('jest linkiem z nazwą z treści', () => {
+    render(
+      <ButtonLink href="/login" icon="house">
+        Zaloguj się
+      </ButtonLink>,
+    );
+    const link = screen.getByRole('link', { name: 'Zaloguj się' });
+    expect(link.getAttribute('href')).toBe('/login');
+    expect(link.className).toContain('ui-button');
   });
 });
 
