@@ -1,6 +1,6 @@
 import { type FarmState, queueSchedule } from '@osada/game-core';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Button } from '../../components/ui/button';
 import { Icon } from '../../components/ui/icon';
 import { Panel } from '../../components/ui/panel';
@@ -8,30 +8,19 @@ import { actionNameKey, actionObjectKey } from '../action-name';
 import { formatDuration } from '../duration';
 import { type FarmStore, useFarm } from '../farm-store';
 
-/** Po anulowaniu pod kursor wjeżdża następna czynność; drugi klik nie może jej zabrać. */
-const CANCEL_PAUSE_MS = 500;
+/** Pod kursor mogła właśnie wjechać następna czynność; klik był jeszcze w poprzednią. */
+const SLOT_CHANGE_PAUSE_MS = 500;
 
 export function QueuePanel() {
   const t = useTranslations('hud');
   const queueLimit = useFarm(({ farm }) => farm?.queueLimit ?? 0);
-  const submit = useFarm((state) => state.submit);
-  const panel = useRef<HTMLElement>(null);
-  const cancelledAt = useRef(Number.NEGATIVE_INFINITY);
-
-  const cancel = (actionId: number) => {
-    if (performance.now() - cancelledAt.current < CANCEL_PAUSE_MS) return;
-    if (!submit({ type: 'cancelAction', actionId })) return;
-    cancelledAt.current = performance.now();
-    // Przycisk należy już do następnej czynności albo zniknął.
-    panel.current?.focus({ preventScroll: true });
-  };
 
   return (
-    <Panel ref={panel} tabIndex={-1} title={t('queue')} className="pointer-events-auto">
+    <Panel tabIndex={-1} title={t('queue')} className="pointer-events-auto">
       <ol className="divide-y-2 divide-cream-deep">
         {Array.from({ length: queueLimit }, (_, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: miejsce w kolejce to jego pozycja
-          <QueueSlot key={index} index={index} onCancel={cancel} />
+          <QueueSlot key={index} index={index} />
         ))}
       </ol>
     </Panel>
@@ -47,9 +36,29 @@ function slotTime({ farm, now }: FarmStore, index: number): string | null {
   return formatDuration((index === 0 ? times.finishesAt : times.startsAt) - now);
 }
 
-type QueueSlotProps = { index: number; onCancel: (actionId: number) => void };
+/** Mówi, czy w miejscu dopiero co zmieniła się czynność. Dodanie do pustego się nie liczy. */
+function useJustReplaced(actionId: number | undefined): () => boolean {
+  const shownId = useRef(actionId);
+  const replacedAt = useRef(Number.NEGATIVE_INFINITY);
 
-function QueueSlot({ index, onCancel }: QueueSlotProps) {
+  useLayoutEffect(() => {
+    if (shownId.current !== undefined && shownId.current !== actionId) {
+      replacedAt.current = performance.now();
+    }
+    shownId.current = actionId;
+  }, [actionId]);
+
+  return () => performance.now() - replacedAt.current < SLOT_CHANGE_PAUSE_MS;
+}
+
+/** Znikający przycisk oddaje fokus panelowi, a nie następnej czynności. */
+const focusPanelOnRemoval = (button: HTMLButtonElement | null) => () => {
+  if (button && button === document.activeElement) {
+    button.closest<HTMLElement>('.ui-panel')?.focus({ preventScroll: true });
+  }
+};
+
+function QueueSlot({ index }: { index: number }) {
   const t = useTranslations();
   const locale = useLocale();
   // Same napisy i liczby: miejsce, w którym nic się nie zmieniło, nie renderuje się co sekundę.
@@ -64,6 +73,8 @@ function QueueSlot({ index, onCancel }: QueueSlotProps) {
   });
   const time = useFarm((state) => slotTime(state, index));
   const retrying = useFarm(({ connection }) => connection === 'retrying');
+  const submit = useFarm((state) => state.submit);
+  const justReplaced = useJustReplaced(actionId);
 
   if (actionId === undefined || !nameKey || time === null) {
     return <li className="flex h-17 items-center text-ink-soft text-sm">{t('hud.emptySlot')}</li>;
@@ -82,6 +93,9 @@ function QueueSlot({ index, onCancel }: QueueSlotProps) {
         </p>
       </div>
       <Button
+        // Klucz: wciśnięcie na poprzedniej czynności nie dokończy się na następnej.
+        key={actionId}
+        ref={focusPanelOnRemoval}
         variant="secondary"
         size="sm"
         icon="close"
@@ -89,7 +103,9 @@ function QueueSlot({ index, onCancel }: QueueSlotProps) {
         aria-label={t('hud.cancel', {
           name: object ? `${name}, ${object.toLocaleLowerCase(locale)}` : name,
         })}
-        onClick={() => onCancel(actionId)}
+        onClick={() => {
+          if (!justReplaced()) submit({ type: 'cancelAction', actionId });
+        }}
       />
     </li>
   );

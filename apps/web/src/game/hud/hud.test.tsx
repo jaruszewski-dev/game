@@ -316,6 +316,62 @@ describe('anulowanie', () => {
     expect(document.activeElement?.tagName).not.toBe('BUTTON');
   });
 
+  it('gdy trwająca skończy się pod kursorem, klik nie anuluje następnej', () => {
+    const { store } = renderHud(farmWith({}, [CLEAR_GRASS, CLEAR_BUSH]));
+    tickAfter(store, 2 * MINUTE);
+    expect(slotTexts()[0]).toContain(pl.bush);
+    act(() => vi.advanceTimersByTime(150));
+    fireEvent.click(cancelIn(0));
+    act(() => vi.advanceTimersByTime(349));
+    fireEvent.click(cancelIn(0));
+    expect(sentCommands(store)).toEqual([]);
+
+    act(() => vi.advanceTimersByTime(1));
+    fireEvent.click(cancelIn(0));
+    expect(sentCommands(store)).toEqual([{ type: 'cancelAction', actionId: 8 }]);
+  });
+
+  it('wciśnięcie na skończonej czynności nie dokończy się na następnej', () => {
+    const { store } = renderHud(farmWith({}, [CLEAR_GRASS, CLEAR_BUSH]));
+    const pressed = cancelIn(0);
+    fireEvent.mouseDown(pressed);
+    tickAfter(store, 2 * MINUTE);
+    // Przeglądarka klika tylko element, na którym przycisk myszy wciśnięto i puszczono.
+    expect(pressed.isConnected).toBe(false);
+    expect(cancelIn(0)).not.toBe(pressed);
+  });
+
+  it('zwykłe odświeżenie nie wymienia przycisku ani nie zabiera mu fokusu', () => {
+    const { store } = renderHud(farmWith({}, [CLEAR_GRASS, CLEAR_BUSH]));
+    const button = cancelIn(0);
+    button.focus();
+    tickAfter(store, SECOND);
+    expect(cancelIn(0)).toBe(button);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it.each([
+    { name: 'następna czynność', actions: [CLEAR_GRASS, CLEAR_BUSH] },
+    { name: 'puste miejsce', actions: [CLEAR_GRASS] },
+  ])('po końcu czynności fokus przechodzi na panel: $name', ({ actions }) => {
+    const { store } = renderHud(farmWith({}, actions));
+    cancelIn(0).focus();
+    tickAfter(store, 2 * MINUTE);
+    expect(document.activeElement).toBe(queuePanel());
+  });
+
+  it('czynność dodaną do pustego miejsca można anulować od razu', () => {
+    const { store } = renderHud(farmWith());
+    act(() => {
+      store.getState().submit({ type: 'clear', ...GRASS });
+    });
+    fireEvent.click(cancelIn(0));
+    expect(sentCommands(store)).toEqual([
+      { type: 'clear', ...GRASS },
+      { type: 'cancelAction', actionId: 11 },
+    ]);
+  });
+
   it('w czasie ponawiania jest nieaktywne', () => {
     const { store } = renderHud(farmWith({}, [CLEAR_GRASS, CLEAR_BUSH]));
     const disabled = () => [cancelIn(0).disabled, cancelIn(1).disabled];
