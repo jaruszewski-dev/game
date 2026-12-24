@@ -31,7 +31,7 @@ describe('migracje', () => {
 
   it('zakładają tabelę command_log z kolumnami ze specki', async () => {
     expect(await columnsOf('command_log')).toEqual(
-      expect.arrayContaining(['farm_id', 'command_id', 'payload', 'created_at']),
+      expect.arrayContaining(['farm_id', 'command_id', 'payload', 'result', 'created_at']),
     );
   });
 
@@ -82,7 +82,7 @@ describe('command_log', () => {
     await db.insert(commandLog).values({ farmId, commandId, payload });
 
     expect(await db.select().from(commandLog).where(eq(commandLog.farmId, farmId))).toEqual([
-      { farmId, commandId, payload, createdAt: expect.any(Date) },
+      { farmId, commandId, payload, result: null, createdAt: expect.any(Date) },
     ]);
   });
 

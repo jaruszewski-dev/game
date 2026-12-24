@@ -24,6 +24,7 @@
         "DATABASE_URL",
         "BETTER_AUTH_SECRET",
         "BETTER_AUTH_URL",
+        "MARKET_SEED",
         "AUTH_RATE_LIMIT_MAX",
         "AUTH_RATE_LIMIT_WINDOW_SECONDS"
       ]
@@ -38,6 +39,7 @@
         "DATABASE_URL",
         "BETTER_AUTH_SECRET",
         "BETTER_AUTH_URL",
+        "MARKET_SEED",
         "AUTH_RATE_LIMIT_MAX",
         "AUTH_RATE_LIMIT_WINDOW_SECONDS"
       ]
