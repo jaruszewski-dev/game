@@ -732,10 +732,10 @@ describe('nieczytelny stan', () => {
     const before = await rowOf(userId);
 
     for (const attempt of [
-      readFarm(db, userId, at(T0)),
-      runCommand(db, userId, request(BUY_GRAIN), at(T0)),
+      () => readFarm(db, userId, at(T0)),
+      () => runCommand(db, userId, request(BUY_GRAIN), at(T0)),
     ]) {
-      const error = await attempt.catch((reason: unknown) => reason);
+      const error = await attempt().catch((reason: unknown) => reason);
       expect(error).toBeInstanceOf(FarmStateError);
       expect(error).toMatchObject({ code });
     }
