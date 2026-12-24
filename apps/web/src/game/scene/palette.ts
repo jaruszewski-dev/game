@@ -74,6 +74,10 @@ export const PALETTE = {
   toolEdge: '#dfe8f2',
   sack: '#cfb283',
 
+  // Zaznaczenie pola
+  tileHover: '#4f8fd0',
+  tileSelected: '#d8432f',
+
   // Osada: chaty, obejście i dym
   log: '#a9764f',
   logDark: '#8b5c3e',

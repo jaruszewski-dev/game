@@ -14,7 +14,7 @@ export const DEFAULT_VIEW = {
   distance: 16,
   polarAngle: degrees(72),
   /** 0 to kamera na południe od celu, wartości dodatnie przesuwają ją na wschód. */
-  azimuth: degrees(28),
+  azimuth: degrees(8),
 } as const;
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);

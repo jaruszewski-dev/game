@@ -1,4 +1,8 @@
 {
   "enter": "Wejdź do gry",
-  "sceneLabel": "Zimowa mapa osady"
+  "sceneLabel": "Zimowa mapa osady",
+  "loading": "Odśnieżamy drogę do farmy…",
+  "loadErrorTitle": "Nie udało się wczytać farmy",
+  "loadError": "Droga do osady zasypana. Sprawdź połączenie i spróbuj ponownie.",
+  "retry": "Spróbuj ponownie"
 }
