@@ -846,8 +846,15 @@
   z-index: -1;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 60% 34% at 72% 62%, var(--color-glow), transparent),
-    linear-gradient(var(--color-sky-deep), var(--color-sky) 50%);
+    radial-gradient(
+      ellipse 45% 55% at 0% 12%,
+      color-mix(in srgb, var(--color-glow) 60%, transparent),
+      transparent
+    ),
+    linear-gradient(
+      color-mix(in srgb, var(--color-sky-deep), var(--color-sky) 25%),
+      var(--color-sky) 40%
+    );
   inset: 0;
 }
 
@@ -866,7 +873,11 @@
 }
 
 .ui-backdrop-hill-mid {
-  fill: color-mix(in srgb, var(--color-snow), var(--color-snow-shade));
+  fill: color-mix(in srgb, var(--color-snow-deep), var(--color-snow-shade) 60%);
+}
+
+.ui-backdrop-foreground {
+  fill: var(--color-snow-shade);
 }
 
 .ui-backdrop-snow {
@@ -874,11 +885,43 @@
 }
 
 .ui-backdrop-spruce {
-  fill: var(--color-navy-light);
+  fill: var(--color-spruce);
 }
 
 .ui-backdrop-spruce-shade {
-  fill: var(--color-navy);
+  fill: var(--color-spruce-dark);
+}
+
+.ui-backdrop-log {
+  fill: var(--color-log);
+}
+
+.ui-backdrop-log-shade {
+  fill: var(--color-log-dark);
+}
+
+.ui-backdrop-brick {
+  fill: var(--color-brick);
+}
+
+.ui-backdrop-glow {
+  fill: var(--color-window);
+}
+
+.ui-backdrop-smoke {
+  fill: var(--color-smoke);
+}
+
+.ui-backdrop [data-trim="blue"] .ui-backdrop-trim {
+  fill: var(--color-trim-blue);
+}
+
+.ui-backdrop [data-trim="red"] .ui-backdrop-trim {
+  fill: var(--color-red);
+}
+
+.ui-backdrop [data-trim="green"] .ui-backdrop-trim {
+  fill: var(--color-trim-green);
 }
 
 .ui-backdrop-trunk {
@@ -909,6 +952,33 @@
   to {
     transform: translateY(300px);
   }
+}
+
+/* Obraz nieruchomy pod sceną 3D. Znika dopiero, gdy scena całkiem go zasłoni. */
+.ui-live-backdrop {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+}
+
+.ui-live-backdrop-still,
+.ui-live-backdrop-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.ui-live-backdrop-scene {
+  opacity: 0;
+}
+
+.ui-live-backdrop[data-live] .ui-live-backdrop-scene {
+  opacity: 1;
+  transition: opacity 1.4s ease-in-out;
+}
+
+.ui-live-backdrop[data-live] .ui-live-backdrop-still {
+  visibility: hidden;
+  transition: visibility 0s 1.4s;
 }
 
 /* ---------- Fokus ---------- */
