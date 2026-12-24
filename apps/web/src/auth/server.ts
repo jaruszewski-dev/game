@@ -1,6 +1,7 @@
 import { createDb } from '@osada/db';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { checkMarketSeed } from '../server/market';
 import { createAuth } from './auth';
 import { parseRateLimit } from './rate-limit';
 import { ConfigError, withSafeErrors } from './safe-error';
@@ -15,13 +16,14 @@ function requiredEnv(name: string): string {
 function createServices() {
   const db = createDb(requiredEnv('DATABASE_URL'));
   const baseURL = requiredEnv('BETTER_AUTH_URL');
+  const marketSeed = checkMarketSeed(requiredEnv('MARKET_SEED'), baseURL);
   const auth = createAuth({
     db,
     secret: checkSecret(requiredEnv('BETTER_AUTH_SECRET'), baseURL),
     baseURL,
     rateLimit: parseRateLimit(process.env),
   });
-  return { db, auth };
+  return { db, auth, marketSeed };
 }
 
 let services: ReturnType<typeof createServices> | undefined;
@@ -34,6 +36,8 @@ function getServices() {
 
 export const getDb = () => getServices().db;
 export const getAuth = () => getServices().auth;
+/** Tajne ziarno cen: nie może trafić do odpowiedzi, logów ani klienta. */
+export const getMarketSeed = () => getServices().marketSeed;
 
 export type Session = NonNullable<Awaited<ReturnType<typeof getSession>>>;
 

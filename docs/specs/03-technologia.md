@@ -61,7 +61,9 @@ Nazwy i opisy w `game-data` to klucze tłumaczeń.
   `locale` i `appearance` (JSONB, wygląd postaci). `appearance` jest puste do czasu kreatora, zapisuje je
   raz `POST /api/character`, a Better Auth o nim nie wie
 - `farm`: `user_id`, `revision`, `schema_version`, `state` (JSONB), `updated_at`
-- `command_log`: `farm_id`, `command_id` (unikalne w farmie), `payload`, `created_at`
+- `command_log`: `farm_id`, `command_id` (unikalne w farmie), `payload`, `result`, `created_at`;
+  `result` (JSONB) to sprzedane sztuki i zarobione monety, puste dla innych komend. Dzięki niemu
+  powtórzona sprzedaż zwraca ten sam wynik
 
 Stan farmy to jeden dokument, walidowany zod. Zmiana jego kształtu podbija `schema_version`
 i wymaga migracji w `game-core`, bo farmy są zapisane w bazie.

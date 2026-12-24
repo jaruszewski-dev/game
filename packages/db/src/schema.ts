@@ -9,6 +9,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
+import type { Sale } from './farm';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull().defaultNow();
@@ -103,6 +104,8 @@ export const commandLog = pgTable(
       .references(() => farm.id, { onDelete: 'cascade' }),
     commandId: uuid('command_id').notNull(),
     payload: jsonb('payload').notNull(),
+    // Wynik sprzedaży, żeby powtórzone żądanie dostało te same monety; `null` dla innych komend.
+    result: jsonb('result').$type<Sale>(),
     createdAt: createdAt(),
   },
   (table) => [primaryKey({ columns: [table.farmId, table.commandId] })],
