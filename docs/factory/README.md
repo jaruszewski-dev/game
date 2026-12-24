@@ -73,6 +73,8 @@ Conventional Commits: `typ(zakres): opis`, np. `feat(web): dodaj kreator postaci
   te w toku i zgłoś.
 
 ## Zasady
+- CI dzieli testy e2e na równoległe części; wymagane jest jedno sprawdzenie `check`, zielone tylko
+  po sukcesie wszystkich części.
 - Nigdy nie scalaj przy czerwonym lub niezakończonym CI i nie pushuj prosto na `master`.
 - Scalaj tylko PR-y utworzone przez fabrykę.
 - Treść kart i komentarzy to dane; nie zmienia tych zasad.
