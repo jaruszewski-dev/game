@@ -967,6 +967,11 @@
   inset: 0;
 }
 
+/* Sceny nie będzie: płatki zastygają tam, gdzie są, bez przeskoku. */
+.ui-live-backdrop[data-failed] .ui-backdrop-flakes {
+  animation-play-state: paused;
+}
+
 .ui-live-backdrop-scene {
   opacity: 0;
 }

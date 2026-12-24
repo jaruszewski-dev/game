@@ -60,6 +60,23 @@ async function expectStill(page: Page) {
   await expect(canvasOf(page)).toHaveCount(0);
 }
 
+const runningAnimations = (page: Page) =>
+  backdrop(page).evaluate(
+    (element) =>
+      element.getAnimations({ subtree: true }).filter(({ playState }) => playState === 'running')
+        .length,
+  );
+
+/** Sam obraz, na którym nic się nie rusza, także śnieg. */
+async function expectFrozen(page: Page) {
+  await expect.poll(() => runningAnimations(page), SLOW).toBe(0);
+  await expectStill(page);
+  const area = { clip: { x: 0, y: 60, width: 340, height: 400 } };
+  const before = await page.screenshot(area);
+  await page.waitForTimeout(500);
+  expect((await page.screenshot(area)).equals(before)).toBe(true);
+}
+
 /** Zatrzymuje pliki ze sceną (poznaje je po three.js), a resztę strony przepuszcza. */
 async function interceptScene(page: Page, act: (route: Route) => Promise<void>) {
   await page.route('**/_next/static/chunks/**', async (route) => {
@@ -132,6 +149,8 @@ test('formularz działa, zanim scena się wczyta', async ({ page }) => {
   await page.goto('/login');
   await expect.poll(() => held.length, SLOW).toBeGreaterThan(0);
   await expectStill(page);
+  // Dopóki scena może jeszcze przyjść, śnieg na obrazie pada.
+  expect(await runningAnimations(page)).toBeGreaterThan(0);
 
   await email(page).fill('nikt@example.com');
   await password(page).fill('zupelnie-inne-haslo');
@@ -162,7 +181,7 @@ test('gdy scena się nie wczyta, zostaje obraz i logowanie działa', async ({ pa
   await page.goto('/login');
   await expect.poll(() => blocked, SLOW).toBeGreaterThan(0);
   await page.waitForLoadState('networkidle');
-  await expectStill(page);
+  await expectFrozen(page);
   // Przeglądarka sama zgłasza przerwane pobieranie; innych błędów nie ma.
   expect(errors.filter((text) => !text.includes('net::ERR_FAILED'))).toEqual([]);
 
@@ -193,7 +212,7 @@ for (const { name, prepare } of [
     });
     await page.goto('/login');
     await page.waitForLoadState('networkidle');
-    await expectStill(page);
+    await expectFrozen(page);
     expect(downloads).toBe(0);
     expect(errors).toEqual([]);
   });
@@ -204,7 +223,23 @@ test('za wolny komputer wraca do obrazu', async ({ page }) => {
   await page.goto('/login');
   await expectLive(page);
   await expect(canvasOf(page)).toHaveCount(0, SLOW);
-  await expectStill(page);
+  await expectFrozen(page);
+  expect(errors).toEqual([]);
+});
+
+test('zmiana ustawienia animacji w systemie działa od razu', async ({ page }) => {
+  await pretendGraphicsCard(page);
+  await page.goto('/login');
+  await expectLive(page);
+  await email(page).fill('nikt@example.com');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(canvasOf(page)).toHaveCount(0, SLOW);
+  await expectFrozen(page);
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expectLive(page);
+  await expect(email(page)).toHaveValue('nikt@example.com');
   expect(errors).toEqual([]);
 });
 

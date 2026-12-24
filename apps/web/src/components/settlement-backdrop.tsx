@@ -39,7 +39,7 @@ function whenIdle(callback: () => void): () => void {
 /**
  * Tło ekranów wejścia do gry. Od razu widać nieruchomy obraz (`children`), a scena 3D dochodzi
  * w tle i łagodnie go zastępuje. Przy ograniczonych animacjach scena się nie pobiera, a gdy się
- * nie wczyta albo przestanie działać, zostaje sam obraz.
+ * nie wczyta albo przestanie działać, zostaje sam obraz i jego śnieg też się zatrzymuje.
  */
 export function SettlementBackdrop({ children }: { children: ReactNode }) {
   const wanted = useMediaQuery(LIVE_QUERY);
@@ -51,7 +51,10 @@ export function SettlementBackdrop({ children }: { children: ReactNode }) {
     if (!wanted) return;
     let left = false;
     const cancel = whenIdle(() => {
-      if (!hasFastWebGL()) return;
+      if (!hasFastWebGL()) {
+        setFailed(true);
+        return;
+      }
       import('../game/settlement/settlement-scene').then(
         (module) => {
           if (!left) setScene(() => module.default);
@@ -78,6 +81,7 @@ export function SettlementBackdrop({ children }: { children: ReactNode }) {
       className="ui-live-backdrop"
       data-testid="settlement-backdrop"
       data-live={(live && ready) || undefined}
+      data-failed={failed || undefined}
     >
       <div className="ui-live-backdrop-still">{children}</div>
       {live && (
