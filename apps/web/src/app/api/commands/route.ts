@@ -1,20 +1,31 @@
 import { runCommand } from '@osada/db';
 import { withSession } from '../../../auth/api';
-import { getDb } from '../../../auth/server';
+import { getDb, getMarketSeed } from '../../../auth/server';
 import {
   type CommandRejection,
+  type CommandResponse,
   commandRequestSchema,
-  type FarmResponse,
 } from '../../../game/farm-api';
 import { requestClock } from '../../../server/clock';
 import { readJsonBody } from '../../../server/json-body';
+import { marketFactorsAt, quoteMarket } from '../../../server/market';
 
 export const POST = withSession(async (request, { user }) => {
   const clock = requestClock(request);
-  const command = await readJsonBody(request, commandRequestSchema);
-  const { error, snapshot } = await runCommand(getDb(), user.id, command, clock);
+  const body = await readJsonBody(request, commandRequestSchema);
+  const seed = getMarketSeed();
+  const { error, snapshot, sale } = await runCommand(getDb(), user.id, body, clock, (now) =>
+    marketFactorsAt(seed, now),
+  );
 
-  if (error === null) return Response.json(snapshot satisfies FarmResponse);
-  const rejection: CommandRejection = { code: error, ...snapshot };
-  return Response.json(rejection, { status: error === 'STALE_REVISION' ? 409 : 422 });
+  if (error !== null) {
+    const rejection: CommandRejection = { code: error, ...snapshot };
+    return Response.json(rejection, { status: error === 'STALE_REVISION' ? 409 : 422 });
+  }
+  const response: CommandResponse = {
+    ...snapshot,
+    ...(sale && { sale }),
+    ...(body.command.type === 'sell' && { market: quoteMarket(seed, snapshot) }),
+  };
+  return Response.json(response);
 });
