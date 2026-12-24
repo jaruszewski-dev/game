@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type EnergyState,
   energyStateSchema,
+  nextEnergyAt,
   refundEnergy,
   settleEnergy,
   spendEnergy,
@@ -141,6 +142,29 @@ describe('refundEnergy', () => {
     const input = energy(10);
     refundEnergy(input, 4, T0 + HOUR);
     expect(input).toEqual(energy(10));
+  });
+});
+
+describe('nextEnergyAt', () => {
+  it.each([0, 10, 19])('przy %i energii następna przychodzi 3 minuty po regenFrom', (value) => {
+    const next = T0 + 180_000;
+    expect(nextEnergyAt(energy(value))).toBe(next);
+    expect(settleEnergy(energy(value), next - 1).value).toBe(value);
+    expect(settleEnergy(energy(value), next).value).toBe(value + 1);
+  });
+
+  it('przy pełnej energii nie ma na co czekać, choćby regenFrom było dawno', () => {
+    expect(nextEnergyAt(energy(20))).toBeNull();
+    expect(nextEnergyAt(energy(20, 0))).toBeNull();
+  });
+
+  it('po odnowieniu punktu liczy od jego chwili, a nie od rozliczenia', () => {
+    expect(nextEnergyAt(settleEnergy(energy(10), T0 + 200_000))).toBe(T0 + 360_000);
+    expect(nextEnergyAt(settleEnergy(energy(19), T0 + 200_000))).toBeNull();
+  });
+
+  it('po wydaniu z pełnej energii liczy od wydania', () => {
+    expect(nextEnergyAt(spend(energy(20), 1, T0 + HOUR))).toBe(T0 + HOUR + 180_000);
   });
 });
 
