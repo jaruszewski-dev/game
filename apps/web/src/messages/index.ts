@@ -5,6 +5,7 @@ import enCharacterPreview from './en/characterPreview.json';
 import enCommon from './en/common.json';
 import enCrops from './en/crops.json';
 import enGame from './en/game.json';
+import enHome from './en/home.json';
 import enLanguageSwitcher from './en/languageSwitcher.json';
 import enMinWidth from './en/minWidth.json';
 import enModelPreview from './en/modelPreview.json';
@@ -17,6 +18,7 @@ import plCharacterPreview from './pl/characterPreview.json';
 import plCommon from './pl/common.json';
 import plCrops from './pl/crops.json';
 import plGame from './pl/game.json';
+import plHome from './pl/home.json';
 import plLanguageSwitcher from './pl/languageSwitcher.json';
 import plMinWidth from './pl/minWidth.json';
 import plModelPreview from './pl/modelPreview.json';
@@ -33,6 +35,7 @@ export const messages = {
     common: plCommon,
     crops: plCrops,
     game: plGame,
+    home: plHome,
     languageSwitcher: plLanguageSwitcher,
     minWidth: plMinWidth,
     modelPreview: plModelPreview,
@@ -47,6 +50,7 @@ export const messages = {
     common: enCommon,
     crops: enCrops,
     game: enGame,
+    home: enHome,
     languageSwitcher: enLanguageSwitcher,
     minWidth: enMinWidth,
     modelPreview: enModelPreview,
