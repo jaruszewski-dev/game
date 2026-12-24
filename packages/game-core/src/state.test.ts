@@ -48,6 +48,12 @@ const farmWithInventory = (changes: { seeds?: object; products?: object }): unkn
   inventory: { ...farm().inventory, ...changes },
 });
 
+/** Farma z nasyceniem, także o kształcie niezgodnym z typem. */
+const farmWithSaturation = (changes: object): unknown => ({
+  ...farm(),
+  saturation: { ...farm().saturation, ...changes },
+});
+
 const queuedAction = (id: number, changes: Partial<QueuedAction> = {}): QueuedAction => ({
   id,
   energyCost: 1,
@@ -73,7 +79,7 @@ describe('createFarmState', () => {
   it('nowa farma ma wartości startowe ze specki', () => {
     const { objects: _objects, ...rest } = createFarmState(NOW);
     expect(rest).toEqual({
-      schemaVersion: 1,
+      schemaVersion: 2,
       coins: 50,
       xp: 0,
       queueLimit: 3,
@@ -84,9 +90,15 @@ describe('createFarmState', () => {
         seeds: { grain: 0, potato: 0, carrot: 0, tomato: 0 },
         products: { grain: 0, potato: 0, carrot: 0, tomato: 0 },
       },
+      saturation: {
+        grain: { units: 0, recoverFrom: NOW },
+        potato: { units: 0, recoverFrom: NOW },
+        carrot: { units: 0, recoverFrom: NOW },
+        tomato: { units: 0, recoverFrom: NOW },
+      },
       queue: { startedAt: NOW, nextActionId: 1, actions: [] },
     });
-    expect(FARM_SCHEMA_VERSION).toBe(1);
+    expect(FARM_SCHEMA_VERSION).toBe(2);
   });
 
   it('obiekty to przeszkody mapy startowej z kolejnymi id od 1', () => {
@@ -114,12 +126,15 @@ describe('createFarmState', () => {
     changed.objects.pop();
     changed.inventory.seeds.grain = 7;
     changed.inventory.products.grain = 7;
+    changed.saturation.grain.units = 7;
 
     expect(untouched.energy.value).toBe(20);
     expect(untouched.unlockedAreas[0].width).toBe(32);
     expect(untouched.objects).toHaveLength(OBSTACLE_COUNT);
     expect(untouched.inventory.seeds.grain).toBe(0);
     expect(untouched.inventory.products.grain).toBe(0);
+    expect(untouched.saturation.grain.units).toBe(0);
+    expect(changed.saturation.potato.units).toBe(0);
     expect(createFarmState(NOW)).toEqual(untouched);
     expect(JSON.stringify(START_MAP)).toBe(mapBefore);
   });
@@ -147,6 +162,18 @@ describe('loadFarmState: poprawny stan', () => {
     expect(loadFarmState(JSON.parse(JSON.stringify(state)))).toEqual(state);
   });
 
+  it('nasycenie rynku przechodzi przez JSON', () => {
+    const state = farm({
+      saturation: {
+        grain: { units: 10, recoverFrom: NOW },
+        potato: { units: 1, recoverFrom: NOW + 1 },
+        carrot: { units: 0, recoverFrom: 0 },
+        tomato: { units: 3, recoverFrom: NOW - 1 },
+      },
+    });
+    expect(loadFarmState(JSON.parse(JSON.stringify(state)))).toEqual(state);
+  });
+
   it('większy limit kolejki jest dozwolony, bo to parametr gracza', () => {
     expect(loadFarmState(farm({ queueLimit: 5 })).queueLimit).toBe(5);
   });
@@ -167,13 +194,86 @@ describe('loadFarmState: poprawny stan', () => {
   });
 });
 
+describe('loadFarmState: migracja z wersji 1', () => {
+  /** Zapis sprzed rynku, przepisany dosłownie: nie zależy od bieżącego `createFarmState`. */
+  const STORED_V1 = {
+    schemaVersion: 1,
+    coins: 137,
+    xp: 84,
+    queueLimit: 4,
+    energy: { value: 11, regenFrom: NOW - 5 },
+    unlockedAreas: [
+      { x: 0, y: 0, width: 32, height: 32 },
+      { x: -32, y: 0, width: 32, height: 32 },
+    ],
+    nextObjectId: 40,
+    objects: [
+      { id: 3, type: 'obstacle', obstacleId: 'tallGrass', x: 3, y: 5 },
+      { id: 38, type: 'bed', x: 5, y: 5, crop: null },
+      { id: 39, type: 'bed', x: -6, y: 5, crop: { cropId: 'carrot', grownAt: NOW + 77 } },
+    ],
+    inventory: {
+      seeds: { grain: 1, potato: 2, carrot: 3, tomato: 4 },
+      products: { grain: 5, potato: 6, carrot: 7, tomato: 8 },
+    },
+    queue: {
+      startedAt: NOW - 10,
+      nextActionId: 9,
+      actions: [
+        {
+          id: 8,
+          energyCost: 1,
+          durationMs: 30_000,
+          command: { type: 'sow', x: 5, y: 5, cropId: 'grain' },
+        },
+      ],
+    },
+  };
+
+  it('zachowuje cały postęp i dodaje puste nasycenie', () => {
+    expect(loadFarmState(JSON.parse(JSON.stringify(STORED_V1)))).toEqual({
+      ...STORED_V1,
+      schemaVersion: 2,
+      saturation: {
+        grain: { units: 0, recoverFrom: 0 },
+        potato: { units: 0, recoverFrom: 0 },
+        carrot: { units: 0, recoverFrom: 0 },
+        tomato: { units: 0, recoverFrom: 0 },
+      },
+    });
+  });
+
+  it('nie zmienia odczytanego zapisu', () => {
+    const before = JSON.stringify(STORED_V1);
+    loadFarmState(STORED_V1);
+    expect(JSON.stringify(STORED_V1)).toBe(before);
+  });
+
+  it('ponowny odczyt zmigrowanej farmy nic nie zmienia', () => {
+    const migrated = loadFarmState(STORED_V1);
+    expect(loadFarmState(JSON.parse(JSON.stringify(migrated)))).toEqual(migrated);
+  });
+
+  const { inventory: _inventory, ...withoutInventory } = STORED_V1;
+
+  it.each<[string, unknown]>([
+    ['sama wersja', { schemaVersion: 1 }],
+    ['ujemne monety', { ...STORED_V1, coins: -1 }],
+    ['brak ekwipunku', withoutInventory],
+    ['nadmiarowe pole', { ...STORED_V1, level: 3 }],
+    ['id obiektu równe nextObjectId', { ...STORED_V1, nextObjectId: 39 }],
+  ])('uszkodzony zapis wersji 1: %s', (_name, stored) => {
+    expect(loadErrorCode(stored)).toBe('invalidState');
+  });
+});
+
 describe('loadFarmState: nieznana wersja', () => {
-  it.each([0, 2])('wersja %i', (schemaVersion) => {
+  it.each([0, 3])('wersja %i', (schemaVersion) => {
     expect(loadErrorCode({ ...farm(), schemaVersion })).toBe('unknownSchemaVersion');
   });
 
   it('nowsza wersja o innym kształcie to nadal nieznana wersja', () => {
-    expect(loadErrorCode({ schemaVersion: 2, tiles: [] })).toBe('unknownSchemaVersion');
+    expect(loadErrorCode({ schemaVersion: 3, tiles: [] })).toBe('unknownSchemaVersion');
   });
 });
 
@@ -181,6 +281,7 @@ describe('loadFarmState: niepoprawny stan', () => {
   const { coins: _coins, ...withoutCoins } = farm();
   const { queue: _queue, ...withoutQueue } = farm();
   const { inventory: _inventory, ...withoutInventory } = farm();
+  const { saturation: _saturation, ...withoutSaturation } = farm();
   const { crop: _crop, ...bedWithoutCrop } = EMPTY_BED;
   const zeros = { grain: 0, potato: 0, carrot: 0, tomato: 0 };
 
@@ -247,6 +348,18 @@ describe('loadFarmState: niepoprawny stan', () => {
     ['brak uprawy w nasionach', farmWithInventory({ seeds: { grain: 0, potato: 0, carrot: 0 } })],
     ['brak uprawy w produktach', farmWithInventory({ products: { grain: 0 } })],
     ['nieznana uprawa w ekwipunku', farmWithInventory({ seeds: { ...zeros, pumpkin: 1 } })],
+    ['wersja 2 bez nasycenia', withoutSaturation],
+    ['nasycenie bez jednej uprawy', farmWithSaturation({ tomato: undefined })],
+    ['nasycenie nieznanej uprawy', farmWithSaturation({ pumpkin: { units: 0, recoverFrom: 0 } })],
+    ['ujemne nasycenie', farmWithSaturation({ grain: { units: -1, recoverFrom: NOW } })],
+    ['ułamkowe nasycenie', farmWithSaturation({ grain: { units: 0.5, recoverFrom: NOW } })],
+    ['nasycenie bez recoverFrom', farmWithSaturation({ grain: { units: 1 } })],
+    ['ujemne recoverFrom', farmWithSaturation({ grain: { units: 1, recoverFrom: -1 } })],
+    ['ułamkowe recoverFrom', farmWithSaturation({ grain: { units: 1, recoverFrom: 0.5 } })],
+    [
+      'nadmiarowe pole nasycenia',
+      farmWithSaturation({ grain: { units: 1, recoverFrom: NOW, price: 20 } }),
+    ],
     ['grządka bez pola crop', farmWithObject(bedWithoutCrop)],
     ['grządka z obstacleId', farmWithObject({ ...EMPTY_BED, obstacleId: 'bush' })],
     ['przeszkoda z polem crop', farmWithFirstObject({ crop: null } as Partial<Obstacle>)],
