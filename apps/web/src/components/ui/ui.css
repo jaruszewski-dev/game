@@ -991,6 +991,47 @@
   letter-spacing: 0.02em;
 }
 
+/* ---------- Wczytywanie ---------- */
+
+.ui-loading {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 34px 16px 26px;
+  border-radius: 10px;
+  background:
+    var(--ui-rivet) 8px calc(100% - 8px) / 9px 9px no-repeat,
+    var(--ui-rivet) calc(100% - 8px) calc(100% - 8px) / 9px 9px no-repeat,
+    var(--ui-gloss),
+    var(--ui-rays),
+    linear-gradient(var(--color-navy), var(--color-navy));
+  box-shadow:
+    inset 0 0 0 2px var(--color-navy-dark),
+    inset 0 0 0 5px var(--color-navy),
+    inset 0 0 0 7px var(--color-cream),
+    0 4px 0 var(--color-navy-dark),
+    0 9px 14px color-mix(in srgb, var(--color-ink) 35%, transparent);
+  color: var(--color-cream);
+}
+
+.ui-loading-icon {
+  color: var(--color-mustard-light);
+  animation: ui-spin 6s linear infinite;
+}
+
+.ui-loading-text {
+  font-family: var(--font-poster);
+  font-size: 1.0625rem;
+  letter-spacing: 0.02em;
+}
+
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* ---------- Pejzaż ---------- */
 
 .ui-backdrop {
