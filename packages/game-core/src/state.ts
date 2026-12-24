@@ -11,8 +11,8 @@ import { z } from 'zod';
 import { energyStateSchema } from './energy';
 
 /**
- * Zmiana kształtu stanu podbija wersję i wymaga migracji w `loadFarmState`. Obowiązuje od karty 12,
- * która zaczyna zapisywać farmy; wcześniej nie ma czego migrować, więc wersja zostaje 1.
+ * Farmy są zapisane w bazie, więc zmiana kształtu stanu podbija wersję i wymaga migracji
+ * w `loadFarmState`.
  */
 export const FARM_SCHEMA_VERSION = 1;
 
