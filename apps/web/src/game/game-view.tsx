@@ -13,6 +13,7 @@ import { ActionProgress } from './action-progress';
 import type { Appearance } from './character/appearance';
 import { CommandNotice } from './command-notice';
 import { createFarmStore, FarmStoreContext } from './farm-store';
+import { Hud } from './hud/hud';
 import { SceneFrame } from './scene/scene-frame';
 import { createScreenAnchors } from './screen-anchors';
 import { TileMenuWindow } from './tile-menu-window';
@@ -75,6 +76,7 @@ export function GameView({ appearance, testHook }: GameViewProps) {
       </SceneFrame>
       {drawn && (
         <>
+          <Hud />
           <ActionProgress anchors={anchors} />
           <TileMenuWindow anchors={anchors} />
           <CommandNotice />

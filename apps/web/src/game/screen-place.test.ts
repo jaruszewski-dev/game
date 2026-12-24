@@ -41,4 +41,27 @@ describe('położenie menu pola', () => {
     expect(right).toBeLessThanOrEqual(SCREEN.width - MARGIN);
     expect(bottom).toBeLessThanOrEqual(SCREEN.height - MARGIN);
   });
+
+  describe('przy panelach HUD', () => {
+    const FREE = { x: 280, y: 80 };
+
+    it.each([
+      [300, 0],
+      [640, 100],
+      [792, 360],
+      [1000, 100],
+      [1280, 720],
+    ])('pole w %i, %i: menu nie zasłania paneli ani pola', (x, y) => {
+      const menu = { width: 400, height: 500 };
+      const { x: left, y: top } = placeMenu({ x, y }, menu, SCREEN, FREE);
+      expect(left).toBeGreaterThanOrEqual(FREE.x + MARGIN);
+      expect(top).toBeGreaterThanOrEqual(FREE.y + MARGIN);
+      expect(left > x || left + menu.width < x).toBe(true);
+    });
+
+    it('za wysokie menu wchodzi pod pasek, ale zostaje na ekranie', () => {
+      const { y } = placeMenu({ x: 640, y: 180 }, MENU, { width: 1280, height: 440 }, FREE);
+      expect(y).toBe(MARGIN);
+    });
+  });
 });
