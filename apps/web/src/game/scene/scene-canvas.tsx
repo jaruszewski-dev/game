@@ -9,6 +9,7 @@ import { Lights, SUN_DIRECTION } from './lights';
 import { PALETTE } from './palette';
 import { Sky } from './sky';
 import { TerrainMesh } from './terrain-mesh';
+import type { GroundHandlers } from './tile-pointer';
 
 type SceneCanvasProps = {
   label: string;
@@ -16,11 +17,20 @@ type SceneCanvasProps = {
   /** Punkt, na który kamera patrzy na początku. */
   target: GroundPoint;
   view?: CameraView;
+  /** Obsługa myszy na terenie; bez niej nic nie śledzi kursora. */
+  groundHandlers?: GroundHandlers;
   children?: ReactNode;
 };
 
 /** Zimowe otoczenie wspólne dla gry i podglądu modeli: niebo, światło, śnieg na ziemi i kamera. */
-export function SceneCanvas({ label, bounds, target, view, children }: SceneCanvasProps) {
+export function SceneCanvas({
+  label,
+  bounds,
+  target,
+  view,
+  groundHandlers,
+  children,
+}: SceneCanvasProps) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
   return (
@@ -36,7 +46,7 @@ export function SceneCanvas({ label, bounds, target, view, children }: SceneCanv
       <fog attach="fog" args={[PALETTE.skyHorizon, 30, 200]} />
       <Sky sunDirection={SUN_DIRECTION} />
       <Lights bounds={bounds} />
-      <TerrainMesh bounds={bounds} />
+      <TerrainMesh bounds={bounds} groundHandlers={groundHandlers} />
       {children}
       <CameraControls bounds={bounds} initialTarget={target} smooth={!reducedMotion} />
     </Canvas>

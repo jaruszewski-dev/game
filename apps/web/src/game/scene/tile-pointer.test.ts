@@ -152,3 +152,42 @@ describe('podświetlenie pod kursorem', () => {
     expect(onHover).toHaveBeenLastCalledWith({ x: 3, y: 3 });
   });
 });
+
+describe('grządka zasłaniająca pola za sobą', () => {
+  const BED = { x: 7, y: 20 };
+  // Kamera na południu, nisko: promień leci na północ i opada 1 na 3.
+  const ray = { direction: { x: 0, y: -1, z: -3 } };
+  const hoverRay = (ground: Ground) =>
+    pointer.onPointerMove({
+      ...eventAt<PointerEvent>(PRESS, ground, 0),
+      point: { x: ground[0], y: 0, z: ground[1] },
+      ray,
+    } as unknown as ThreeEvent<PointerEvent>);
+
+  beforeEach(() => {
+    pointer = createTilePointer({
+      unlockedAreas: () => AREAS,
+      hasBed: ({ x, y }) => x === BED.x && y === BED.y,
+      onHover,
+      onSelect,
+    });
+  });
+
+  it('kursor na wierzchu grządki wskazuje ją, a nie pole za nią', () => {
+    // Środek wierzchu (wysokość 0,25) leży na promieniu do ziemi 0,75 dalej.
+    hoverRay([7, 19.25]);
+    expect(onHover).toHaveBeenLastCalledWith(BED);
+  });
+
+  it('kursor na przedniej ściance też wskazuje grządkę', () => {
+    hoverRay([7, 20.1]);
+    expect(onHover).toHaveBeenLastCalledWith(BED);
+  });
+
+  it('pola przed grządką i za jej cieniem zostają sobą', () => {
+    hoverRay([7, 20.7]);
+    expect(onHover).toHaveBeenLastCalledWith({ x: 7, y: 21 });
+    hoverRay([7, 18.6]);
+    expect(onHover).toHaveBeenLastCalledWith({ x: 7, y: 19 });
+  });
+});

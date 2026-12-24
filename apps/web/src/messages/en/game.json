@@ -1,4 +1,8 @@
 {
   "enter": "Enter the game",
-  "sceneLabel": "Winter map of the settlement"
+  "sceneLabel": "Winter map of the settlement",
+  "loading": "Clearing the road to your farm…",
+  "loadErrorTitle": "Could not load your farm",
+  "loadError": "The road to the settlement is snowed in. Check your connection and try again.",
+  "retry": "Try again"
 }
