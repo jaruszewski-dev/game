@@ -9,12 +9,13 @@ import {
 } from '@osada/game-data';
 import { z } from 'zod';
 import { energyStateSchema } from './energy';
+import { noSaturation, saturationSchema } from './market';
 
 /**
  * Farmy są zapisane w bazie, więc zmiana kształtu stanu podbija wersję i wymaga migracji
- * w `loadFarmState`.
+ * w `MIGRATIONS`.
  */
-export const FARM_SCHEMA_VERSION = 1;
+export const FARM_SCHEMA_VERSION = 2;
 
 const positiveInt = z.int().positive();
 const nonNegativeInt = z.int().nonnegative();
@@ -107,6 +108,7 @@ export const farmStateSchema = z
     nextObjectId: positiveInt,
     objects: z.array(farmObjectSchema),
     inventory: inventorySchema,
+    saturation: saturationSchema,
     queue: queueSchema,
   })
   .refine(({ objects }) => new Set(objects.map(({ id }) => id)).size === objects.length, {
@@ -160,18 +162,34 @@ export const createFarmState = (now: number): FarmState => ({
     ...obstacle,
   })),
   inventory: { seeds: noCrops(), products: noCrops() },
+  saturation: noSaturation(now),
   queue: { startedAt: now, nextActionId: 1, actions: [] },
 });
 
-const versionSchema = z.object({ schemaVersion: z.int() });
+const versionSchema = z.looseObject({ schemaVersion: z.int() });
 
-/** Sprawdza stan odczytany z bazy; rzuca `FarmStateError`. */
+type StoredState = z.infer<typeof versionSchema>;
+
+/** Klucz to wersja, z której krok przenosi stan do następnej. Wynik sprawdza dopiero schemat. */
+const MIGRATIONS: Partial<Record<number, (stored: StoredState) => StoredState>> = {
+  // Rynek. Bez zegara, więc od początku epoki: przy pustym nasyceniu ten czas nic nie znaczy.
+  1: (stored) => ({ ...stored, schemaVersion: 2, saturation: noSaturation(0) }),
+};
+
+const migrate = (stored: StoredState): StoredState => {
+  let state = stored;
+  while (state.schemaVersion !== FARM_SCHEMA_VERSION) {
+    const step = MIGRATIONS[state.schemaVersion];
+    if (!step) throw new FarmStateError('unknownSchemaVersion');
+    state = step(state);
+  }
+  return state;
+};
+
+/** Przenosi stan odczytany z bazy do bieżącej wersji i go sprawdza; rzuca `FarmStateError`. */
 export const loadFarmState = (stored: unknown): FarmState => {
   const version = versionSchema.safeParse(stored);
-  if (version.success && version.data.schemaVersion !== FARM_SCHEMA_VERSION) {
-    throw new FarmStateError('unknownSchemaVersion');
-  }
-  const state = farmStateSchema.safeParse(stored);
+  const state = farmStateSchema.safeParse(version.success ? migrate(version.data) : stored);
   if (!state.success) throw new FarmStateError('invalidState', { cause: state.error });
   return state.data;
 };

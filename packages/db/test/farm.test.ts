@@ -112,7 +112,7 @@ describe('readFarm', () => {
     expect(snapshot).toEqual({ state: createFarmState(T0), revision: 0, serverTime: T0 });
     expect(await rowOf(userId)).toMatchObject({
       revision: 0,
-      schemaVersion: 1,
+      schemaVersion: 2,
       state: createFarmState(T0),
     });
   });
@@ -141,7 +141,7 @@ describe('readFarm', () => {
     const other = await openTransaction();
     try {
       await other.client.query(
-        'insert into farm (user_id, schema_version, state) values ($1, 1, $2)',
+        'insert into farm (user_id, schema_version, state) values ($1, 2, $2)',
         [userId, JSON.stringify({ ...createFarmState(T0), coins: 7 })],
       );
       const reading = readFarm(db, userId, at(T0));
@@ -186,7 +186,7 @@ describe('runCommand: przyjęta komenda', () => {
       snapshot: { state: expected, revision: 6, serverTime: T0 + 1000 },
     });
     const row = await rowOf(userId);
-    expect(row).toMatchObject({ id, revision: 6, schemaVersion: 1, state: expected });
+    expect(row).toMatchObject({ id, revision: 6, schemaVersion: 2, state: expected });
     expect(row.updatedAt.getTime()).toBeGreaterThan(LONG_AGO.getTime());
     expect(await logOf(id)).toEqual([
       { farmId: id, commandId: command.commandId, payload: TILL, createdAt: expect.any(Date) },
@@ -408,6 +408,40 @@ describe('runCommand: błąd zapisu', () => {
     expect(await runCommand(db, userId, command, at(T0))).toMatchObject({
       error: null,
       snapshot: { revision: 1, state: { coins: 35 } },
+    });
+  });
+});
+
+describe('farma zapisana w wersji 1', () => {
+  const { saturation: _saturation, ...current } = createFarmState(T0);
+  const stored = { ...current, schemaVersion: 1, coins: 40, xp: 12 };
+  const saturation = {
+    grain: { units: 0, recoverFrom: 0 },
+    potato: { units: 0, recoverFrom: 0 },
+    carrot: { units: 0, recoverFrom: 0 },
+    tomato: { units: 0, recoverFrom: 0 },
+  };
+
+  it('odczyt zwraca wersję 2 i nie rusza wiersza', async () => {
+    const { userId } = await insertFarm(db, { state: stored, schemaVersion: 1, revision: 3 });
+    const before = await rowOf(userId);
+
+    const { state } = await readFarm(db, userId, at(T0));
+
+    expect(state).toEqual({ ...stored, schemaVersion: 2, saturation });
+    expect(await rowOf(userId)).toEqual(before);
+  });
+
+  it('przyjęta komenda zapisuje wersję 2 w stanie i w kolumnie', async () => {
+    const { userId } = await insertFarm(db, { state: stored, schemaVersion: 1, revision: 3 });
+
+    const { error } = await runCommand(db, userId, request(BUY_GRAIN, 3), at(T0));
+
+    expect(error).toBeNull();
+    expect(await rowOf(userId)).toMatchObject({
+      revision: 4,
+      schemaVersion: 2,
+      state: { schemaVersion: 2, coins: 25, xp: 12, saturation },
     });
   });
 });

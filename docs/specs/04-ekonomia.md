@@ -43,7 +43,9 @@ i ile sprzedać. Liczby są startowe, do sprawdzenia w grze.
 - **Wydarzenie:** co godzinę najwyżej jedno, dla jednej losowej uprawy: 10% szans na duży popyt
   (1,5) albo 10% na nadmiar towaru (0,7). Bez wydarzenia: 1.
 - **Nasycenie:** każda sprzedana sztuka obniża cenę kolejnych sztuk tej uprawy o 0,05,
-  najwyżej o 0,5. Co 10 minut znika wpływ jednej sztuki. Liczone osobno dla każdego gracza.
+  najwyżej o 0,5. Co 10 minut znika wpływ jednej sztuki. Sztuki sprzedane ponad
+  ten limit (10) nie wydłużają powrotu: pełna cena wraca najpóźniej po 100 minutach.
+  Liczone osobno dla każdego gracza.
 - **Cena minimalna:** 15 monet, czyli koszt nasion zboża, żeby gracz nie utknął bez monet.
 
 Zakres ceny przed nasyceniem i wydarzeniami: zboże 15–28, ziemniaki 17–39, marchew 22–50,

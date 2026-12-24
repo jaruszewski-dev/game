@@ -240,8 +240,10 @@ describe('POST /api/commands: odmowy z zasad gry', () => {
   const sow: Command = { type: 'sow', ...FIELD, cropId: 'grain' };
   const farFuture = NOW + 24 * HOUR;
 
-  // Typ pilnuje, żeby każdy kod odmowy miał swój przypadek.
-  const cases: Record<CommandErrorCode, { command: Command; changes?: Partial<FarmState> }> = {
+  // Typ pilnuje, żeby każdy kod odmowy miał swój przypadek. Wyjątek: sprzedaż wymaga mnożników
+  // rynku, a API jeszcze ich nie przekazuje (karta 26).
+  type TestedCode = Exclude<CommandErrorCode, 'notEnoughProducts'>;
+  const cases: Record<TestedCode, { command: Command; changes?: Partial<FarmState> }> = {
     queueFull: { command: { type: 'till', x: 1, y: 24 }, changes: { queue: queueOf(3) } },
     tileBusy: { command: TILL, changes: { queue: queueOf(1) } },
     tileLocked: { command: { type: 'till', x: 32, y: 0 } },
@@ -305,6 +307,11 @@ describe('POST /api/commands: niepoprawne żądanie', () => {
       'revision jako tekst': { ...valid, revision: '0' },
       'komenda bez zagnieżdżenia': { ...withoutCommand, ...BUY_GRAIN },
       'nieznana komenda': { ...valid, command: { type: 'addCoins', amount: 100 } },
+      // Do karty 26 API nie podaje mnożników rynku.
+      'sprzedaż przed kartą 26': {
+        ...valid,
+        command: { type: 'sell', cropId: 'grain', amount: 1 },
+      },
       'wynik w komendzie': { ...valid, command: { ...BUY_GRAIN, coins: 1000 } },
       'stan od klienta': { ...valid, state: { coins: 1000 } },
       'czas od klienta': { ...valid, now: 0 },
