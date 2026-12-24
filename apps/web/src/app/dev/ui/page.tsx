@@ -5,6 +5,7 @@ import { Counter } from '../../../components/ui/counter';
 import { ErrorMessage } from '../../../components/ui/error-message';
 import { GameWindow } from '../../../components/ui/game-window';
 import { ICON_NAMES, Icon } from '../../../components/ui/icon';
+import { LoadingMessage } from '../../../components/ui/loading-message';
 import { ProgressBar } from '../../../components/ui/progress-bar';
 import { RangeField } from '../../../components/ui/range-field';
 import { SelectField } from '../../../components/ui/select-field';
@@ -283,6 +284,12 @@ export default function UiPreviewPage() {
                 </Button>
               }
             />
+          </div>
+        </Section>
+
+        <Section title={t('sections.loading')}>
+          <div className="flex">
+            <LoadingMessage>{t('loading')}</LoadingMessage>
           </div>
         </Section>
 

@@ -13,6 +13,7 @@
     "counter": "Licznik",
     "icon": "Ikona",
     "error": "Komunikat błędu",
+    "loading": "Wczytywanie",
     "type": "Litery"
   },
   "states": {
@@ -100,5 +101,6 @@
   "type": {
     "poster": "Zażółć gęślą jaźń",
     "body": "Pchnąć w tę łódź jeża lub ośm skrzyń fig. 0123456789"
-  }
+  },
+  "loading": "Piec się rozpala…"
 }

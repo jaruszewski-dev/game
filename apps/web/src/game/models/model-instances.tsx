@@ -1,4 +1,4 @@
-import { use, useEffect, useLayoutEffect, useRef } from 'react';
+import { memo, use, useEffect, useLayoutEffect, useRef } from 'react';
 import { type InstancedMesh, Object3D } from 'three';
 import { loadModel, type ModelId, type ModelPart } from './models';
 
@@ -18,18 +18,41 @@ type ModelInstancesProps = {
   placements: readonly Placement[];
 };
 
-/** Wszystkie egzemplarze jednego wariantu modelu. */
-export function ModelInstances({ id, variant, placements }: ModelInstancesProps) {
+const samePlacement = (a: Placement, b: Placement | undefined) =>
+  a.x === b?.x && a.y === b.y && a.z === b.z && a.rotation === b.rotation && a.scale === b.scale;
+
+const sameProps = (a: ModelInstancesProps, b: ModelInstancesProps) =>
+  a.id === b.id &&
+  a.variant === b.variant &&
+  a.placements.length === b.placements.length &&
+  a.placements.every((placement, index) => samePlacement(placement, b.placements[index]));
+
+/**
+ * Wszystkie egzemplarze jednego wariantu modelu. Porównuje położenia co do wartości, więc nowa,
+ * ale taka sama lista nic nie kosztuje. Pusta lista nic nie rysuje, a wariant zostaje gotowy.
+ */
+export const ModelInstances = memo(function ModelInstances({
+  id,
+  variant,
+  placements,
+}: ModelInstancesProps) {
   const parts = use(loadModel(id, variant));
   return parts.map((part) => (
-    <PartInstances key={part.geometry.uuid} part={part} placements={placements} />
+    <PartInstances
+      key={part.geometry.uuid}
+      name={`${id}/${variant}`}
+      part={part}
+      placements={placements}
+    />
   ));
-}
+}, sameProps);
 
 function PartInstances({
+  name,
   part: { geometry, material },
   placements,
 }: {
+  name: string;
   part: ModelPart;
   placements: readonly Placement[];
 }) {
@@ -59,11 +82,14 @@ function PartInstances({
     [geometry, material],
   );
 
+  if (placements.length === 0) return null;
+
   // Liczba egzemplarzy jest stała dla siatki, więc jej zmiana tworzy nową.
   return (
     <instancedMesh
       key={placements.length}
       ref={mesh}
+      name={name}
       args={[geometry, material, placements.length]}
       castShadow
       receiveShadow
