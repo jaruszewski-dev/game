@@ -582,6 +582,37 @@ describe('odpowiedzi, po których nie ma czego ponawiać', () => {
   });
 });
 
+describe('otwarte okno a nowa farma', () => {
+  it('zostaje po zwykłym zakupie i po odrzuconej komendzie', async () => {
+    const { get } = await openGame();
+    get().setWindow('shop');
+    get().submit({ type: 'buySeeds', cropId: 'grain' });
+    await pass(LATENCY);
+    expect(get()).toMatchObject({ openWindow: 'shop', outbox: [] });
+    server.faults = [{ status: 422, body: { code: 'notEnoughCoins', ...server.snapshot() } }];
+    get().submit({ type: 'buySeeds', cropId: 'grain' });
+    await pass(LATENCY);
+    expect(get()).toMatchObject({ openWindow: 'shop', notice: 'notEnoughCoins' });
+  });
+
+  it('zamyka się, gdy farma znika na czas ponownego wczytania', async () => {
+    const { get } = await openGame();
+    get().setWindow('shop');
+    server.faults = [{ status: 400, body: { code: 'INVALID_REQUEST' } }];
+    get().submit({ type: 'buySeeds', cropId: 'grain' });
+    await pass(MINUTE);
+    expect(get()).toMatchObject({ status: 'ready', openWindow: null });
+  });
+
+  it('zamyka się, gdy przychodzi farma innego konta', async () => {
+    const { get } = await openGame();
+    get().setWindow('shop');
+    server.switchAccount(0);
+    get().applySnapshot(server.snapshot());
+    expect(get()).toMatchObject({ farmId: FARM_B, openWindow: null });
+  });
+});
+
 describe('inne konto w innej karcie', () => {
   /** Widać tylko farmę B, a poprzednie konto nic po sobie nie zostawiło. */
   const expectFarmB = (get: ReturnType<typeof createFarmStore>['getState'], revision: number) => {

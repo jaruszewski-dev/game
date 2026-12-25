@@ -1293,7 +1293,8 @@
 .ui-control:not(:disabled):is(:focus-visible, [data-preview="focus"]),
 .ui-range:not(:disabled):is(:focus-visible, [data-preview="focus"]),
 .ui-toggle-option:focus-visible,
-.ui-panel:focus-visible {
+.ui-panel:focus-visible,
+.ui-window:focus-visible {
   outline: 3px solid var(--color-ink);
   outline-offset: 3px;
   box-shadow: 0 0 0 3px var(--color-mustard-light);

@@ -1,0 +1,9 @@
+{
+  "title": "Sklep z nasionami",
+  "owned": "Masz: {count}",
+  "price": "Cena",
+  "buy": "Kup",
+  "buyCrop": "Kup: {crop}",
+  "fromLevel": "Od poziomu {level}",
+  "nowOwned": "{crop}: masz {count, plural, one {# nasiono} few {# nasiona} many {# nasion} other {# nasiona}}"
+}

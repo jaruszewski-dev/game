@@ -12,6 +12,7 @@ import enLanguageSwitcher from './en/languageSwitcher.json';
 import enMinWidth from './en/minWidth.json';
 import enModelPreview from './en/modelPreview.json';
 import enObstacles from './en/obstacles.json';
+import enShop from './en/shop.json';
 import enSound from './en/sound.json';
 import enSoundPreview from './en/soundPreview.json';
 import enUiPreview from './en/uiPreview.json';
@@ -29,6 +30,7 @@ import plLanguageSwitcher from './pl/languageSwitcher.json';
 import plMinWidth from './pl/minWidth.json';
 import plModelPreview from './pl/modelPreview.json';
 import plObstacles from './pl/obstacles.json';
+import plShop from './pl/shop.json';
 import plSound from './pl/sound.json';
 import plSoundPreview from './pl/soundPreview.json';
 import plUiPreview from './pl/uiPreview.json';
@@ -50,6 +52,7 @@ export const messages = {
     minWidth: plMinWidth,
     modelPreview: plModelPreview,
     obstacles: plObstacles,
+    shop: plShop,
     sound: plSound,
     soundPreview: plSoundPreview,
     uiPreview: plUiPreview,
@@ -69,6 +72,7 @@ export const messages = {
     minWidth: enMinWidth,
     modelPreview: enModelPreview,
     obstacles: enObstacles,
+    shop: enShop,
     sound: enSound,
     soundPreview: enSoundPreview,
     uiPreview: enUiPreview,

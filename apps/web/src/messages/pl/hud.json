@@ -12,5 +12,9 @@
   "inventory": "Ekwipunek",
   "crop": "Uprawa",
   "seeds": "Nasiona",
-  "products": "Plony"
+  "products": "Plony",
+  "windows": {
+    "shop": "Sklep"
+  },
+  "closeWindow": "Zamknij okno"
 }

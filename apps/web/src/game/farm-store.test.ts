@@ -299,3 +299,34 @@ describe('wybrane pole', () => {
     expect(store.getState().selectedTile).toBeNull();
   });
 });
+
+describe('otwarte okno', () => {
+  it('na początku żadne; upływ czasu go nie zamyka', async () => {
+    const store = await loadedStore();
+    expect(store.getState().openWindow).toBeNull();
+    store.getState().setWindow('shop');
+    tickAfter(store, SECOND);
+    expect(store.getState().openWindow).toBe('shop');
+    store.getState().setWindow(null);
+    expect(store.getState().openWindow).toBeNull();
+  });
+
+  it('otwarcie okna zamyka menu pola, a wybór pola zamyka okno', async () => {
+    const store = await loadedStore();
+    store.getState().selectTile(GRASS);
+    store.getState().setWindow('shop');
+    expect(store.getState()).toMatchObject({ openWindow: 'shop', selectedTile: null });
+    store.getState().selectTile(BED);
+    expect(store.getState()).toMatchObject({ openWindow: null, selectedTile: BED });
+  });
+
+  it('zamknięcie jednego nie rusza drugiego', async () => {
+    const store = await loadedStore();
+    store.getState().setWindow('shop');
+    store.getState().selectTile(null);
+    expect(store.getState().openWindow).toBe('shop');
+    store.getState().selectTile(GRASS);
+    store.getState().setWindow(null);
+    expect(store.getState().selectedTile).toEqual(GRASS);
+  });
+});

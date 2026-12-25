@@ -8,7 +8,8 @@ import {
   settleFarm,
   type TileCommand,
 } from '@osada/game-core';
-import { CROPS, type CropId, type TilePosition } from '@osada/game-data';
+import type { CropId, TilePosition } from '@osada/game-data';
+import { CROP_IDS } from './crop-ids';
 
 export type TileOption = {
   command: Extract<Command, TilePosition>;
@@ -23,8 +24,6 @@ export type TileMenu = {
   growing: { cropId: CropId; remainingMs: number } | null;
   queued: { command: TileCommand; startsAt: number; finishesAt: number } | null;
 };
-
-const CROP_IDS = Object.keys(CROPS) as CropId[];
 
 /** Czynności pasujące do tego, co stoi na polu; czy wolno je zacząć, mówi dopiero `applyCommand`. */
 function candidates(farm: FarmState, { x, y }: TilePosition): TileOption['command'][] {

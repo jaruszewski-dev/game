@@ -1,9 +1,8 @@
 import { CROPS, type CropId } from '@osada/game-data';
 import { useTranslations } from 'next-intl';
 import { Panel } from '../../components/ui/panel';
+import { CROP_IDS } from '../crop-ids';
 import { useFarm } from '../farm-store';
-
-const CROP_IDS = Object.keys(CROPS) as CropId[];
 
 export function InventoryPanel() {
   const t = useTranslations('hud');

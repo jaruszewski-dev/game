@@ -25,6 +25,9 @@ const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000];
 export type NoticeCode =
   CommandErrorCode | 'FARM_CHANGED' | 'STALE_REVISION' | ApiErrorCode | 'NETWORK';
 
+/** Okna otwierane przyciskami HUD. */
+export type WindowId = 'shop';
+
 /** Komenda, której serwer jeszcze nie potwierdził. */
 export type OutboxEntry = { commandId: string; command: Command };
 
@@ -42,7 +45,9 @@ export type FarmStore = {
   clockOffset: number;
   /** Czas serwera przy ostatnim odświeżeniu. */
   now: number;
+  /** Menu pola i okno wykluczają się: otwarcie jednego zamyka drugie. */
   selectedTile: TilePosition | null;
+  openWindow: WindowId | null;
   /** Wysyłane po kolei, po jednej. */
   outbox: readonly OutboxEntry[];
   /** `retrying`: los pierwszej komendy z `outbox` jest nieznany, więc idzie jeszcze raz. */
@@ -54,6 +59,7 @@ export type FarmStore = {
   /** Przesuwa czas i kończy czynności, których czas minął. */
   tick(): void;
   selectTile(tile: TilePosition | null): void;
+  setWindow(openWindow: WindowId | null): void;
   /**
    * Pokazuje przewidywany skutek i wysyła komendę. `false`, gdy jej nie przyjęto: łamie zasady
    * (wtedy ustawia `notice`), trwa ponawianie albo nie da się jej przewidzieć (`sell`).
@@ -102,7 +108,13 @@ export const createFarmStore = () =>
         clearTimeout(retryTimer);
       }
       const changes: Partial<FarmStore> = switched
-        ? { outbox: [], connection: 'ok', selectedTile: null, notice: 'FARM_CHANGED' }
+        ? {
+            outbox: [],
+            connection: 'ok',
+            selectedTile: null,
+            openWindow: null,
+            notice: 'FARM_CHANGED',
+          }
         : requested;
       const outbox = changes.outbox ?? known.outbox;
       const base = settleFarm(state, serverTime);
@@ -163,6 +175,7 @@ export const createFarmStore = () =>
           connection: 'ok',
           notice: outcome.code,
           selectedTile: null,
+          openWindow: null,
         });
         return get().load();
       }
@@ -190,6 +203,7 @@ export const createFarmStore = () =>
       clockOffset: 0,
       now: 0,
       selectedTile: null,
+      openWindow: null,
       outbox: [],
       connection: 'ok',
       notice: null,
@@ -226,7 +240,11 @@ export const createFarmStore = () =>
         set({ now, base, farm: withOutbox(base, outbox, now) });
       },
 
-      selectTile: (selectedTile) => set({ selectedTile }),
+      selectTile: (selectedTile) =>
+        set(selectedTile ? { selectedTile, openWindow: null } : { selectedTile }),
+
+      setWindow: (openWindow) =>
+        set(openWindow ? { openWindow, selectedTile: null } : { openWindow }),
 
       submit(command) {
         if (get().connection === 'retrying') return false;
