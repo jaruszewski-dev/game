@@ -12,5 +12,9 @@
   "inventory": "Inventory",
   "crop": "Crop",
   "seeds": "Seeds",
-  "products": "Crops"
+  "products": "Crops",
+  "windows": {
+    "shop": "Shop"
+  },
+  "closeWindow": "Close window"
 }

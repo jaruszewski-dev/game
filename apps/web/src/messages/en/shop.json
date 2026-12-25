@@ -1,0 +1,9 @@
+{
+  "title": "Seed shop",
+  "owned": "You have: {count}",
+  "price": "Price",
+  "buy": "Buy",
+  "buyCrop": "Buy: {crop}",
+  "fromLevel": "From level {level}",
+  "nowOwned": "{crop}: you have {count, plural, one {# seed} other {# seeds}}"
+}
