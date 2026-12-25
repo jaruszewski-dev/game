@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 model: claude-opus-5-6
 ---
 
-Sprawdzasz `git diff master...HEAD` względem kryteriów karty, specek i `CLAUDE.md`.
+Sprawdzasz `git diff origin/develop...HEAD` względem kryteriów karty, specek i `CLAUDE.md`.
 Używasz Bash tylko do czytania i uruchamiania `pnpm check`.
 Zwracasz OK albo POPRAWKI. POPRAWKI tylko za: błąd, niespełnione kryterium, lukę
 bezpieczeństwa, osłabiony test lub sekret w repo. Uwagi o stylu kodu nie cofają zadania.

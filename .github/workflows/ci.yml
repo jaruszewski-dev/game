@@ -3,7 +3,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
   push:
-    branches: [master]
+    branches: [master, develop]
 
 permissions:
   contents: read
@@ -27,7 +27,14 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/commit-msg.mjs "$TITLE" "$(git log --no-merges --format=%s "$BASE..$HEAD")"
+          HEAD_REF: ${{ github.head_ref }}
+        # Między `develop` a `master` idą commity już sprawdzone, z dopisanym numerem PR.
+        run: |
+          case "$HEAD_REF" in
+            develop | sync/master) COMMITS= ;;
+            *) COMMITS=$(git log --no-merges --format=%s "$BASE..$HEAD") ;;
+          esac
+          node scripts/commit-msg.mjs "$TITLE" "$COMMITS"
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
@@ -62,7 +69,7 @@ jobs:
       - run: pnpm --filter web exec playwright install --with-deps --only-shell chromium
       - run: pnpm exec turbo run e2e -- --shard=${{ matrix.shard }}/3
 
-  # Jedyne sprawdzenie wymagane przez ochronę `master`: zielone tylko, gdy wszystko przeszło.
+  # Jedyne sprawdzenie wymagane przez ochronę `master` i `develop`: zielone tylko, gdy wszystko przeszło.
   check:
     runs-on: ubuntu-latest
     needs: [verify, e2e]
