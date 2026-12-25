@@ -6,14 +6,22 @@ import {
   type FarmObject,
   type FarmState,
   loadFarmState,
+  saleTotal,
   settleFarm,
 } from '@osada/game-core';
-import type { TilePosition } from '@osada/game-data';
+import type { CropId, TilePosition } from '@osada/game-data';
 import { createContext, useContext } from 'react';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import { leaveTo } from '../auth/client';
-import type { ApiErrorCode, CommandRequest, FarmResponse } from './farm-api';
+import type {
+  ApiErrorCode,
+  CommandRequest,
+  CommandResponse,
+  FarmResponse,
+  Market,
+  MarketResponse,
+} from './farm-api';
 import { postCommand } from './post-command';
 
 const LOAD_TIMEOUT_MS = 15_000;
@@ -21,15 +29,29 @@ const TICK_MS = 1000;
 /** Przerwy między kolejnymi próbami; ostatnia powtarza się bez końca. */
 const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000];
 
+export const retryDelay = (failures: number): number =>
+  RETRY_DELAYS_MS[Math.min(failures, RETRY_DELAYS_MS.length - 1)] as number;
+
 /** Powód komunikatu dla gracza; każdy ma zdanie w `errors.json`. */
 export type NoticeCode =
   CommandErrorCode | 'FARM_CHANGED' | 'STALE_REVISION' | ApiErrorCode | 'NETWORK';
 
 /** Okna otwierane przyciskami HUD. */
-export type WindowId = 'shop';
+export type WindowId = 'shop' | 'market';
 
 /** Komenda, której serwer jeszcze nie potwierdził. */
-export type OutboxEntry = { commandId: string; command: Command };
+export type OutboxEntry = {
+  commandId: string;
+  command: Command;
+  /** Tylko przy `sell`: zapłata, którą gracz widział, gdy sprzedawał. */
+  expectedCoins?: number;
+};
+
+/** Ceny z chwili `quotedAt` (czas serwera), ważne do `nextChangeAt`. */
+export type QuotedMarket = Market & { quotedAt: number };
+
+/** Wynik sprzedaży według serwera. */
+export type SaleResult = { cropId: CropId; amount: number; coins: number; expectedCoins: number };
 
 export type FarmStore = {
   /** `error` tylko wtedy, gdy nie ma czego pokazać: nieudane odświeżenie zostawia farmę. */
@@ -53,6 +75,12 @@ export type FarmStore = {
   /** `retrying`: los pierwszej komendy z `outbox` jest nieznany, więc idzie jeszcze raz. */
   connection: 'ok' | 'retrying';
   notice: NoticeCode | null;
+  /** Ostatnie znane ceny, być może nieważne: do sprzedaży służy `validMarket`. */
+  market: QuotedMarket | null;
+  /** Znika z zamknięciem rynku i z następną sprzedażą. */
+  lastSale: SaleResult | null;
+  /** Pobiera ceny, jedno żądanie naraz. `true`, gdy znamy ważne. */
+  loadMarket(): Promise<boolean>;
   load(signal?: AbortSignal): Promise<void>;
   /** Nadpisuje wszystko danymi serwera, chyba że to starszy stan tej samej farmy. */
   applySnapshot(response: FarmResponse): void;
@@ -62,7 +90,8 @@ export type FarmStore = {
   setWindow(openWindow: WindowId | null): void;
   /**
    * Pokazuje przewidywany skutek i wysyła komendę. `false`, gdy jej nie przyjęto: łamie zasady
-   * (wtedy ustawia `notice`), trwa ponawianie albo nie da się jej przewidzieć (`sell`).
+   * (wtedy ustawia `notice`), trwa ponawianie, a przy `sell` także bez ważnych cen albo przed
+   * wynikiem poprzedniej sprzedaży.
    */
   submit(command: Command): boolean;
   /** Ponawia nieudaną komendę od razu, bez czekania na swoją kolej. */
@@ -72,7 +101,17 @@ export type FarmStore = {
   start(): () => void;
 };
 
-/** `null`, gdy klient nie umie policzyć skutku: sprzedaż wymaga cen, które zna serwer. */
+/** `null`, gdy ceny już się zmieniły albo jeszcze ich nie znamy. */
+export const validMarket = ({ market, now }: Pick<FarmStore, 'market' | 'now'>) =>
+  market && now < market.nextChangeAt ? market : null;
+
+/** Sprzedaż, na której wynik czekamy; najwyżej jedna. */
+export const pendingSale = (outbox: readonly OutboxEntry[]) => {
+  for (const { command } of outbox) if (command.type === 'sell') return command;
+  return null;
+};
+
+/** `null` dla sprzedaży: jej skutek pokazujemy dopiero z odpowiedzi serwera. */
 const predict = (state: FarmState, command: Command, now: number): CommandResult | null =>
   command.type === 'sell' ? null : applyCommand(state, command, now);
 
@@ -95,6 +134,48 @@ export const createFarmStore = () =>
     let envelope: CommandRequest | null = null;
     let failures = 0;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let quoting: Promise<boolean> | null = null;
+
+    /** Odpowiedzi mogą przyjść nie po kolei, więc zostają ceny z późniejszej chwili. */
+    const newerMarket = (market: Market, quotedAt: number): QuotedMarket => {
+      const known = get().market;
+      return known && known.quotedAt > quotedAt ? known : { ...market, quotedAt };
+    };
+
+    /** Zamknięcie rynku usuwa wynik, ale nie ten, który przyszedł już po zamknięciu. */
+    const leaveMarket = () => (get().openWindow === 'market' ? { lastSale: null } : {});
+
+    /** Ceny i wynik sprzedaży z odpowiedzi na komendę `entry`. */
+    const saleChanges = (
+      { command, expectedCoins = 0 }: OutboxEntry,
+      { market, sale, serverTime }: CommandResponse,
+    ): Partial<FarmStore> => ({
+      ...(market && { market: newerMarket(market, serverTime) }),
+      ...(command.type === 'sell' &&
+        sale && { lastSale: { cropId: command.cropId, ...sale, expectedCoins } }),
+    });
+
+    const fetchMarket = async (): Promise<boolean> => {
+      const { farmId } = get();
+      try {
+        const response = await fetch('/api/market', {
+          signal: AbortSignal.timeout(LOAD_TIMEOUT_MS),
+        });
+        if (response.status === 401) return await leaveTo('/login');
+        if (!response.ok) throw new Error(`GET /api/market: ${response.status}`);
+        const { market, ...body }: MarketResponse = await response.json();
+        const snapshot = { ...body, state: loadFarmState(body.state) };
+        if (get().farmId !== farmId) return false;
+        const changes = { market: newerMarket(market, snapshot.serverTime) };
+        // Stan mógłby już zawierać skutek niepotwierdzonej komendy i policzyć go drugi raz.
+        if (get().outbox.length > 0 && snapshot.farmId === farmId) set(changes);
+        else adoptNewer(snapshot, changes);
+        get().tick();
+        return validMarket(get()) !== null;
+      } catch {
+        return false;
+      }
+    };
 
     /** Przyjmuje dane serwera razem ze zmianą kolejki, więc przewidywanie nie miga. */
     const adopt = (response: FarmResponse, requested: Partial<FarmStore> = {}) => {
@@ -113,6 +194,8 @@ export const createFarmStore = () =>
             connection: 'ok',
             selectedTile: null,
             openWindow: null,
+            market: null,
+            lastSale: null,
             notice: 'FARM_CHANGED',
           }
         : requested;
@@ -142,7 +225,7 @@ export const createFarmStore = () =>
     };
 
     const retryLater = () => {
-      const delay = RETRY_DELAYS_MS[Math.min(failures, RETRY_DELAYS_MS.length - 1)];
+      const delay = retryDelay(failures);
       failures += 1;
       set({ connection: 'retrying' });
       if (running) retryTimer = setTimeout(send, delay);
@@ -154,7 +237,9 @@ export const createFarmStore = () =>
       const [head] = outbox;
       if (!running || sending || !head || !farmId) return;
       clearTimeout(retryTimer);
-      envelope ??= { ...head, farmId, revision };
+      // Bez `expectedCoins`: serwer odrzuca pola spoza kontraktu.
+      const { commandId, command } = head;
+      envelope ??= { commandId, command, farmId, revision };
       const sent = envelope;
       sending = true;
       const outcome = await postCommand(sent);
@@ -176,6 +261,7 @@ export const createFarmStore = () =>
           notice: outcome.code,
           selectedTile: null,
           openWindow: null,
+          ...leaveMarket(),
         });
         return get().load();
       }
@@ -189,6 +275,7 @@ export const createFarmStore = () =>
       adoptNewer(outcome.response, {
         outbox: conflict ? [] : waiting,
         connection: 'ok',
+        ...saleChanges(head, outcome.response),
         ...(conflict && { notice: 'STALE_REVISION' }),
       });
       return send();
@@ -207,6 +294,8 @@ export const createFarmStore = () =>
       outbox: [],
       connection: 'ok',
       notice: null,
+      market: null,
+      lastSale: null,
 
       async load(signal) {
         if (!get().farm) set({ status: 'loading' });
@@ -226,6 +315,13 @@ export const createFarmStore = () =>
         }
       },
 
+      loadMarket() {
+        quoting ??= fetchMarket().finally(() => {
+          quoting = null;
+        });
+        return quoting;
+      },
+
       // Przesunięcie liczone przy odbiorze zostawia klienta odrobinę za serwerem, więc gra nie
       // pokaże gotowego plonu przed czasem.
       applySnapshot: (response) => adoptNewer(response),
@@ -241,26 +337,42 @@ export const createFarmStore = () =>
       },
 
       selectTile: (selectedTile) =>
-        set(selectedTile ? { selectedTile, openWindow: null } : { selectedTile }),
+        set(selectedTile ? { selectedTile, openWindow: null, ...leaveMarket() } : { selectedTile }),
 
       setWindow: (openWindow) =>
-        set(openWindow ? { openWindow, selectedTile: null } : { openWindow }),
+        set({
+          openWindow,
+          ...(openWindow && { selectedTile: null }),
+          ...(openWindow !== 'market' && leaveMarket()),
+        }),
 
       submit(command) {
         if (get().connection === 'retrying') return false;
         get().tick();
         const { farm, now, outbox } = get();
-        const result = farm && predict(farm, command, now);
-        if (!result) return false;
-        if (!result.ok) {
-          set({ notice: result.error });
-          return false;
+        if (!farm) return false;
+        const entry: OutboxEntry = { commandId: crypto.randomUUID(), command };
+        const changes: Partial<FarmStore> = {};
+        if (command.type === 'sell') {
+          const { cropId, amount } = command;
+          const market = validMarket(get());
+          if (!market || pendingSale(outbox)) return false;
+          // Przed liczeniem zapłaty, bo to trwa tym dłużej, im więcej sztuk.
+          if (amount > farm.inventory.products[cropId]) {
+            set({ notice: 'notEnoughProducts' });
+            return false;
+          }
+          entry.expectedCoins = saleTotal(farm, cropId, amount, market.crops[cropId].factor, now);
+          changes.lastSale = null;
+        } else {
+          const result = applyCommand(farm, command, now);
+          if (!result.ok) {
+            set({ notice: result.error });
+            return false;
+          }
+          changes.farm = result.state;
         }
-        set({
-          farm: result.state,
-          outbox: [...outbox, { commandId: crypto.randomUUID(), command }],
-          notice: null,
-        });
+        set({ ...changes, outbox: [...outbox, entry], notice: null });
         void send();
         return true;
       },
