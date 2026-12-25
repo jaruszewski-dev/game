@@ -5,15 +5,17 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
+import type { AuthErrorKey } from '../auth/errors';
+import { LogoutButton } from '../components/logout-button';
 import { Button } from '../components/ui/button';
 import { ErrorMessage } from '../components/ui/error-message';
 import { LoadingMessage } from '../components/ui/loading-message';
 import { WinterBackdrop } from '../components/ui/winter-backdrop';
 import { ActionProgress } from './action-progress';
 import type { Appearance } from './character/appearance';
-import { CommandNotice } from './command-notice';
 import { createFarmStore, FarmStoreContext } from './farm-store';
 import { Hud } from './hud/hud';
+import { NoticeStack } from './notice-stack';
 import { SceneFrame } from './scene/scene-frame';
 import { createScreenAnchors } from './screen-anchors';
 import { createGameAudio } from './sound/game-audio';
@@ -40,6 +42,8 @@ export function GameView({ appearance, testHook }: GameViewProps) {
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);
   const [drawn, setDrawn] = useState(false);
+  const [logoutError, setLogoutError] = useState<AuthErrorKey | null>(null);
+  const logoutButton = useRef<HTMLButtonElement>(null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: nowa próba wczytuje farmę od nowa
   useEffect(() => {
@@ -86,7 +90,6 @@ export function GameView({ appearance, testHook }: GameViewProps) {
           </div>
           <ActionProgress anchors={anchors} />
           <TileMenuWindow anchors={anchors} />
-          <CommandNotice />
         </>
       )}
       {!drawn && (
@@ -110,6 +113,15 @@ export function GameView({ appearance, testHook }: GameViewProps) {
           )}
         </div>
       )}
+      <NoticeStack
+        gameVisible={drawn}
+        logoutError={logoutError}
+        onLogoutErrorDismiss={() => setLogoutError(null)}
+        logoutButton={logoutButton}
+      />
+      <div className="absolute top-3 left-4 z-10">
+        <LogoutButton ref={logoutButton} onError={setLogoutError} />
+      </div>
     </FarmStoreContext>
   );
 }
