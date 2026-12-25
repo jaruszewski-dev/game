@@ -15,6 +15,7 @@ import { WALK_SPEED } from './walk-speed';
 /** `chop` rąbie drzewa i krzaki, `mow` kosi trawę, `till` kopie grządkę, `sow` sieje. */
 export const WORK_ANIMATIONS = ['chop', 'mow', 'till', 'sow'] as const;
 export const CHARACTER_ANIMATIONS = ['idle', 'walk', ...WORK_ANIMATIONS] as const;
+export type WorkAnimation = (typeof WORK_ANIMATIONS)[number];
 export type CharacterAnimation = (typeof CHARACTER_ANIMATIONS)[number];
 
 export const TOOL_OF: Readonly<Partial<Record<CharacterAnimation, ToolId>>> = {
@@ -48,6 +49,8 @@ type Motion = {
   pose(phase: number): Pose;
   /** Chwila pokazywana jako nieruchoma poza, gdy użytkownik ogranicza animacje. */
   stillPhase: number;
+  /** Chwila uderzenia albo początek zamachu: wtedy słychać pracę. */
+  beatPhase?: number;
 };
 
 const TURN = Math.PI * 2;
@@ -148,6 +151,7 @@ function swingDown(depth: number): Motion {
   return {
     duration: 1.35,
     stillPhase: 0.5,
+    beatPhase: 0.67,
     pose(phase) {
       const lift = curve(phase, [
         [0, 0],
@@ -184,6 +188,7 @@ const SCYTHE = {
 const mow: Motion = {
   duration: 1.7,
   stillPhase: 0.28,
+  beatPhase: 0.08,
   pose(phase) {
     // Szybkie cięcie w lewo, spokojny powrót.
     const sweep = curve(phase, [
@@ -210,6 +215,7 @@ const BAG = { position: [0.09, 0.04, 0.23] as Point, turn: new Quaternion() };
 const sow: Motion = {
   duration: 1.6,
   stillPhase: 0.55,
+  beatPhase: 0.3,
   pose(phase) {
     // 0: dłoń w woreczku, 1: szeroki rzut na prawo.
     const cast = curve(phase, [
@@ -330,3 +336,9 @@ export function characterClips(): CharacterClips {
 
 export const stillTime = (name: CharacterAnimation) =>
   MOTIONS[name].stillPhase * MOTIONS[name].duration;
+
+/** Kiedy w cyklu pracy słychać dźwięk i ile trwa cały cykl, w sekundach. */
+export function beatOf(name: CharacterAnimation): { at: number; duration: number } | null {
+  const { duration, beatPhase } = MOTIONS[name];
+  return beatPhase === undefined ? null : { at: beatPhase * duration, duration };
+}

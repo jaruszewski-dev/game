@@ -13,6 +13,8 @@ import enMinWidth from './en/minWidth.json';
 import enModelPreview from './en/modelPreview.json';
 import enObstacles from './en/obstacles.json';
 import enShop from './en/shop.json';
+import enSound from './en/sound.json';
+import enSoundPreview from './en/soundPreview.json';
 import enUiPreview from './en/uiPreview.json';
 import plActions from './pl/actions.json';
 import plAuth from './pl/auth.json';
@@ -29,6 +31,8 @@ import plMinWidth from './pl/minWidth.json';
 import plModelPreview from './pl/modelPreview.json';
 import plObstacles from './pl/obstacles.json';
 import plShop from './pl/shop.json';
+import plSound from './pl/sound.json';
+import plSoundPreview from './pl/soundPreview.json';
 import plUiPreview from './pl/uiPreview.json';
 
 /** Nazwa pliku JSON to klucz główny, dzięki czemu `nameKey` z game-data działa wprost w `t()`. */
@@ -49,6 +53,8 @@ export const messages = {
     modelPreview: plModelPreview,
     obstacles: plObstacles,
     shop: plShop,
+    sound: plSound,
+    soundPreview: plSoundPreview,
     uiPreview: plUiPreview,
   },
   en: {
@@ -67,6 +73,8 @@ export const messages = {
     modelPreview: enModelPreview,
     obstacles: enObstacles,
     shop: enShop,
+    sound: enSound,
+    soundPreview: enSoundPreview,
     uiPreview: enUiPreview,
   },
 };

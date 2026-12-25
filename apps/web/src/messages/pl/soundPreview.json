@@ -1,0 +1,13 @@
+{
+  "title": "Podgląd dźwięków",
+  "hint": "Muzyka rusza po pierwszym kliknięciu. Każde odtworzenie efektu losuje odmianę. Praca z zaznaczonym powtarzaniem brzmi w rytmie z gry.",
+  "repeat": "Powtarzaj w rytmie pracy",
+  "sounds": {
+    "mow": "Koszenie",
+    "chop": "Rąbanie",
+    "till": "Kopanie grządki",
+    "sow": "Sianie",
+    "harvest": "Zbiór",
+    "click": "Klik"
+  }
+}

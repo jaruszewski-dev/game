@@ -1,8 +1,9 @@
 import { type FarmState, objectAt, queueSchedule } from '@osada/game-core';
 import { START_MAP, type TilePosition } from '@osada/game-data';
-import type { CharacterAnimation } from './character/animations';
+import type { WorkAnimation } from './character/animations';
 import { WALK_SPEED } from './character/walk-speed';
 import { type GroundPoint, tileToWorld } from './scene/grid';
+import type { WorkSound } from './sound/sound-ids';
 
 /** Odległość postaci od środka pola, na którym pracuje. */
 const STAND_DISTANCE = 0.6;
@@ -14,13 +15,14 @@ export type Work = {
   /** Ta sama praca przed potwierdzeniem przez serwer i po nim. */
   id: string;
   tile: TilePosition;
-  animation: CharacterAnimation;
+  animation: WorkAnimation;
+  sound: WorkSound;
   durationMs: number;
 };
 
 const distanceBetween = (a: GroundPoint, b: GroundPoint) => Math.hypot(a.x - b.x, a.z - b.z);
 
-function workAnimation(farm: FarmState, type: string, tile: TilePosition): CharacterAnimation {
+function workAnimation(farm: FarmState, type: string, tile: TilePosition): WorkAnimation {
   if (type === 'till') return 'till';
   if (type !== 'clear') return 'sow';
   const object = objectAt(farm, tile);
@@ -32,10 +34,12 @@ export function workOf(farm: FarmState): Work | null {
   const [action] = farm.queue.actions;
   if (!action) return null;
   const { type, x, y } = action.command;
+  const animation = workAnimation(farm, type, { x, y });
   return {
     id: `${action.id}/${type}/${x}/${y}`,
     tile: { x, y },
-    animation: workAnimation(farm, type, { x, y }),
+    animation,
+    sound: type === 'harvest' ? 'harvest' : animation,
     durationMs: action.durationMs,
   };
 }

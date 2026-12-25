@@ -60,6 +60,45 @@ const DRAWINGS = {
       <path fill="currentColor" d="m2 13 14 8.5L30 13v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" />
     </>
   ),
+  music: (
+    <path
+      fill="currentColor"
+      d="M11 5.5 27 2v18.5a4.8 4.2 0 1 1-4-4.1V9.6L15 11.4v13.1a4.8 4.2 0 1 1-4-4.1z"
+    />
+  ),
+  musicOff: (
+    <>
+      <path
+        fill="currentColor"
+        opacity="0.55"
+        d="M11 5.5 27 2v18.5a4.8 4.2 0 1 1-4-4.1V9.6L15 11.4v13.1a4.8 4.2 0 1 1-4-4.1z"
+      />
+      <path stroke="currentColor" strokeWidth="4" strokeLinecap="round" d="m4 4 24 24" />
+    </>
+  ),
+  sound: (
+    <>
+      <path fill="currentColor" d="M3 11h6l8-7v24l-8-7H3z" />
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        d="M21 11.5a6 6 0 0 1 0 9M24.5 7a12 12 0 0 1 0 18"
+      />
+    </>
+  ),
+  soundOff: (
+    <>
+      <path fill="currentColor" d="M3 11h6l8-7v24l-8-7H3z" />
+      <path
+        stroke="currentColor"
+        strokeWidth="4"
+        strokeLinecap="round"
+        d="m21.5 12 8 8M29.5 12l-8 8"
+      />
+    </>
+  ),
   pause: <path fill="currentColor" d="M6 4h7v24H6zM19 4h7v24h-7z" />,
   play: <path fill="currentColor" d="M7 3.5v25L28 16z" />,
   user: (

@@ -55,15 +55,16 @@ describe('praca postaci', () => {
     expect(workOf(run(createFarm(obstacleId), CLEAR))).toMatchObject({
       tile: OBSTACLE,
       animation,
+      sound: animation,
     });
   });
 
-  it.each<[string, Command, { x: number; y: number }, string]>([
-    ['grządka', TILL, EMPTY, 'till'],
-    ['sianie', { type: 'sow', ...BED, cropId: 'grain' }, BED, 'sow'],
-    ['zbiór', { type: 'harvest', ...RIPE }, RIPE, 'sow'],
-  ])('%s: pole i animacja', (_name, command, tile, animation) => {
-    expect(workOf(run(createFarm(), command))).toMatchObject({ tile, animation });
+  it.each<[string, Command, { x: number; y: number }, string, string]>([
+    ['grządka', TILL, EMPTY, 'till', 'till'],
+    ['sianie', { type: 'sow', ...BED, cropId: 'grain' }, BED, 'sow', 'sow'],
+    ['zbiór', { type: 'harvest', ...RIPE }, RIPE, 'sow', 'harvest'],
+  ])('%s: pole, animacja i dźwięk', (_name, command, tile, animation, sound) => {
+    expect(workOf(run(createFarm(), command))).toMatchObject({ tile, animation, sound });
   });
 
   it('dotyczy pierwszej czynności z kolejki, a kolejna jest nową pracą', () => {

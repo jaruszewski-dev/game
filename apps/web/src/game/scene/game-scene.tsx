@@ -7,6 +7,7 @@ import { useMediaQuery } from '../../hooks/use-media-query';
 import type { Appearance } from '../character/appearance';
 import { hasBed, useFarm, useFarmStore } from '../farm-store';
 import type { ScreenAnchors } from '../screen-anchors';
+import type { WorkSound } from '../sound/sound-ids';
 import { FarmObjects, TileHighlights } from './farm-map';
 import { mapBounds, tileToWorld } from './grid';
 import { SceneCanvas } from './scene-canvas';
@@ -25,6 +26,7 @@ type GameSceneProps = {
   /** Dla menu i pasków nad mapą. */
   anchors: ScreenAnchors;
   testHook: boolean;
+  onWorkBeat: (sound: WorkSound) => void;
   /** `true`, gdy mapa jest już narysowana, `false`, gdy scena znika. */
   onDrawnChange: (drawn: boolean) => void;
 };
@@ -34,6 +36,7 @@ export default function GameScene({
   appearance,
   anchors,
   testHook,
+  onWorkBeat,
   onDrawnChange,
 }: GameSceneProps) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
@@ -60,6 +63,7 @@ export default function GameScene({
           appearance={appearance}
           bounds={BOUNDS}
           statusRef={characterStatus}
+          onWorkBeat={onWorkBeat}
         />
         <DrawnSignal onDrawnChange={onDrawnChange} />
         {testHook && <TestHook bounds={BOUNDS} characterStatus={characterStatus} />}
