@@ -1,24 +1,37 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useActionState } from 'react';
+import { type Ref, useActionState } from 'react';
 import { leaveTo, postAuth } from '../auth/client';
+import type { AuthErrorKey } from '../auth/errors';
 import { Button } from './ui/button';
 import { ErrorMessage } from './ui/error-message';
 
-export function LogoutButton() {
+type LogoutButtonProps = {
+  ref?: Ref<HTMLButtonElement>;
+  /** Przejmuje pokazanie błędu; `null` na początku każdej próby. Bez tego błąd jest pod przyciskiem. */
+  onError?: (error: AuthErrorKey | null) => void;
+};
+
+export function LogoutButton({ ref, onError }: LogoutButtonProps) {
   const t = useTranslations('auth');
-  const [error, logOut, pending] = useActionState(
-    async () => (await postAuth('sign-out')) ?? leaveTo('/'),
-    undefined,
-  );
+  const [error, logOut, pending] = useActionState(async () => {
+    const failure = (await postAuth('sign-out')) ?? (await leaveTo('/'));
+    onError?.(failure);
+    return failure;
+  }, undefined);
 
   return (
-    <form action={logOut} className="flex flex-col items-start gap-4">
-      <Button type="submit" variant="secondary" size="sm" disabled={pending}>
+    <form
+      action={logOut}
+      // Nie w akcji: tam React odłożyłby zmianę do jej końca.
+      onSubmit={() => onError?.(null)}
+      className="flex flex-col items-start gap-4"
+    >
+      <Button ref={ref} type="submit" variant="secondary" size="sm" disabled={pending}>
         {t('logout')}
       </Button>
-      {error && <ErrorMessage title={t(`errors.${error}`)} />}
+      {error && !onError && <ErrorMessage title={t(`errors.${error}`)} />}
     </form>
   );
 }
