@@ -60,6 +60,7 @@ const DRAWINGS = {
       <path fill="currentColor" d="m2 13 14 8.5L30 13v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" />
     </>
   ),
+  minus: <path fill="currentColor" d="M4 13h24v6H4z" />,
   music: (
     <path
       fill="currentColor"
@@ -101,6 +102,7 @@ const DRAWINGS = {
   ),
   pause: <path fill="currentColor" d="M6 4h7v24H6zM19 4h7v24h-7z" />,
   play: <path fill="currentColor" d="M7 3.5v25L28 16z" />,
+  plus: <path fill="currentColor" d="M13 4h6v9h9v6h-9v9h-6v-9H4v-6h9z" />,
   user: (
     <>
       <path fill="currentColor" d="M8 11c0-5 3.5-8 8-8s8 3 8 8l1 2.5H7z" />

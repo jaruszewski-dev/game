@@ -7,6 +7,7 @@
     "costButton": "Przycisk z kosztem",
     "textField": "Pole tekstowe",
     "range": "Suwak",
+    "quantity": "Liczba sztuk",
     "colorWheel": "Koło kolorów",
     "select": "Lista wyboru",
     "window": "Okno",
@@ -128,11 +129,20 @@
     "energy": "Energia",
     "house": "Dom",
     "seeds": "Nasiona",
-    "snowflake": "Płatek śniegu"
+    "snowflake": "Płatek śniegu",
+    "plus": "Plus",
+    "minus": "Minus"
   },
   "type": {
     "poster": "Zażółć gęślą jaźń",
     "body": "Pchnąć w tę łódź jeża lub ośm skrzyń fig. 0123456789"
   },
-  "loading": "Piec się rozpala…"
+  "loading": "Piec się rozpala…",
+  "quantity": {
+    "label": "Liczba sztuk",
+    "decrease": "Mniej",
+    "increase": "Więcej",
+    "max": "Wszystko",
+    "single": "jedna sztuka"
+  }
 }

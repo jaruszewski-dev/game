@@ -7,6 +7,7 @@
     "costButton": "Button with a cost",
     "textField": "Text input",
     "range": "Slider",
+    "quantity": "Quantity",
     "colorWheel": "Colour wheel",
     "select": "Select",
     "window": "Window",
@@ -128,11 +129,20 @@
     "energy": "Energy",
     "house": "House",
     "seeds": "Seeds",
-    "snowflake": "Snowflake"
+    "snowflake": "Snowflake",
+    "plus": "Plus",
+    "minus": "Minus"
   },
   "type": {
     "poster": "Zażółć gęślą jaźń",
     "body": "Pchnąć w tę łódź jeża lub ośm skrzyń fig. 0123456789"
   },
-  "loading": "The stove is warming up…"
+  "loading": "The stove is warming up…",
+  "quantity": {
+    "label": "Quantity",
+    "decrease": "Fewer",
+    "increase": "More",
+    "max": "All",
+    "single": "one item"
+  }
 }

@@ -14,7 +14,8 @@
   "seeds": "Nasiona",
   "products": "Plony",
   "windows": {
-    "shop": "Sklep"
+    "shop": "Sklep",
+    "market": "Rynek"
   },
   "closeWindow": "Zamknij okno"
 }

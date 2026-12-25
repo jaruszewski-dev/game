@@ -1,0 +1,27 @@
+{
+  "title": "Market",
+  "nextPrices": "New prices in {time}",
+  "checkingPrices": "Checking the new prices…",
+  "loading": "Brushing the snow off the price list…",
+  "loadError": "Could not get the prices",
+  "retry": "Try again",
+  "owned": "You have: {count}",
+  "price": "Price",
+  "trend": {
+    "up": "Up since the previous hour",
+    "down": "Down since the previous hour",
+    "same": "Unchanged since the previous hour"
+  },
+  "nothing": "Nothing to sell",
+  "amount": "Amount<hidden>: {crop}</hidden>",
+  "less": "Fewer: {crop}",
+  "more": "More: {crop}",
+  "max": "Max",
+  "sell": "Sell",
+  "sellFor": "Sell <line>for {total}</line>",
+  "sellCrop": "Sell: {crop}",
+  "sellCropFor": "Sell for {total}: {crop}",
+  "sold": "Sold {amount} × {crop} for {coins, plural, one {# coin} other {# coins}}.",
+  "priceChanged": "The price changed before the sale: {coins, plural, one {# coin} other {# coins}} instead of {expected, number}.",
+  "priceNow": "Price now: {price}."
+}

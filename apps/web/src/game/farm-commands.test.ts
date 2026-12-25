@@ -228,7 +228,7 @@ describe('przewidywany wynik', () => {
     expect(get().outbox).toHaveLength(1);
   });
 
-  it('sprzedaży nie przyjmuje: nie zna mnożników rynku', async () => {
+  it('sprzedaży nie przyjmuje, dopóki nie zna cen rynku', async () => {
     const { get } = await openGame();
     expect(get().submit({ type: 'sell', cropId: 'grain', amount: 1 })).toBe(false);
     expect(get().outbox).toEqual([]);

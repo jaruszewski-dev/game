@@ -4,10 +4,16 @@ import { GameWindow } from '../../components/ui/game-window';
 import { useFarm, type WindowId } from '../farm-store';
 import { focusWindowButton } from './window-buttons';
 
-type HudWindowProps = { id: WindowId; title: string; children: ReactNode };
+type HudWindowProps = {
+  id: WindowId;
+  title: string;
+  /** Klasa z szerokością okna. */
+  width?: string;
+  children: ReactNode;
+};
 
 /** Okno otwierane z HUD. Nie jest modalne: gra toczy się dalej, a panele zostają widoczne. */
-export function HudWindow({ id, title, children }: HudWindowProps) {
+export function HudWindow({ id, title, width = 'w-160', children }: HudWindowProps) {
   const t = useTranslations('hud');
   const setWindow = useFarm((state) => state.setWindow);
   const box = useRef<HTMLElement>(null);
@@ -38,7 +44,7 @@ export function HudWindow({ id, title, children }: HudWindowProps) {
         title={title}
         onClose={close}
         closeLabel={t('closeWindow')}
-        className="pointer-events-auto w-160"
+        className={`pointer-events-auto ${width}`}
       >
         {children}
       </GameWindow>

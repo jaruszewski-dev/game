@@ -14,7 +14,8 @@
   "seeds": "Seeds",
   "products": "Crops",
   "windows": {
-    "shop": "Shop"
+    "shop": "Shop",
+    "market": "Market"
   },
   "closeWindow": "Close window"
 }

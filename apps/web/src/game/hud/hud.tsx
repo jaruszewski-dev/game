@@ -1,6 +1,7 @@
 import { useFarm } from '../farm-store';
 import { HUD_COLUMN } from './hud-area';
 import { InventoryPanel } from './inventory-panel';
+import { MarketWindow } from './market-window';
 import { QueuePanel } from './queue-panel';
 import { ShopWindow } from './shop-window';
 import { StatusBar } from './status-bar';
@@ -23,6 +24,7 @@ export function Hud() {
         </div>
       </div>
       {openWindow === 'shop' && <ShopWindow />}
+      {openWindow === 'market' && <MarketWindow />}
     </>
   );
 }
