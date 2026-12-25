@@ -17,6 +17,8 @@ export type FarmTestHook = {
   modelCounts(): Record<string, number>;
   /** Gdzie postać naprawdę stoi i co robi. */
   character(): CharacterStatus | null;
+  /** Wywołania rysowania w ostatniej klatce, razem z mapą cieni. */
+  drawCalls(): number;
 };
 
 declare global {
@@ -53,6 +55,7 @@ export function TestHook({
         };
       },
       character: () => characterStatus.current && { ...characterStatus.current },
+      drawCalls: () => get().gl.info.render.calls,
       modelCounts() {
         // Model z kilku części ma kilka siatek o tej samej nazwie i liczbie egzemplarzy.
         const variants = new Map<string, number>();
