@@ -34,3 +34,11 @@ pnpm --filter web record:video
 Wynik trafia do `apps/web/public/video` i `apps/web/public/gallery`. Najlepszą jakość (1080p) daje
 ffmpeg z `libx264`; bez niego skrypt używa `libopenh264` i nagrywa w 720p. Przebieg ujęć podgląda
 się pod `/dev/video`, a pozostałe opcje są na początku `apps/web/scripts/record-video.ts`.
+
+## Dźwięki
+Efekty i muzyka powstają w kodzie (`apps/web/src/game/sound`). Odsłuch pod `/dev/sound`, a pliki
+WAV zapisuje:
+
+```sh
+pnpm --filter web export:audio <katalog>
+```
