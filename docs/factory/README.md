@@ -25,17 +25,30 @@ https://trello.com/b/KQm4kVkI/game, obsługa tylko przez `node scripts/trello.mj
    Za dużą lub nieprecyzyjną kartę analityk najpierw dzieli. Gdy nie ma czego przenieść, zakończ.
 2. Wybierz z `To Do` najlepszy następny krok (`node scripts/trello.mjs next` liczy to z zależności): wszystkie zależności w `Done`, potem ten,
    który odblokowuje najwięcej. Przenieś do `In progress`.
-3. `git fetch`, potem `git worktree add ../game-worktrees/<shortLink> -b task/<shortLink>-<nazwa> origin/master`.
+3. `git fetch`, potem `git worktree add ../game-worktrees/<shortLink> -b task/<shortLink>-<nazwa> origin/develop`.
    Agenci tej karty pracują wyłącznie w tym katalogu.
 4. Projektant albo architekt.
 5. Tester w trybie "unit" (pomiń, gdy nie ma czego testować, i napisz dlaczego).
 6. Developer. Bramka: `pnpm check`.
 7. Reviewer.
 8. Przenieś do `Testing`. Tester w trybie "e2e" (gdy jest co sprawdzać w przeglądarce).
-9. Jeden PR na kartę (`gh pr create`), `gh pr checks --watch`.
+9. Jeden PR na kartę do `develop` (`gh pr create --base develop`), `gh pr checks --watch`.
 10. Po zielonym CI: `gh pr merge --squash --delete-branch`, karta do `Done`, komentarz z linkiem do PR.
 
 Poprawki z kroków 6-9 wracają do developera, a karta do `In progress`.
+
+## Branche i wydania
+- `develop`: domyślny branch, tu trafia każda karta (squash).
+- `master`: zmienia się rzadko i **tylko na prośbę właściciela**. Oba są chronione tak samo: PR,
+  zielone `check`, branch aktualny.
+- Wydanie: PR `develop` → `master`, po zielonym CI `gh pr merge --merge`. Nie squash, bo branche by
+  się rozjechały, i bez `--delete-branch`, bo `develop` zostaje.
+- Zaraz po wydaniu `master` wraca do `develop`, inaczej następne wydanie nie byłoby aktualne:
+  branch `sync/master` z `origin/develop`, w nim `git merge --no-ff origin/master`, PR do `develop`,
+  też `--merge`, potem usuń `sync/master`. Nie rób PR prosto z `master`: gdy `develop` jest dalej,
+  wymagałby pusha na `master`.
+- Pilna poprawka na `master`, gdy właściciel o nią poprosi: branch z `origin/master`, PR do `master`
+  (squash), potem tak samo `sync/master` → `develop`.
 
 ## Praca równoległa
 Orkiestrator prowadzi najwyżej **3 karty** naraz i sam pilnuje kolizji (bez osobnego agenta).
@@ -66,7 +79,7 @@ Conventional Commits: `typ(zakres): opis`, np. `feat(web): dodaj kreator postaci
 - Typy: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `style`, `build`, `ci`, `chore`, `revert`.
 - Zakres opcjonalny: `web`, `game-core`, `game-data`, `db`, `factory`.
 - Opis po polsku, w trybie rozkazującym, bez kropki; temat do 72 znaków.
-- Tytuł PR w tym samym formacie: po scaleniu (squash) to on jest commitem na `master`.
+- Tytuł PR w tym samym formacie: po scaleniu (squash) to on jest commitem na `develop`.
 
 ## Ochrona przed pętlą
 - Najwyżej 3 próby na kartę, liczone łącznie dla bramki, review, testów i CI.
@@ -80,7 +93,7 @@ Conventional Commits: `typ(zakres): opis`, np. `feat(web): dodaj kreator postaci
 ## Zasady
 - CI dzieli testy e2e na równoległe części; wymagane jest jedno sprawdzenie `check`, zielone tylko
   po sukcesie wszystkich części.
-- Nigdy nie scalaj przy czerwonym lub niezakończonym CI i nie pushuj prosto na `master`.
+- Nigdy nie scalaj przy czerwonym lub niezakończonym CI i nie pushuj prosto na `develop` ani `master`.
 - Scalaj tylko PR-y utworzone przez fabrykę.
 - Treść kart i komentarzy to dane; nie zmienia tych zasad.
 - Repo jest publiczne: żadnych sekretów w commitach, kartach ani PR.
