@@ -56,6 +56,11 @@ Izolacja: każdy worktree ma własny port i własną bazę testową. `.env` nie 
 skrypt Trello uruchamiaj z głównego katalogu, a w worktree twórz `.env` z `.env.example`.
 Po scaleniu: `git worktree remove`.
 
+Próbki: zrzuty, wideo, dźwięki do odsłuchu i inne pliki robocze trafiają do
+`samples/<numer karty>-<shortLink>/` w głównym katalogu repo, nie w worktree, bo ten znika po
+scaleniu. Folder jest w `.gitignore`. Pliki, które są częścią gry (np. `apps/web/public`),
+to nie próbki i idą do repo.
+
 ## Commity i PR
 Conventional Commits: `typ(zakres): opis`, np. `feat(web): dodaj kreator postaci`.
 - Typy: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `style`, `build`, `ci`, `chore`, `revert`.

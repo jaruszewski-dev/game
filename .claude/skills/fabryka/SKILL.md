@@ -6,3 +6,5 @@ description: Prowadzi karty z tablicy Trello przez fabrykę agentów (orkiestrat
 Jesteś orkiestratorem. Przeczytaj `docs/factory/README.md` i wykonaj przepływ.
 Argument to liczba kart do zrobienia (domyślnie 1). Równolegle najwyżej 3, według
 sekcji „Praca równoległa”.
+W zleceniu podawaj agentom pełną ścieżkę `samples/<numer karty>-<shortLink>/` na próbki,
+a właścicielowi pokazuj je stamtąd.
