@@ -72,6 +72,39 @@ async function centerOf(locator: Locator) {
   return { x: x + width / 2, y: y + height / 2 };
 }
 
+const HUD_NAMES = {
+  pl: { queue: 'Kolejka', inventory: 'Ekwipunek', language: 'Język' },
+  en: { queue: 'Queue', inventory: 'Inventory', language: 'Language' },
+};
+
+const hudParts = async (page: Page, names: (typeof HUD_NAMES)['pl']) => [
+  page.getByRole('main').locator('form').getByRole('button'),
+  page.getByRole('form', { name: names.language }),
+  ...(await page.locator('.ui-counter').all()),
+  page.locator('.ui-progress[data-floating]').filter({ hasText: /XP/ }),
+  panel(page, names.queue),
+  panel(page, names.inventory),
+];
+
+/** Każda część jest cała na ekranie i żadna nie zachodzi na inną. */
+async function expectApart(parts: Locator[]) {
+  for (const part of parts) await expect(part).toBeInViewport({ ratio: 1 });
+  const boxes = await Promise.all(parts.map(boxOf));
+  const overlaps = boxes.flatMap((a, i) =>
+    boxes
+      .slice(i + 1)
+      .filter(
+        (b) =>
+          a.x < b.x + b.width &&
+          b.x < a.x + a.width &&
+          a.y < b.y + b.height &&
+          b.y < a.y + a.height,
+      )
+      .map((b) => [a, b]),
+  );
+  expect(overlaps).toEqual([]);
+}
+
 test('czynność zabiera energię, a anulowanie trwającej i czekającej ją zwraca', async ({
   page,
 }) => {
@@ -222,37 +255,16 @@ test('zmiana języka zachowuje kolejkę, a panele nie nachodzą na siebie', asyn
   const { queue } = (await readFarm(page)).state;
   expect(queue.actions).toHaveLength(3);
 
-  const expectLayout = async (names: { queue: string; inventory: string; language: string }) => {
+  const expectLayout = async (names: (typeof HUD_NAMES)['pl']) => {
     const slots = panel(page, names.queue).getByRole('listitem');
-    const parts = [
-      page.getByRole('main').locator('form').getByRole('button'),
-      page.getByRole('form', { name: names.language }),
-      ...(await page.locator('.ui-counter').all()),
-      page.locator('.ui-progress[data-floating]').filter({ hasText: '249' }),
-      panel(page, names.queue),
-      panel(page, names.inventory),
-    ];
+    const parts = await hudParts(page, names);
     expect(parts).toHaveLength(7);
     for (const size of [
       { width: 1280, height: 720 },
       { width: 1920, height: 1080 },
     ]) {
       await page.setViewportSize(size);
-      for (const part of parts) await expect(part).toBeInViewport({ ratio: 1 });
-      const boxes = await Promise.all(parts.map(boxOf));
-      const overlaps = boxes.flatMap((a, i) =>
-        boxes
-          .slice(i + 1)
-          .filter(
-            (b) =>
-              a.x < b.x + b.width &&
-              b.x < a.x + a.width &&
-              a.y < b.y + b.height &&
-              b.y < a.y + a.height,
-          )
-          .map((b) => [a, b]),
-      );
-      expect(overlaps).toEqual([]);
+      await expectApart(parts);
       // Zawinięty napis nie wychodzi ze swojego miejsca w kolejce.
       for (const slot of await slots.all()) {
         const text = await boxOf(slot.locator('div').first());
@@ -266,13 +278,73 @@ test('zmiana języka zachowuje kolejkę, a panele nie nachodzą na siebie', asyn
     /^Przygotowanie grządki/,
     /^SianiePomidory/,
   ]);
-  await expectLayout({ queue: 'Kolejka', inventory: 'Ekwipunek', language: 'Język' });
+  await expectLayout(HUD_NAMES.pl);
 
   await page.getByRole('button', { name: 'English' }).click();
   await expect(panel(page, 'Queue').getByRole('listitem')).toHaveText(
     [/^ClearingDead tree/, /^Tilling/, /^SowingTomatoes/],
     SLOW,
   );
-  await expectLayout({ queue: 'Queue', inventory: 'Inventory', language: 'Language' });
+  await expectLayout(HUD_NAMES.en);
   expect((await readFarm(page)).state.queue).toEqual(queue);
 });
+
+for (const { lang, locale, scene, till, logOut, connection, logoutError, dismiss } of [
+  {
+    lang: 'pl',
+    locale: 'pl-PL',
+    scene: 'Zimowa mapa osady',
+    till: 'Zrób grządkę Energia: 1 Czas: 5:00',
+    logOut: 'Wyloguj się',
+    connection: 'Brak łączności z osadą.',
+    logoutError: 'Coś poszło nie tak.',
+    dismiss: 'Zamknij komunikat',
+  },
+  {
+    lang: 'en',
+    locale: 'en-US',
+    scene: 'Winter map of the settlement',
+    till: 'Build a bed Energy: 1 Time: 5:00',
+    logOut: 'Log out',
+    connection: 'No connection to the settlement.',
+    logoutError: 'Something went wrong.',
+    dismiss: 'Close message',
+  },
+] as const) {
+  test.describe(`bez łączności: ${lang}`, () => {
+    test.use({ locale });
+
+    test('nieudane wylogowanie pokazuje oba komunikaty obok siebie i poza HUD', async ({
+      page,
+      context,
+    }) => {
+      await registerWithFarm(page, {}, lang);
+      await page.clock.install();
+      await openGame(page, scene);
+      await context.setOffline(true);
+      const notices = page.getByRole('main').getByRole('alert');
+      await choose(page, EMPTY, till);
+      await expect(notices).toContainText([connection], SLOW);
+      // Zatrzymany zegar wstrzymuje też ponawianie komendy.
+      await freeze(page);
+
+      const button = page.getByRole('button', { name: logOut, exact: true });
+      await button.click();
+      await expect(notices).toContainText([connection, logoutError]);
+      await expectApart([
+        ...(await hudParts(page, HUD_NAMES[lang])),
+        notices.first(),
+        notices.last(),
+      ]);
+
+      await notices.last().getByRole('button', { name: dismiss }).click();
+      await expect(notices).toContainText([connection]);
+      await expect(notices).toHaveCount(1);
+
+      // Przeglądarka sama wypisuje żądania, którym test odciął łączność.
+      const offline = /^Failed to load resource: net::ERR_INTERNET_DISCONNECTED$/;
+      expect(errors.length).toBeGreaterThan(0);
+      errors = errors.filter((message) => !offline.test(message));
+    });
+  });
+}
