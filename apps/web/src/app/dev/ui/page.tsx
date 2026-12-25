@@ -18,6 +18,7 @@ import { WinterBackdrop } from '../../../components/ui/winter-backdrop';
 import { ColorWheelExample } from './color-wheel-example';
 import { DialogExample } from './dialog-example';
 import { LiveExample } from './live-example';
+import { QuantityExample } from './quantity-example';
 
 /** `data-preview` wymusza w CSS wygląd stanu, którego nie da się pokazać bez myszy. */
 const BUTTON_STATES = [
@@ -195,6 +196,20 @@ export default function UiPreviewPage() {
                 defaultValue={100}
                 error={t('field.volumeError')}
               />
+            </Specimen>
+          </div>
+        </Section>
+
+        <Section title={t('sections.quantity')}>
+          <div className="grid grid-cols-3 gap-x-8">
+            <Specimen caption={t('states.normal')}>
+              <QuantityExample max={12} />
+            </Specimen>
+            <Specimen caption={t('quantity.single')}>
+              <QuantityExample max={1} />
+            </Specimen>
+            <Specimen caption={t('states.disabled')}>
+              <QuantityExample max={12} disabled />
             </Specimen>
           </div>
         </Section>

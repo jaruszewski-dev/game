@@ -198,6 +198,11 @@
     linear-gradient(var(--face-light), var(--face) 45%);
 }
 
+.ui-quantity .ui-button .ui-button-face {
+  padding-inline: 12px;
+  background: var(--ui-gloss), linear-gradient(var(--face-light), var(--face) 45%);
+}
+
 .ui-button[data-size="lg"] .ui-button-face {
   min-height: 60px;
   padding: 14px 40px 12px;
@@ -451,6 +456,10 @@
   cursor: pointer;
 }
 
+.ui-quantity .ui-range {
+  margin-bottom: 8px;
+}
+
 .ui-range::-webkit-slider-runnable-track {
   height: 16px;
   border: 3px solid var(--color-navy);
@@ -515,6 +524,40 @@
 
 .ui-range[aria-invalid="true"] {
   box-shadow: 0 0 0 3px var(--color-red);
+}
+
+/* ---------- Liczba sztuk ---------- */
+
+.ui-quantity {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding-top: 22px;
+}
+
+.ui-quantity > .ui-field {
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Podpis i liczba nad całym polem, także nad przyciskami. */
+.ui-quantity .ui-field-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 0.75rem;
+  line-height: 18px;
+}
+
+.ui-quantity-value {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
 }
 
 /* ---------- Koło kolorów ---------- */
