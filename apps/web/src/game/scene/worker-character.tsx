@@ -7,6 +7,8 @@ import type { Appearance } from '../character/appearance';
 import { Character } from '../character/character';
 import { facingTowards } from '../character/character-model';
 import { useFarm, useFarmStore } from '../farm-store';
+import type { WorkSound } from '../sound/sound-ids';
+import { createWorkBeat } from '../sound/work-beat';
 import { initialPosition, standPoint, walkPace, walkStep, workOf } from '../worker';
 import { DEFAULT_VIEW } from './camera-limits';
 import { type GroundBounds, type GroundPoint, tileToWorld } from './grid';
@@ -15,25 +17,39 @@ import { terrainHeight } from './terrain';
 /** Podgląd postaci dla testów e2e. */
 export type CharacterStatus = GroundPoint & { animation: CharacterAnimation };
 
-type Motion = { animation: CharacterAnimation; facing: number; pace: number };
+type Motion = {
+  animation: CharacterAnimation;
+  facing: number;
+  pace: number;
+  /** Tylko przy pracy, nigdy w drodze. */
+  sound?: WorkSound;
+};
 
 type WorkerCharacterProps = {
   appearance: Appearance;
   bounds: GroundBounds;
   statusRef: RefObject<CharacterStatus | null>;
+  /** Raz na każde uderzenie albo zamach. */
+  onWorkBeat: (sound: WorkSound) => void;
 };
 
 /**
  * Postać idzie prosto do pola z pierwszą czynnością w kolejce i przy nim pracuje. To tylko
  * wygląd: czynność biegnie od dodania, także wtedy, gdy postać jeszcze idzie.
  */
-export function WorkerCharacter({ appearance, bounds, statusRef }: WorkerCharacterProps) {
+export function WorkerCharacter({
+  appearance,
+  bounds,
+  statusRef,
+  onWorkBeat,
+}: WorkerCharacterProps) {
   const store = useFarmStore();
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   // Samo id: praca zmienia się rzadko, a farma przy każdym odświeżeniu.
   const workId = useFarm(({ farm }) => (farm && workOf(farm)?.id) ?? null);
   const group = useRef<Group>(null);
   const position = useRef<GroundPoint | null>(null);
+  const [workBeat] = useState(createWorkBeat);
   const walk = useRef<{ target: GroundPoint; speed: number; arrived: Motion } | null>(null);
   // Bez pracy stoi twarzą do kamery z początku gry.
   const [motion, setMotion] = useState<Motion>({
@@ -59,6 +75,7 @@ export function WorkerCharacter({ appearance, bounds, statusRef }: WorkerCharact
     const distance = Math.hypot(target.x - from.x, target.z - from.z);
     const arrived: Motion = {
       animation: work.animation,
+      sound: work.sound,
       facing: facingTowards(target, tileToWorld(work.tile)),
       pace: 1,
     };
@@ -80,6 +97,7 @@ export function WorkerCharacter({ appearance, bounds, statusRef }: WorkerCharact
   }, [motion, bounds, statusRef]);
 
   useFrame((_, delta) => {
+    if (workBeat(motion.animation, delta) && motion.sound) onWorkBeat(motion.sound);
     if (!walk.current || !position.current) return;
     const { target, speed, arrived } = walk.current;
     const place = walkStep(position.current, target, speed * delta);

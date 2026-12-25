@@ -1,0 +1,13 @@
+{
+  "title": "Sound preview",
+  "hint": "Music starts after the first click. Each play picks a random variant. With repeat on, work sounds keep the rhythm they have in the game.",
+  "repeat": "Repeat in the work rhythm",
+  "sounds": {
+    "mow": "Mowing",
+    "chop": "Chopping",
+    "till": "Tilling",
+    "sow": "Sowing",
+    "harvest": "Harvest",
+    "click": "Click"
+  }
+}
