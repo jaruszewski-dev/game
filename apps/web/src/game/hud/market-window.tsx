@@ -38,7 +38,7 @@ export function MarketWindow() {
           </ul>
         </>
       ) : (
-        <div className="flex h-64 items-center justify-center">
+        <div className="flex h-80 items-center justify-center">
           {failed ? (
             <QuotesError retrying={retrying} onRetry={retry} />
           ) : (
@@ -130,7 +130,9 @@ function CropRow({ cropId }: { cropId: CropId }) {
     <li className="flex h-18 items-center gap-4">
       <div className="w-30 leading-tight">
         <p className="font-bold text-lg">{t(CROPS[cropId].nameKey)}</p>
-        <p className="text-ink-soft text-sm tabular-nums">{t('market.owned', { count: stock })}</p>
+        <p className="whitespace-nowrap text-ink-soft text-sm tabular-nums">
+          {t('market.owned', { count: stock })}
+        </p>
       </div>
       <p className="flex w-22 items-center gap-1.5 font-poster text-lg tabular-nums">
         <Icon name="coin" size={24} />
@@ -186,7 +188,7 @@ function SellControls({ cropId, stock }: { cropId: CropId; stock: number }) {
       </div>
       <Button
         size="sm"
-        className="w-32"
+        className="w-36 whitespace-nowrap"
         disabled={disabled}
         aria-label={total === null ? t('sellCrop', { crop }) : t('sellCropFor', { crop, total })}
         onClick={() => {

@@ -542,7 +542,7 @@
   min-width: 0;
 }
 
-/* Podpis i liczba nad całym polem, także nad przyciskami. */
+/* Podpis i liczba nad całym polem, także nad przyciskiem z minusem. */
 .ui-quantity .ui-field-label {
   position: absolute;
   top: 0;
@@ -552,12 +552,9 @@
 }
 
 .ui-quantity-value {
-  position: absolute;
-  top: 0;
-  right: 0;
-  font-weight: 700;
+  margin-left: 4px;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
-  line-height: 18px;
 }
 
 /* ---------- Koło kolorów ---------- */

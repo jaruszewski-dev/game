@@ -41,17 +41,20 @@ export function QuantityField({
         onClick={() => onChange(value - 1)}
       />
       <RangeField
-        label={label}
+        label={
+          <>
+            {label} {/* Czytnik podaje liczbę razem z suwakiem. */}
+            <span className="ui-quantity-value" aria-hidden="true">
+              {value}
+            </span>
+          </>
+        }
         min={1}
         max={max}
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.valueAsNumber)}
       />
-      {/* Czytnik podaje liczbę razem z suwakiem. */}
-      <span className="ui-quantity-value" aria-hidden="true">
-        {value}
-      </span>
       <Button
         variant="secondary"
         size="sm"
