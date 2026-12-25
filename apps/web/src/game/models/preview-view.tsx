@@ -1,8 +1,9 @@
 'use client';
 
-import { CROPS, type CropId, OBSTACLES, type ObstacleId } from '@osada/game-data';
+import { CROPS, OBSTACLES, type ObstacleId } from '@osada/game-data';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
+import { CROP_IDS } from '../crop-ids';
 import { SceneFrame } from '../scene/scene-frame';
 import { CROP_STAGES } from './crops';
 import { cropModelId, MODELS, type ModelId, SETTLEMENT_MODEL_IDS } from './models';
@@ -12,7 +13,6 @@ import type { PreviewSet } from './preview-sets';
 const PreviewScene = dynamic(() => import('./preview-scene'), { ssr: false });
 
 const OBSTACLE_IDS = Object.keys(OBSTACLES) as ObstacleId[];
-const CROP_IDS = Object.keys(CROPS) as CropId[];
 
 /** Domyślne odstępy starczają na modele wielkości kafelka. */
 const SPACING: Partial<Record<PreviewSet, { x: number; z: number }>> = {
