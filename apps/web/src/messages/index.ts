@@ -9,6 +9,7 @@ import enGame from './en/game.json';
 import enHome from './en/home.json';
 import enHud from './en/hud.json';
 import enLanguageSwitcher from './en/languageSwitcher.json';
+import enMarket from './en/market.json';
 import enMinWidth from './en/minWidth.json';
 import enModelPreview from './en/modelPreview.json';
 import enObstacles from './en/obstacles.json';
@@ -27,6 +28,7 @@ import plGame from './pl/game.json';
 import plHome from './pl/home.json';
 import plHud from './pl/hud.json';
 import plLanguageSwitcher from './pl/languageSwitcher.json';
+import plMarket from './pl/market.json';
 import plMinWidth from './pl/minWidth.json';
 import plModelPreview from './pl/modelPreview.json';
 import plObstacles from './pl/obstacles.json';
@@ -49,6 +51,7 @@ export const messages = {
     home: plHome,
     hud: plHud,
     languageSwitcher: plLanguageSwitcher,
+    market: plMarket,
     minWidth: plMinWidth,
     modelPreview: plModelPreview,
     obstacles: plObstacles,
@@ -69,6 +72,7 @@ export const messages = {
     home: enHome,
     hud: enHud,
     languageSwitcher: enLanguageSwitcher,
+    market: enMarket,
     minWidth: enMinWidth,
     modelPreview: enModelPreview,
     obstacles: enObstacles,

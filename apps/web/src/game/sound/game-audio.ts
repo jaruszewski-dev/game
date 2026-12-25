@@ -173,7 +173,9 @@ export function createGameAudio(browser: Browser = BROWSER): GameAudio {
       const onVisibility = () => session?.refresh();
       // Na `window`, więc po obsłudze w Reakcie: wyłączenie efektów już nie klika.
       const onClick = ({ target }: MouseEvent) => {
-        if (target instanceof Element && target.closest('button, a[href]')) play('click');
+        // Suwak zgłasza kliknięcie raz, po puszczeniu, a nie przy każdej zmianie.
+        const control = 'button, a[href], input[type="range"]';
+        if (target instanceof Element && target.closest(control)) play('click');
       };
 
       const listeners = new AbortController();

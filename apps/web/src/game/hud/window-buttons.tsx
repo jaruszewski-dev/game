@@ -3,7 +3,10 @@ import { Button } from '../../components/ui/button';
 import type { IconName } from '../../components/ui/icon';
 import { useFarm, type WindowId } from '../farm-store';
 
-const WINDOWS: readonly { id: WindowId; icon: IconName }[] = [{ id: 'shop', icon: 'seeds' }];
+const WINDOWS: readonly { id: WindowId; icon: IconName }[] = [
+  { id: 'shop', icon: 'seeds' },
+  { id: 'market', icon: 'basket' },
+];
 
 const buttonId = (id: WindowId) => `window-button-${id}`;
 
@@ -23,6 +26,7 @@ export function WindowButtons() {
           key={id}
           id={buttonId(id)}
           variant="accent"
+          size="sm"
           icon={icon}
           className="flex-1"
           aria-expanded={openWindow === id}

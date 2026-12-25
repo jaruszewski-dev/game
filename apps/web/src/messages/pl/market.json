@@ -1,0 +1,27 @@
+{
+  "title": "Rynek",
+  "nextPrices": "Nowe ceny za {time}",
+  "checkingPrices": "Sprawdzamy nowe ceny…",
+  "loading": "Zdejmujemy śnieg z cennika…",
+  "loadError": "Nie udało się pobrać cen",
+  "retry": "Spróbuj ponownie",
+  "owned": "Masz: {count}",
+  "price": "Cena",
+  "trend": {
+    "up": "W górę od poprzedniej godziny",
+    "down": "W dół od poprzedniej godziny",
+    "same": "Bez zmian od poprzedniej godziny"
+  },
+  "nothing": "Nic do sprzedania",
+  "amount": "Ile sztuk<hidden>: {crop}</hidden>",
+  "less": "Mniej: {crop}",
+  "more": "Więcej: {crop}",
+  "max": "Max",
+  "sell": "Sprzedaj",
+  "sellFor": "Sprzedaj <line>za {total}</line>",
+  "sellCrop": "Sprzedaj: {crop}",
+  "sellCropFor": "Sprzedaj za {total}: {crop}",
+  "sold": "Sprzedano {amount} × {crop} za {coins, plural, one {# monetę} few {# monety} many {# monet} other {# monety}}.",
+  "priceChanged": "Cena zmieniła się przed sprzedażą: {coins, plural, one {# moneta} few {# monety} many {# monet} other {# monety}} zamiast {expected, number}.",
+  "priceNow": "Cena teraz: {price}."
+}
