@@ -50,15 +50,15 @@ function SeedRow({ cropId, onBought }: SeedRowProps) {
 
   return (
     <li className="flex h-18 items-center gap-4">
-      <span className={locked ? 'opacity-50' : undefined}>
-        <Icon name="seeds" size={36} />
+      <span className={`rounded-lg bg-steel p-1.5 ${locked ? 'opacity-50' : ''}`}>
+        <Icon name="seeds" size={34} />
       </span>
       <div className="flex-1 leading-tight">
         <p className="font-bold text-lg">{t(nameKey)}</p>
         <p className="text-ink-soft text-sm tabular-nums">{t('shop.owned', { count: owned })}</p>
       </div>
       <p
-        className={`flex items-center gap-1.5 font-poster text-lg tabular-nums ${error === 'notEnoughCoins' ? 'text-red' : ''}`}
+        className={`flex w-16 items-center gap-1.5 font-poster text-lg tabular-nums ${error === 'notEnoughCoins' ? 'text-red' : ''}`}
       >
         <Icon name="coin" size={24} />
         <span className="sr-only">{t('shop.price')}: </span>
