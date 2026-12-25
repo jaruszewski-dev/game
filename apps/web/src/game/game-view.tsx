@@ -54,8 +54,6 @@ export function GameView({ appearance, testHook }: GameViewProps) {
     return store.getState().start();
   }, [store]);
 
-  useEffect(() => audio.start(), [audio]);
-
   // Inne konto: serwer podaje jego postać i język albo prowadzi do kreatora. Magazyn zostaje,
   // więc gracz widzi, dlaczego farma się zmieniła.
   useEffect(() => {

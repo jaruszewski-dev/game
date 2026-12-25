@@ -29,6 +29,13 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const seen = { contexts: [] as AudioContext[], music: 0, effects: 0 };
     window.__audio = seen;
+    // Playwright, gdy nagrywa ślad, sam zalicza stronie czynność gracza. Tu liczy się tylko
+    // prawdziwa mysz i klawiatura.
+    let active = false;
+    for (const type of ['pointerdown', 'keydown']) {
+      window.addEventListener(type, () => (active = true), { capture: true });
+    }
+    Object.defineProperty(navigator.userActivation, 'hasBeenActive', { get: () => active });
     window.AudioContext = class extends AudioContext {
       constructor(options?: AudioContextOptions) {
         super(options);
@@ -144,6 +151,31 @@ for (const { lang, locale, scene, group, music, effects, language } of [
     });
   });
 }
+
+test('gra tylko z widocznymi wyłącznikami: nie na ekranie błędu ani w wąskim oknie', async ({
+  page,
+}) => {
+  await registerWithFarm(page);
+  await page.route('**/api/farm', (route) => route.fulfill({ status: 500 }));
+  await page.goto('/game');
+  const retry = page.getByRole('button', { name: 'Spróbuj ponownie' });
+  await retry.click(SLOW);
+  await expect(retry).toBeVisible(SLOW);
+  expect(await audio(page)).toEqual({ states: [], music: 0, effects: 0 });
+
+  // Klik sprzed wczytania mapy wystarczy, żeby muzyka ruszyła razem z wyłącznikami.
+  await page.unroute('**/api/farm');
+  await retry.click();
+  await expect(toggle(page, 'Muzyka')).toBeVisible(SLOW);
+  await expect.poll(() => audio(page), SLOW).toEqual({ states: ['running'], music: 1, effects: 0 });
+
+  await page.setViewportSize({ width: 1279, height: 360 });
+  await expect.poll(async () => (await audio(page)).states, SLOW).toEqual(['closed']);
+
+  // Przeglądarka sama wypisuje oba nieudane żądania.
+  expect(problems).toEqual(Array(2).fill(expect.stringContaining('500')));
+  problems = [];
+});
 
 test('po wylogowaniu nic nie gra', async ({ page }) => {
   await registerWithFarm(page);

@@ -174,6 +174,18 @@ describe('start', () => {
     expect(contexts).toHaveLength(0);
   });
 
+  it('czynność sprzed startu się liczy, także po przerwie', async () => {
+    vi.stubGlobal('navigator', { userActivation: { isActive: false, hasBeenActive: true } });
+    const audio = createAudio();
+    for (const visit of [1, 2]) {
+      const leave = audio.start();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(contexts).toHaveLength(visit);
+      expect(playing('music')).toHaveLength(visit);
+      leave();
+    }
+  });
+
   it('gdy wszystko jest wyciszone, czeka na włączenie', async () => {
     const audio = createAudio();
     audio.toggle('music');

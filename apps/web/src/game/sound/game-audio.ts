@@ -14,7 +14,10 @@ export type GameAudio = {
   toggle(channel: keyof SoundSettings): void;
   /** Odgrywa efekt; nic nie robi, gdy dźwięk jest wyłączony, ukryty albo jeszcze niegotowy. */
   play(effect: EffectId): void;
-  /** Czeka na pierwszą czynność gracza i gra; zwraca funkcję, która wszystko zatrzymuje. */
+  /**
+   * Gra od razu, jeśli gracz już coś na stronie zrobił, a inaczej od jego pierwszej czynności.
+   * Zwraca funkcję, która wszystko wycisza i zatrzymuje.
+   */
   start(): () => void;
 };
 
@@ -154,15 +157,17 @@ export function createGameAudio(browser: Browser = BROWSER): GameAudio {
     },
 
     start() {
+      const open = () => {
+        if (!isAudible(settings.getState())) return;
+        session ??= openSession(settings, browser);
+        session.refresh();
+      };
       /**
        * Przeglądarka pozwala grać dopiero po czynności gracza, a wcześniejszą próbę wypisuje
        * w konsoli. Niektóre klawisze, np. Escape, się nie liczą.
        */
       const onGesture = () => {
-        if (navigator.userActivation?.isActive === false) return;
-        if (!isAudible(settings.getState())) return;
-        session ??= openSession(settings, browser);
-        session.refresh();
+        if (navigator.userActivation?.isActive !== false) open();
       };
       const onChange = () => (session ? session.refresh() : onGesture());
       const onVisibility = () => session?.refresh();
@@ -179,6 +184,7 @@ export function createGameAudio(browser: Browser = BROWSER): GameAudio {
       window.addEventListener('click', onClick, { signal });
       document.addEventListener('visibilitychange', onVisibility, { signal });
       const unsubscribe = settings.subscribe(onChange);
+      if (navigator.userActivation?.hasBeenActive) open();
 
       return () => {
         listeners.abort();

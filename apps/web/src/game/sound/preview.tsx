@@ -14,8 +14,6 @@ export default function SoundPreview() {
   const [repeat, setRepeat] = useState(false);
   const [work, setWork] = useState<WorkSound | null>(null);
 
-  useEffect(() => audio.start(), [audio]);
-
   useEffect(() => {
     // Zbiór ma w grze tę samą animację co sianie.
     const beat = repeat && work && beatOf(work === 'harvest' ? 'sow' : work);
