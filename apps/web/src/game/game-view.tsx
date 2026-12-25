@@ -16,6 +16,8 @@ import { createFarmStore, FarmStoreContext } from './farm-store';
 import { Hud } from './hud/hud';
 import { SceneFrame } from './scene/scene-frame';
 import { createScreenAnchors } from './screen-anchors';
+import { createGameAudio } from './sound/game-audio';
+import { SoundControls } from './sound/sound-controls';
 import { TileMenuWindow } from './tile-menu-window';
 
 const loadScene = () => import('./scene/game-scene');
@@ -31,6 +33,7 @@ export function GameView({ appearance, testHook }: GameViewProps) {
   const t = useTranslations('game');
   const [store] = useState(createFarmStore);
   const [anchors] = useState(createScreenAnchors);
+  const [audio] = useState(createGameAudio);
   const status = useStore(store, (state) => state.status);
   const farmId = useStore(store, (state) => state.farmId);
   const shownFarmId = useRef(farmId);
@@ -69,6 +72,7 @@ export function GameView({ appearance, testHook }: GameViewProps) {
               appearance={appearance}
               anchors={anchors}
               testHook={testHook}
+              onWorkBeat={audio.play}
               onDrawnChange={setDrawn}
             />
           </div>
@@ -77,6 +81,9 @@ export function GameView({ appearance, testHook }: GameViewProps) {
       {drawn && (
         <>
           <Hud />
+          <div className="fixed top-16 right-4 z-10">
+            <SoundControls audio={audio} />
+          </div>
           <ActionProgress anchors={anchors} />
           <TileMenuWindow anchors={anchors} />
           <CommandNotice />

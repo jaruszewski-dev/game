@@ -159,8 +159,9 @@ export function createCharacter(initial: Appearance): CharacterModel {
       if (next === current) return;
       current = next;
       const layer = layers.find(({ id }) => id === next);
-      // Od początku, chyba że poprzednia odsłona jeszcze nie wygasła.
-      if (layer?.weight === 0) layer.action.time = 0;
+      // Od początku, chyba że poprzednią odsłonę jeszcze widać. Próg jest niski, bo dźwięk pracy
+      // zawsze liczy rytm od początku (`work-beat.ts`).
+      if (layer && layer.weight < 0.05) layer.action.time = 0;
     },
     setFacing(facing) {
       targetFacing = facing;
