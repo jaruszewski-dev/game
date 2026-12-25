@@ -314,14 +314,12 @@ for (const { lang, locale, scene, till, logOut, connection, logoutError, dismiss
   test.describe(`bez łączności: ${lang}`, () => {
     test.use({ locale });
 
-    test('nieudane wylogowanie pokazuje oba komunikaty obok siebie i poza HUD', async ({
-      page,
-      context,
-    }) => {
+    test('nieudane wylogowanie pokazuje oba komunikaty, osobno i poza HUD', async ({ page }) => {
       await registerWithFarm(page, {}, lang);
       await page.clock.install();
       await openGame(page, scene);
-      await context.setOffline(true);
+      // Tylko serwer gry: `setOffline` odciąłby też pliki dźwięku pobierane po pierwszym kliknięciu.
+      await page.route('**/api/**', (route) => route.abort('internetdisconnected'));
       const notices = page.getByRole('main').getByRole('alert');
       await choose(page, EMPTY, till);
       await expect(notices).toContainText([connection], SLOW);

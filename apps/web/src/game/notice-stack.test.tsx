@@ -328,6 +328,23 @@ describe('zamykanie', () => {
     expect(document.activeElement).toBe(logOutButton());
   });
 
+  it('po ostatnim komunikacie o komendzie fokus przechodzi do HUD albo otwartego okna', async () => {
+    await openGame();
+    const shop = screen.getByRole('button', { name: pl.shop });
+    breakRule();
+    await expectNotices(pl.noObstacle);
+    dismiss(pl.noObstacle);
+    await expectNotices();
+    expect(document.activeElement).toBe(shop);
+
+    click(shop);
+    breakRule();
+    await expectNotices(pl.noObstacle);
+    dismiss(pl.noObstacle);
+    await expectNotices();
+    expect(document.activeElement).toBe(screen.getByRole('dialog'));
+  });
+
   it('komunikaty nie zabierają fokusu, gdy pojawiają się i znikają same', async () => {
     await openGame();
     await failLogOut();
