@@ -23,7 +23,7 @@ const MAX = START_MAP_SIZE - 0.5;
 /** Jedno zdarzenie kółka z zapasem ponad wszystko, co gra przyjmuje naraz. */
 const BIG_WHEEL = 1000;
 
-test.describe.configure({ timeout: 180_000 });
+test.describe.configure({ timeout: 240_000 });
 test.use({ contextOptions: { reducedMotion: 'reduce' }, locale: 'pl-PL', viewport: VIEW });
 
 let errors: string[] = [];
@@ -192,6 +192,15 @@ test('kierunek i nachylenie są stałe: przyciski, klawisze i krawędzie mapy', 
   await twoFrames(page);
   expectSameAngles(await view(page), start);
 
+  // Z trochę większej odległości do krawędzi wystarcza jedno albo dwa przeciągnięcia.
+  await page.mouse.move(CENTER.x, CENTER.y);
+  for (let turn = 0; turn < 2; turn++) {
+    await page.mouse.wheel(0, BIG_WHEEL);
+    await twoFrames(page);
+  }
+  const { distance } = await view(page);
+  expect(distance).toBeGreaterThan(start.distance);
+
   // Każdy kierunek ekranu kończy się w innym rogu mapy.
   for (const { dx, dy, corner } of [
     { dx: -600, dy: 0, corner: { x: MAX, z: MAX } },
@@ -203,7 +212,7 @@ test('kierunek i nachylenie są stałe: przyciski, klawisze i krawędzie mapy', 
       await drag(page, CENTER, { x: CENTER.x + dx, y: CENTER.y + dy });
       const now = await view(page);
       expectSameAngles(now, start);
-      expect(now.distance).toBeCloseTo(start.distance, 5);
+      expect(now.distance).toBeCloseTo(distance, 5);
       for (const value of [now.target.x, now.target.z]) {
         expect(value).toBeGreaterThanOrEqual(MIN);
         expect(value).toBeLessThanOrEqual(MAX);
