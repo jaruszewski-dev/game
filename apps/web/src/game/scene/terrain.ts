@@ -7,7 +7,7 @@ export const MAX_GROUND_RELIEF = 0.15;
 
 /** Jak daleko za mapę sięga krajobraz. */
 const LANDSCAPE_MARGIN = 150;
-/** Góry zaczynają się dalej, niż może odjechać kamera (`CAMERA_LIMITS.maxDistance`). */
+/** Kamera podglądów nie odjeżdża tak daleko, a kamera gry jest tam już wysoko nad górami. */
 const MOUNTAINS_START = 50;
 const MOUNTAIN_HEIGHT = 24;
 /** Wzgórza są łagodniejsze niż najniższy kąt kamery, więc nigdy jej nie zasłonią. */

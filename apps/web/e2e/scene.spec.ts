@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import type {} from '../src/game/scene/test-hook';
 import { registerPlayer } from './player';
 
 // Niskie okno: programowy WebGL rysuje je wyraźnie szybciej.
@@ -154,7 +155,6 @@ test('scena istnieje dopiero od 1280 px', async ({ page }) => {
 
 const moves = [
   { name: 'lewy przycisk przesuwa', act: (page: Page) => drag(page, 'left', 200, 80) },
-  { name: 'prawy przycisk obraca', act: (page: Page) => drag(page, 'right', 200, -80) },
   {
     name: 'kółko przybliża',
     act: async (page: Page) => {
@@ -174,6 +174,25 @@ for (const { name, act } of moves) {
     await expectChanged(page, before);
   });
 }
+
+test('kamera: prawy przycisk nie obraca', async ({ page }) => {
+  await openGame(page);
+  const before = await settledImage(page);
+  const view = () => page.evaluate(() => window.__farmTest?.view());
+  const start = await view();
+  expect(start).toBeDefined();
+
+  await drag(page, 'right', 200, -80);
+  // Kamera miałaby dwie klatki, żeby się ruszyć.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+
+  expect(await view()).toEqual(start);
+  // Podświetlenie pola pod kursorem to najwyżej drobna różnica, obrót zmieniłby cały obraz.
+  const after = await settledImage(page);
+  expect((await analyse(page, after, before)).changed).toBeLessThan(0.02);
+});
 
 test.describe('bez ograniczania animacji', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } });
