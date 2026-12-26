@@ -286,6 +286,28 @@ test.describe('ograniczone animacje', () => {
     }
   });
 
+  test('zdanie o grze ma własne tło, więc obraz pod stroną nie psuje kontrastu', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const contrast = await page.getByText(PL.tagline).evaluate((element) => {
+      const luminance = (color: string) => {
+        const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/g) ?? []).map((channel) => {
+          const value = Number(channel) / 255;
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const style = getComputedStyle(element);
+      // Tylko pełny kolor `rgb(...)`: przez `rgba(...)` widać obraz pod stroną.
+      if (!style.backgroundColor.startsWith('rgb(')) return 0;
+      const text = luminance(style.color);
+      const plate = luminance(style.backgroundColor);
+      return (Math.max(text, plate) + 0.05) / (Math.min(text, plate) + 0.05);
+    });
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
+  });
+
   test('nagłówek zostaje przy przewijaniu i nie zasłania fokusu', async ({ page }) => {
     await page.goto('/');
     await scrollAway(page);

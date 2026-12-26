@@ -16,6 +16,7 @@ import { RangeField } from '../../../components/ui/range-field';
 import { SelectField } from '../../../components/ui/select-field';
 import { SignHeading } from '../../../components/ui/sign-heading';
 import { TextField } from '../../../components/ui/text-field';
+import { TextPlate } from '../../../components/ui/text-plate';
 import { WinterBackdrop } from '../../../components/ui/winter-backdrop';
 import { ColorWheelExample } from './color-wheel-example';
 import { DialogExample } from './dialog-example';
@@ -284,6 +285,10 @@ export default function UiPreviewPage() {
 
         <Section title={t('sections.signHeading')}>
           <SignHeading>{t('window.plain')}</SignHeading>
+        </Section>
+
+        <Section title={t('sections.textPlate')}>
+          <TextPlate>{t('type.body')}</TextPlate>
         </Section>
 
         <Section title={t('sections.pageBar')}>

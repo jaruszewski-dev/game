@@ -13,6 +13,7 @@ import { Icon } from '../../components/ui/icon';
 import { ImageFrame } from '../../components/ui/image-frame';
 import { PageBar } from '../../components/ui/page-bar';
 import { SignHeading } from '../../components/ui/sign-heading';
+import { TextPlate } from '../../components/ui/text-plate';
 import type { Locale } from '../../i18n/locale';
 
 const POSTER = '/video/poster.webp';
@@ -80,8 +81,8 @@ export default async function HomePage() {
           fetchPriority="high"
           media="(min-width: 1280px)"
         />
-        <div className="flex w-full flex-col gap-8 pt-8">
-          <p className="text-center font-poster text-2xl">{t('common.tagline')}</p>
+        <div className="flex w-full flex-col gap-9 pt-7">
+          <TextPlate>{t('common.tagline')}</TextPlate>
           <HeroVideo
             src="/video/game.mp4"
             poster={POSTER}
