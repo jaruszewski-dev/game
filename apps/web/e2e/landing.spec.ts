@@ -219,8 +219,11 @@ test('gdy film się nie wczyta, zostaje kadr, a strona działa', async ({ page }
   await expect(pause(page)).toHaveCount(0);
   await expect(play(page)).toHaveCount(0);
   await expect(video(page)).toBeVisible();
-  const poster = await page.request.get((await video(page).getAttribute('poster')) ?? '');
-  expect(poster.status()).toBe(200);
+  const poster = page.locator('.ui-screen img');
+  await expect(poster).toBeVisible();
+  await expect
+    .poll(() => poster.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBe(1280);
 
   await page.getByRole('button', { name: 'Uprawy' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
