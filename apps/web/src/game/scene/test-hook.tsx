@@ -67,7 +67,8 @@ export function TestHook({
           distance,
           polarAngle: Math.acos(-direction.y),
           azimuth: Math.atan2(-direction.x, -direction.z),
-          target: { x: target.x, z: target.z },
+          // Bez szumu obliczeń, który na krawędzi wyprowadzałby cel poza mapę.
+          target: { x: Number(target.x.toFixed(6)), z: Number(target.z.toFixed(6)) },
         };
       },
       character: () => characterStatus.current && { ...characterStatus.current },
