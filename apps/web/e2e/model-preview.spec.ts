@@ -69,6 +69,23 @@ test('podgląd pokazuje każdy model i wariant bez błędów', async ({ page }) 
     await expect.poll(() => sceneBytes(page), SLOW).toBeGreaterThan(50_000);
   }
 
+  // Prawy przycisk obraca kamerę, inaczej niż w grze: linia między podpisami zmienia nachylenie.
+  const slope = async () => {
+    const [house, pickup] = await Promise.all(
+      ['Domek gracza', 'Pickup'].map((name) => page.getByText(name, { exact: true }).boundingBox()),
+    );
+    if (!house || !pickup) throw new Error('Brak podpisów modeli');
+    const middle = (box: typeof house) => [box.x + box.width / 2, box.y + box.height / 2] as const;
+    const [[x1, y1], [x2, y2]] = [middle(house), middle(pickup)];
+    return (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+  };
+  const before = await slope();
+  await page.mouse.move(640, 300);
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.move(720, 300, { steps: 4 });
+  await page.mouse.up({ button: 'right' });
+  await expect.poll(async () => Math.abs((await slope()) - before), SLOW).toBeGreaterThan(10);
+
   await page.setViewportSize({ width: 1279, height: 480 });
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(page.getByTestId('min-width-notice')).toBeVisible();
