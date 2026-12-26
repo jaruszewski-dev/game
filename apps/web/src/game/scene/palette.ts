@@ -74,6 +74,12 @@ export const PALETTE = {
   toolEdge: '#dfe8f2',
   sack: '#cfb283',
 
+  // Pickup gracza
+  pickupGreen: '#5a8f4e',
+  pickupGreenDark: '#40703d',
+  pickupGlass: '#8fb9d6',
+  rubber: '#2f2f39',
+
   // Zaznaczenie pola
   tileHover: '#4f8fd0',
   tileSelected: '#d8432f',

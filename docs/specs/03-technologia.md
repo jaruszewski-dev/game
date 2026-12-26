@@ -7,9 +7,9 @@ Status: zatwierdzony (2026-12-23); pozycje „PROPOZYCJA” przyjęte
 - Solo, bez interakcji między graczami, bez płatności.
 - Tylko desktop, minimalna szerokość okna 1280 px. Poniżej: komunikat zamiast gry.
 - Dwa języki: polski i angielski, przełączane w grze.
-- Mapa 32×32 kafelki, w przyszłości dokupowanie terenów.
+- Mapa 24×24 kafelki, w przyszłości dokupowanie terenów.
 - Działa lokalnie. Hosting do ustalenia.
-- Świat w 3D: cartoon low-poly, swobodna kamera.
+- Świat w 3D: cartoon low-poly, kamera ze stałym kierunkiem.
 
 ## Architektura
 Jedna aplikacja Next.js w TypeScripcie. Uzasadnienie: `docs/decisions/0002-next-bez-osobnego-backendu.md`.
@@ -69,12 +69,16 @@ Stan farmy to jeden dokument, walidowany zod. Zmiana jego kształtu podbija `sch
 i wymaga migracji w `game-core`, bo farmy są zapisane w bazie.
 
 ## Mapa
-- Start: 32×32 kafelki.
+- Start: 24×24 kafelki.
 - Osie: `x` rośnie na wschód, `y` na południe; `(0, 0)` to północno-zachodni róg mapy startowej.
   W scenie 3D `worldX = x`, `worldZ = y`.
 - Stan przechowuje listę odblokowanych prostokątów, a współrzędne mogą być ujemne,
   więc dokupienie terenu nie przesuwa istniejących obiektów.
-- Samo kupowanie terenu jest poza MVP.
+- Samo kupowanie terenu jest poza MVP. Nowe tereny najłatwiej dodać od strony puszczy
+  (północ i wschód), bo tam nie ma jeziora.
+
+### DO USTALENIA
+- Co z farmami zapisanymi na mapie 32×32: założyć od nowa czy przenieść.
 
 ## Auth
 - E-mail i hasło (Better Auth), bez weryfikacji adresu, sesja w ciasteczku httpOnly.
@@ -90,8 +94,12 @@ i wymaga migracji w `game-core`, bo farmy są zapisane w bazie.
 
 ## Scena 3D
 - Teren to siatka kafelków; logika zna tylko współrzędne siatki.
-- Kamera swobodna: przesuwanie, obrót, zoom. Nie schodzi pod teren, a punkt, na który
-  patrzy, nie wychodzi poza mapę (sama kamera może stać za jej krawędzią).
+- Kamera w grze ma stały kierunek i nachylenie: patrzy po skosie, z południowego zachodu na
+  północny wschód, ok. 42° w dół. Nie da się jej obrócić ani pochylić.
+- Gracz przesuwa widok w każdą stronę ekranu (góra, dół, lewo, prawo) i przybliża albo oddala
+  kółkiem. Największe oddalenie pokazuje całą mapę z brzegiem jeziora i skrajem puszczy.
+- Punkt, na który patrzy kamera, nie wychodzi poza mapę (sama kamera może stać za jej krawędzią).
+- Podglądy modeli i kreator postaci mają własną kamerę i zachowują obrót.
 - Modele generowane w kodzie (patrz 05), z możliwością podmiany na `.glb`; powtarzalne przez instancing.
 - Klikanie przez raycasting. Menu i HUD to HTML nad canvasem.
 - Scena ładowana tylko po stronie klienta.

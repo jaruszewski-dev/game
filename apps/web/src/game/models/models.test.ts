@@ -1,24 +1,27 @@
 import { CROPS, type CropId, OBSTACLES, type ObstacleId } from '@osada/game-data';
-import type { BufferGeometry } from 'three';
+import { Box3, type BufferGeometry, Color } from 'three';
 import { describe, expect, it } from 'vitest';
+import { PALETTE } from '../scene/palette';
 import { MAX_GROUND_RELIEF } from '../scene/terrain';
 import { BED_SOIL_HEIGHT } from './bed';
-import { CABIN_CHIMNEY } from './buildings';
+import { CABIN_CHIMNEY, PLAYER_CABIN_CHIMNEY } from './buildings';
 import { CROP_STAGES } from './crops';
 import {
   cropModelId,
+  HOMESTEAD_MODEL_IDS,
   loadModel,
   MODELS,
   type ModelId,
   SETTLEMENT_MODEL_IDS,
-  type SettlementModelId,
 } from './models';
 
 /** Na mapie stoi ok. 780 przeszkód albo setki grządek z uprawami, a wszystko rysuje się też do cienia. */
 const MAX_TRIANGLES = 300;
 /** Budynków jest w kadrze kilka, więc mogą mieć więcej szczegółów. */
 const MAX_BUILDING_TRIANGLES = 1700;
-const isSettlement = (id: ModelId) => SETTLEMENT_MODEL_IDS.includes(id as SettlementModelId);
+const BUILDING_IDS: readonly ModelId[] = [...SETTLEMENT_MODEL_IDS, ...HOMESTEAD_MODEL_IDS];
+/** Te modele mają osobną część na szyby i światła. */
+const GLASS_IDS: readonly ModelId[] = ['cabin', 'playerCabin', 'pickup'];
 
 const ids = Object.keys(MODELS) as ModelId[];
 const withVariants = <Id extends ModelId>(models: readonly Id[]) =>
@@ -127,8 +130,8 @@ describe('uprawy', () => {
   });
 });
 
-describe('zabudowa', () => {
-  it.each(withVariants(SETTLEMENT_MODEL_IDS))(
+describe('zabudowa i dobytek gracza', () => {
+  it.each(withVariants(BUILDING_IDS))(
     '$id/$variant zaczyna się w ziemi i wystaje ze śniegu',
     async ({ id, variant }) => {
       const heights = (await verticesOf(id, variant)).map(({ y }) => y);
@@ -137,31 +140,69 @@ describe('zabudowa', () => {
     },
   );
 
-  it('wylot komina jest nad dachem w miejscu, z którego leci dym', async () => {
-    const near = (await verticesOf('cabin', 0)).filter(
-      ({ x, z }) => Math.hypot(x - CABIN_CHIMNEY.x, z - CABIN_CHIMNEY.z) < 0.3,
+  it.each([
+    { id: 'cabin', chimney: CABIN_CHIMNEY },
+    { id: 'playerCabin', chimney: PLAYER_CABIN_CHIMNEY },
+  ] as const)('$id: wylot komina jest tam, skąd leci dym', async ({ id, chimney }) => {
+    const near = (await verticesOf(id, 0)).filter(
+      ({ x, z }) => Math.hypot(x - chimney.x, z - chimney.z) < 0.3,
     );
-    expect(Math.max(...near.map(({ y }) => y))).toBeCloseTo(CABIN_CHIMNEY.y, 1);
+    expect(Math.max(...near.map(({ y }) => y))).toBeCloseTo(chimney.y, 1);
+  });
+
+  it.each([
+    { id: 'playerCabin', width: 3, depth: 3 },
+    { id: 'pickup', width: 2, depth: 3 },
+  ] as const)('$id mieści się w polu $width x $depth', async ({ id, width, depth }) => {
+    const box = new Box3();
+    for (const geometry of await geometriesOf(id, 0)) {
+      box.union(new Box3().setFromArray(geometry.getAttribute('position').array));
+    }
+    expect(Math.max(-box.min.x, box.max.x)).toBeLessThanOrEqual(width / 2);
+    expect(Math.max(-box.min.z, box.max.z)).toBeLessThanOrEqual(depth / 2);
+    // Wypełnia swoje pole, a nie stoi na jego skraju.
+    expect(box.max.z - box.min.z).toBeGreaterThan(depth * 0.9);
   });
 });
 
 describe('wszystkie modele', () => {
   it('każda przeszkoda i uprawa z game-data ma model', () => {
     expect([...ids].sort()).toEqual(
-      [...Object.keys(OBSTACLES), 'bed', ...cropModelIds, ...SETTLEMENT_MODEL_IDS].sort(),
+      [...Object.keys(OBSTACLES), 'bed', ...cropModelIds, ...BUILDING_IDS].sort(),
     );
   });
 
   it.each(cases)('$id/$variant nadaje się do instancingu', async ({ id, variant }) => {
     const parts = await MODELS[id].load(variant);
-    // Chata ma osobno świecące szyby.
-    expect(parts).toHaveLength(id === 'cabin' ? 2 : 1);
-    const limit = isSettlement(id) ? MAX_BUILDING_TRIANGLES : MAX_TRIANGLES;
+    expect(parts).toHaveLength(GLASS_IDS.includes(id) ? 2 : 1);
+    const limit = BUILDING_IDS.includes(id) ? MAX_BUILDING_TRIANGLES : MAX_TRIANGLES;
     for (const { geometry } of parts) {
       expect(geometry.getAttribute('position').count / 3).toBeLessThanOrEqual(limit);
       for (const name of ['position', 'normal', 'color']) {
         expect(valuesOf(geometry, name).every(Number.isFinite)).toBe(true);
       }
+    }
+  });
+
+  it.each(cases)('$id/$variant ma ścianki o niezerowym polu', async ({ id, variant }) => {
+    for (const geometry of await geometriesOf(id, variant)) {
+      const normals = valuesOf(geometry, 'normal');
+      for (let i = 0; i < normals.length; i += 3) {
+        const [x = 0, y = 0, z = 0] = normals.slice(i, i + 3);
+        expect(Math.hypot(x, y, z)).toBeCloseTo(1, 3);
+      }
+    }
+  });
+
+  it.each(cases)('$id/$variant ma tylko kolory z palety', async ({ id, variant }) => {
+    const palette = new Set(
+      Object.values(PALETTE).map((color) => new Float32Array(new Color(color).toArray()).join()),
+    );
+    for (const geometry of await geometriesOf(id, variant)) {
+      const colors = valuesOf(geometry, 'color');
+      const used = new Set<string>();
+      for (let i = 0; i < colors.length; i += 3) used.add(colors.slice(i, i + 3).join());
+      expect([...used].filter((color) => !palette.has(color))).toEqual([]);
     }
   });
 

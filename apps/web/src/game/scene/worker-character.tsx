@@ -10,7 +10,7 @@ import { useFarm, useFarmStore } from '../farm-store';
 import type { WorkSound } from '../sound/sound-ids';
 import { createWorkBeat } from '../sound/work-beat';
 import { initialPosition, standPoint, walkPace, walkStep, workOf } from '../worker';
-import { DEFAULT_VIEW } from './camera-limits';
+import { GAME_VIEW } from './game-camera';
 import { type GroundBounds, type GroundPoint, tileToWorld } from './grid';
 import { terrainHeight } from './terrain';
 
@@ -51,10 +51,10 @@ export function WorkerCharacter({
   const position = useRef<GroundPoint | null>(null);
   const [workBeat] = useState(createWorkBeat);
   const walk = useRef<{ target: GroundPoint; speed: number; arrived: Motion } | null>(null);
-  // Bez pracy stoi twarzą do kamery z początku gry.
+  // Bez pracy stoi twarzą do kamery.
   const [motion, setMotion] = useState<Motion>({
     animation: 'idle',
-    facing: DEFAULT_VIEW.azimuth,
+    facing: GAME_VIEW.azimuth,
     pace: 1,
   });
 

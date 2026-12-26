@@ -253,8 +253,7 @@ test.describe('najmniejszy obsługiwany ekran', () => {
   test.use({ viewport: size });
 
   test('najwyższe menu w rogu mieści się na ekranie, a Esc je zamyka', async ({ page }) => {
-    /** Pole przy prawym dolnym rogu ekranu w widoku z początku gry. */
-    const corner = { x: 14, y: 31 };
+    const corner = { x: 10, y: 22 };
     await registerWithFarm(page, {
       // Poziom 5, więc wolno siać wszystko.
       xp: 250,
@@ -266,6 +265,13 @@ test.describe('najmniejszy obsługiwany ekran', () => {
     });
     await openGame(page);
 
+    // W widoku z początku gry żadne pole nie leży w rogu, więc gracz je tam przeciąga.
+    const bed = await page.evaluate((tile) => window.__farmTest?.tileToScreen(tile), corner);
+    if (!bed) throw new Error('Brak window.__farmTest');
+    await page.mouse.move(bed.x, bed.y);
+    await page.mouse.down();
+    await page.mouse.move(1180, 560, { steps: 3 });
+    await page.mouse.up();
     const { x, y } = await clickTile(page, corner);
     expect(x).toBeGreaterThan(size.width - 150);
     expect(y).toBeGreaterThan(size.height - 200);

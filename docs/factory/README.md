@@ -90,6 +90,18 @@ Conventional Commits: `typ(zakres): opis`, np. `feat(web): dodaj kreator postaci
   karty, która od niej nie zależy. Dwie zablokowane pod rząd: nie bierz nowych, dokończ
   te w toku i zgłoś.
 
+## Limit użycia Claude
+- **5 godzin:** Claude Code sam czeka na odnowienie i kontynuuje otwartą sesję (ustawienie
+  `autoContinueAtUsageLimit`, domyślnie włączone, najwyżej 3 razy z rzędu). Nic nie odpytuj:
+  czas odnowienia jest znany, a agent bez tokenów i tak nic nie wykona.
+- **7 dni:** nic nie rób i nie odpytuj. Fabryka stoi, aż właściciel napisze. Wyjątek po stronie
+  Claude Code: gdy do odnowienia zostało mniej niż 24 godziny, sam na nie poczeka.
+- Po każdym wznowieniu orkiestrator sprawdza worktree, działające procesy i komentarze na kartach,
+  a zatrzymanych agentów wznawia od ostatniego commita, zamiast zaczynać od nowa. Przerwa przez limit
+  nie jest próbą.
+- Żeby przerwa mało kosztowała: agenci commitują gotowe części od razu, długie zadania uruchamiają
+  odłączone od sesji (`setsid nohup`), a pliki robocze trzymają w `samples/`, nie w `/tmp`.
+
 ## Zasady
 - CI dzieli testy e2e na równoległe części; wymagane jest jedno sprawdzenie `check`, zielone tylko
   po sukcesie wszystkich części.

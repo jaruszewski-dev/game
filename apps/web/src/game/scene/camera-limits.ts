@@ -1,21 +1,28 @@
 import type { GroundBounds, GroundPoint } from './grid';
 
+export type CameraLimits = {
+  minDistance: number;
+  maxDistance: number;
+  minPolarAngle: number;
+  maxPolarAngle: number;
+};
+
+export type CameraView = {
+  distance: number;
+  polarAngle: number;
+  /** 0 to kamera na południe od celu, wartości dodatnie przesuwają ją na wschód. */
+  azimuth: number;
+};
+
 const degrees = (value: number) => (value * Math.PI) / 180;
 
-/** Kąt biegunowy: 0 to widok prosto z góry, 90 stopni to poziom ziemi. */
-export const CAMERA_LIMITS = {
+/** Podglądy modeli i kreator postaci; gra ma `gameCamera`. Kąt biegunowy: 0 to widok prosto z góry, 90 stopni to poziom ziemi. */
+export const CAMERA_LIMITS: CameraLimits = {
   minDistance: 6,
   maxDistance: 42,
   minPolarAngle: degrees(12),
   maxPolarAngle: degrees(75),
-} as const;
-
-export const DEFAULT_VIEW = {
-  distance: 16,
-  polarAngle: degrees(72),
-  /** 0 to kamera na południe od celu, wartości dodatnie przesuwają ją na wschód. */
-  azimuth: degrees(8),
-} as const;
+};
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
@@ -24,15 +31,14 @@ export function clampTarget({ x, z }: GroundPoint, bounds: GroundBounds): Ground
   return { x: clamp(x, bounds.minX, bounds.maxX), z: clamp(z, bounds.minZ, bounds.maxZ) };
 }
 
-export type CameraView = { distance: number; polarAngle: number; azimuth: number };
-
 /** Pozycja kamery patrzącej na punkt ziemi, z zoomem i nachyleniem w dozwolonym zakresie. */
 export function cameraPosition(
   target: GroundPoint,
-  view: CameraView = DEFAULT_VIEW,
+  view: CameraView,
+  limits: CameraLimits = CAMERA_LIMITS,
 ): [x: number, y: number, z: number] {
-  const distance = clamp(view.distance, CAMERA_LIMITS.minDistance, CAMERA_LIMITS.maxDistance);
-  const polar = clamp(view.polarAngle, CAMERA_LIMITS.minPolarAngle, CAMERA_LIMITS.maxPolarAngle);
+  const distance = clamp(view.distance, limits.minDistance, limits.maxDistance);
+  const polar = clamp(view.polarAngle, limits.minPolarAngle, limits.maxPolarAngle);
   const radius = distance * Math.sin(polar);
   return [
     target.x + radius * Math.sin(view.azimuth),
