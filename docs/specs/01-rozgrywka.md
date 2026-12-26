@@ -13,10 +13,12 @@ Status: zatwierdzony (2026-12-23); pozycje „PROPOZYCJA” przyjęte
 - PROPOZYCJA: energia schodzi przy dodaniu do kolejki, anulowanie ją zwraca (najwyżej do maksimum).
 
 ## Mapa
-- 32×32, identyczna dla każdego gracza (stała definicja w `game-data`).
+- 24×24, identyczna dla każdego gracza (stała definicja w `game-data`).
 - Ok. 3/4 zarośnięte, od jednej strony (północny wschód); postać startuje po przeciwnej, nie na środku.
 - Blisko startu trawa, krzaki i małe drzewa; duże drzewa głównie z tyłu, pojedyncze też blisko.
 - Każda przeszkoda zajmuje 1×1.
+- Leży na cyplu: od zachodu i południa zamarznięte jezioro, od północy i wschodu puszcza.
+  Otoczenie to dekoracja, nie da się na nim niczego robić.
 
 ## Oczyszczanie
 | Przeszkoda | Energia | Czas |
