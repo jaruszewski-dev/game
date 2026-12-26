@@ -20,6 +20,18 @@ Status: zatwierdzony (2026-12-23); pozycje „PROPOZYCJA” przyjęte
 - Leży na cyplu: od zachodu i południa zamarznięte jezioro, od północy i wschodu puszcza.
   Otoczenie to dekoracja, nie da się na nim niczego robić.
 
+### Domek gracza i pickup
+- Stoją na mapie od początku, blisko startu, u każdego gracza w tym samym miejscu. Na razie są
+  dekoracją: nie da się ich kliknąć, przesunąć ani usunąć.
+- Domek zajmuje 3×3 pola przy zachodnim brzegu, a pickup 2×3 pola na południe od niego, z jednym
+  rzędem wolnych pól pomiędzy. Przy starcie na `(4, 21)` to pola `x` 0–2, `y` 15–17 i `x` 0–1, `y` 19–21.
+- Na zajętych polach nie ma przeszkód i nie da się nic zrobić: ani oczyszczać, ani budować
+  grządki, ani siać. Nie da się ich też zaznaczyć. Pilnują tego reguły gry, nie tylko ekran.
+- Postać obchodzi domek i pickup. Droga nie zmienia czasu czynności.
+- Miejsce na grządki przy starcie zostaje wolne.
+- Farma zapisana, zanim się pojawiły: obiekty z zajętych pól znikają, a zaplanowane tam czynności
+  są anulowane ze zwrotem energii (najwyżej do maksimum).
+
 ## Oczyszczanie
 | Przeszkoda | Energia | Czas |
 |---|---|---|

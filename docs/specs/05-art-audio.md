@@ -41,6 +41,14 @@ Mapa nie leży na białej równinie i nie lewituje. Krawędzie wynikają z krajo
   jest czytelna, a tło spokojniejsze i ciemniejsze niż mapa.
 - Świat wypełnia cały ekran przy każdym dozwolonym położeniu kamery.
 
+## Domek gracza i pickup
+- **Domek:** chata z bali z niebieskimi okiennicami i śniegiem na dachu, ciepłe światło w oknach,
+  dym z komina. Okna i ganek od strony kamery. Inny wariant niż chaty w puszczy.
+- **Pickup:** zielony, obły, w stylu dawnych aut dostawczych, przodem do kamery. Czerwone kołpaki,
+  jasne reflektory, śnieg na dachu, masce i burtach, na pace skrzynki z plonami i worek.
+  Projekt własny: bez marek, znaczków i kopiowania istniejącego modelu.
+- Dym nie porusza się, gdy użytkownik ogranicza animacje w systemie.
+
 ## Modele (PROPOZYCJA: generowane w kodzie)
 - Geometria budowana w three.js: trawa, krzaki, trzy rodzaje drzew, grządki, etapy wzrostu upraw.
 - Postać z prostych brył, z wymiennymi fryzurami i kolorem włosów (RGB); proste animacje w kodzie.
