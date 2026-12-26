@@ -194,6 +194,42 @@ test('kamera: prawy przycisk nie obraca', async ({ page }) => {
   expect((await analyse(page, after, before)).changed).toBeLessThan(0.02);
 });
 
+test('kamera: gładzik przybliża po trochu, a szczypanie nie powiększa strony', async ({ page }) => {
+  await openGame(page);
+  const distance = () => page.evaluate(() => window.__farmTest?.view().distance ?? 0);
+  /** Zwraca, ile zdarzeń przeglądarka mogłaby jeszcze użyć do przewinięcia albo zoomu strony. */
+  const scroll = (selector: string, deltaY: number, count: number, ctrlKey = false) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate(
+        (element, { count, ...init }) => {
+          let unhandled = 0;
+          for (let i = 0; i < count; i++) {
+            const event = new WheelEvent('wheel', { ...init, bubbles: true, cancelable: true });
+            if (element.dispatchEvent(event)) unhandled += 1;
+          }
+          return unhandled;
+        },
+        { deltaY, ctrlKey, count },
+      );
+  const start = await distance();
+  expect(start).toBeCloseTo(27);
+
+  // 18 małych zdarzeń to razem pół ząbka kółka, czyli ok. 6%.
+  expect(await scroll('canvas', 3, 18)).toBe(0);
+  expect(await distance()).toBeCloseTo(start * 0.9 ** -0.54);
+  expect(await scroll('canvas', -3, 18)).toBe(0);
+  expect(await distance()).toBeCloseTo(start);
+
+  expect(await scroll('canvas', -5, 4, true)).toBe(0);
+  const pinched = await distance();
+  expect(pinched).toBeCloseTo(start * Math.exp(-0.2));
+
+  expect(await scroll('.ui-counter', -5, 4, true)).toBe(0);
+  expect(await distance()).toBe(pinched);
+});
+
 test.describe('bez ograniczania animacji', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 

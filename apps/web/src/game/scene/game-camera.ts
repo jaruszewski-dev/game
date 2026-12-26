@@ -35,6 +35,32 @@ export const gameCameraLimits = ({ minDistance, maxDistance }: GameCamera): Came
   maxDistance,
 });
 
+/** O tyle maleje odległość przy jednym ząbku kółka: od startu do całej mapy 24×24 jest ich 9. */
+const NOTCH_ZOOM = 0.9;
+/** Ile `deltaY` ma ząbek: w pikselach, w wierszach i w stronach, według `deltaMode`. */
+const NOTCH_DELTA = [100, 3, 1];
+/** Przeglądarka łączy ząbki z jednej klatki, a niektóre myszy zgłaszają ogromne wartości. */
+const MAX_NOTCHES = 3;
+
+/**
+ * Przez ile pomnożyć odległość po ruchu kółka albo gładzika. Szczypanie przychodzi jako kółko
+ * z Ctrl i `deltaY = -100 * ln(skala)`, więc obraz rośnie tyle, ile rozsunęły się palce.
+ * Prawdziwe kółko z Ctrl też ma wtedy ząbek po 10%, bo na tyle pozwala limit.
+ */
+export function wheelZoom({
+  // Kolejność ma znaczenie: Firefox podaje wiersze tylko temu, kto najpierw spyta o jednostkę.
+  deltaMode,
+  deltaY,
+  ctrlKey,
+}: Pick<WheelEvent, 'deltaMode' | 'deltaY' | 'ctrlKey'>): number {
+  const pinch = ctrlKey && deltaMode === 0;
+  const notches = pinch
+    ? deltaY / 100 / -Math.log(NOTCH_ZOOM)
+    : deltaY / (NOTCH_DELTA[deltaMode] ?? 100);
+  const limit = pinch ? 1 : MAX_NOTCHES;
+  return NOTCH_ZOOM ** -Math.min(Math.max(notches, -limit), limit);
+}
+
 /**
  * Punkt ziemi pod kursorem względem celu kamery; `null` nad horyzontem. Kursor od -1 do 1,
  * w górę i w prawo, a poza oknem dalej.

@@ -58,11 +58,13 @@ export function TestHook({
         };
       },
       view() {
-        const { camera, controls } = get();
-        const { target } = controls as unknown as { target: Vector3 };
+        const { camera } = get();
         const direction = camera.getWorldDirection(new Vector3());
+        // Cel to punkt ziemi na środku ekranu.
+        const distance = camera.position.y / -direction.y;
+        const target = camera.position.clone().addScaledVector(direction, distance);
         return {
-          distance: camera.position.distanceTo(target),
+          distance,
           polarAngle: Math.acos(-direction.y),
           azimuth: Math.atan2(-direction.x, -direction.z),
           target: { x: target.x, z: target.z },

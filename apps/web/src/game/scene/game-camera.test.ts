@@ -2,7 +2,7 @@ import { START_MAP, START_MAP_SIZE } from '@osada/game-data';
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { CAMERA_LIMITS, cameraPosition, clampTarget } from './camera-limits';
-import { GAME_VIEW, gameCamera, groundOffset } from './game-camera';
+import { GAME_VIEW, gameCamera, groundOffset, wheelZoom } from './game-camera';
 import {
   distanceOutside,
   type GroundBounds,
@@ -234,4 +234,53 @@ describe('przesuwanie widoku', () => {
       expectGameAngles(cameraAt(target, distance, bounds, aspect), target, distance);
     },
   );
+});
+
+describe('zoom kółkiem i gładzikiem', () => {
+  const zoom = (deltaY: number, deltaMode = 0, ctrlKey = false) =>
+    wheelZoom({ deltaY, deltaMode, ctrlKey });
+
+  it.each([
+    ['piksele', 100, 0],
+    ['wiersze', 3, 1],
+    ['strony', 1, 2],
+  ])('ząbek kółka to 10%% w każdej jednostce (%s)', (_, deltaY, deltaMode) => {
+    expect(zoom(-deltaY, deltaMode)).toBeCloseTo(0.9);
+    expect(zoom(deltaY, deltaMode)).toBeCloseTo(1 / 0.9);
+  });
+
+  it('dziewięć ząbków oddala od startu do całej mapy 24', () => {
+    const { maxDistance } = gameCamera(mapBounds(24));
+    expect(GAME_VIEW.distance * zoom(100) ** 8).toBeLessThan(maxDistance);
+    expect(GAME_VIEW.distance * zoom(100) ** 9).toBeGreaterThan(maxDistance);
+  });
+
+  it('małe przesunięcia sumują się do tego samego co jedno duże', () => {
+    expect(zoom(3)).toBeLessThan(1.004);
+    expect(zoom(4) ** 25).toBeCloseTo(zoom(100));
+    expect(zoom(0)).toBe(1);
+  });
+
+  it('jedno zdarzenie zmienia zoom najwyżej o trzy ząbki', () => {
+    for (const deltaMode of [0, 1, 2]) {
+      expect(zoom(1e6, deltaMode)).toBeCloseTo(0.9 ** -3);
+      expect(zoom(-1e6, deltaMode)).toBeCloseTo(0.9 ** 3);
+    }
+  });
+
+  it('szczypanie skaluje obraz razem z palcami', () => {
+    // Palce rozsunięte dwa razy, w 20 zdarzeniach.
+    const deltaY = (-100 * Math.log(2)) / 20;
+    expect(zoom(deltaY, 0, true) ** 20).toBeCloseTo(1 / 2);
+    expect(zoom(-deltaY, 0, true) ** 20).toBeCloseTo(2);
+  });
+
+  it('prawdziwe kółko z Ctrl przybliża tak samo jak bez niego', () => {
+    for (const [deltaY, deltaMode] of [
+      [100, 0],
+      [3, 1],
+    ] as const) {
+      expect(zoom(deltaY, deltaMode, true)).toBeCloseTo(zoom(deltaY, deltaMode));
+    }
+  });
 });
