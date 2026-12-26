@@ -4,13 +4,15 @@
   "sets": {
     "vegetation": "Roślinność",
     "crops": "Uprawy",
-    "settlement": "Osada"
+    "settlement": "Osada",
+    "homestead": "Gospodarstwo"
   },
   "setsLabel": "Zestaw modeli",
   "sceneLabels": {
     "vegetation": "Modele roślin z wariantami na śniegu",
     "crops": "Grządka i etapy wzrostu upraw na śniegu",
-    "settlement": "Chaty i obejście z wariantami na śniegu"
+    "settlement": "Chaty i obejście z wariantami na śniegu",
+    "homestead": "Domek gracza i pickup na śniegu"
   },
   "bed": "Grządka",
   "stages": {
@@ -23,5 +25,9 @@
     "fence": "Płot",
     "woodpile": "Drewno na opał",
     "well": "Studnia"
+  },
+  "homestead": {
+    "playerCabin": "Domek gracza",
+    "pickup": "Pickup"
   }
 }

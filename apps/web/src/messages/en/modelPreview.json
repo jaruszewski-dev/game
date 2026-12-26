@@ -4,13 +4,15 @@
   "sets": {
     "vegetation": "Vegetation",
     "crops": "Crops",
-    "settlement": "Settlement"
+    "settlement": "Settlement",
+    "homestead": "Homestead"
   },
   "setsLabel": "Model set",
   "sceneLabels": {
     "vegetation": "Plant models with their variants on snow",
     "crops": "Garden bed and crop growth stages on snow",
-    "settlement": "Cottages and yard props with their variants on snow"
+    "settlement": "Cottages and yard props with their variants on snow",
+    "homestead": "The player's cabin and pickup on snow"
   },
   "bed": "Garden bed",
   "stages": {
@@ -23,5 +25,9 @@
     "fence": "Fence",
     "woodpile": "Firewood",
     "well": "Well"
+  },
+  "homestead": {
+    "playerCabin": "Player's cabin",
+    "pickup": "Pickup truck"
   }
 }

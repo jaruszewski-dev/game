@@ -1,8 +1,15 @@
 import type { CropId, ObstacleId } from '@osada/game-data';
 import { type BufferGeometry, type Material, MeshBasicMaterial, MeshLambertMaterial } from 'three';
 import { createBed } from './bed';
-import { createCabin, createFence, createWell, createWoodpile } from './buildings';
+import {
+  createCabin,
+  createFence,
+  createPlayerCabin,
+  createWell,
+  createWoodpile,
+} from './buildings';
 import { CROP_SHAPES, type CropStage } from './crops';
+import { createPickup } from './pickup';
 import {
   createBush,
   createDeadTree,
@@ -15,7 +22,10 @@ export type CropModelId = `${CropId}-${CropStage}`;
 /** Zabudowa osady: na razie tylko dekoracja, bez miejsca w regułach gry. */
 export const SETTLEMENT_MODEL_IDS = ['fence', 'woodpile', 'well', 'cabin'] as const;
 export type SettlementModelId = (typeof SETTLEMENT_MODEL_IDS)[number];
-export type ModelId = ObstacleId | 'bed' | CropModelId | SettlementModelId;
+/** Dobytek gracza na mapie startowej: domek zajmuje 3 x 3 kafelki, pickup 2 x 3 (wzdłuż osi Z). */
+export const HOMESTEAD_MODEL_IDS = ['playerCabin', 'pickup'] as const;
+export type HomesteadModelId = (typeof HOMESTEAD_MODEL_IDS)[number];
+export type ModelId = ObstacleId | 'bed' | CropModelId | SettlementModelId | HomesteadModelId;
 
 /** Model rośliny na danym etapie. Stawiamy go w tym samym punkcie co grządkę pod nim. */
 export const cropModelId = (cropId: CropId, stage: CropStage): CropModelId => `${cropId}-${stage}`;
@@ -46,7 +56,7 @@ const CABIN_VARIANTS = 3;
 
 /** Wspólny dla wszystkich modeli z kodu: kolory siedzą w wierzchołkach. */
 const paintedMaterial = new MeshLambertMaterial({ vertexColors: true });
-/** Świecące szyby: nie zależą od słońca ani cienia. */
+/** Szyby i reflektory: nie zależą od słońca ani cienia. */
 const glowingMaterial = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 
 /** Numer wariantu jest ziarnem losowości. */
@@ -56,6 +66,21 @@ const fromCode = (
 ): ModelSource => ({
   variants,
   load: async (variant) => [{ geometry: create(variant), material: paintedMaterial }],
+});
+
+/** Model z osobną częścią na szyby i światła. */
+const withGlass = (
+  create: (seed: number) => { body: BufferGeometry; glass: BufferGeometry },
+  variants: number,
+): ModelSource => ({
+  variants,
+  load: async (variant) => {
+    const { body, glass } = create(variant);
+    return [
+      { geometry: body, material: paintedMaterial },
+      { geometry: glass, material: glowingMaterial },
+    ];
+  },
 });
 
 export const MODELS: Readonly<Record<ModelId, ModelSource>> = {
@@ -77,19 +102,12 @@ export const MODELS: Readonly<Record<ModelId, ModelSource>> = {
   'tomato-sown': fromCode(CROP_SHAPES.tomato.sown, CROP_VARIANTS),
   'tomato-growing': fromCode(CROP_SHAPES.tomato.growing, CROP_VARIANTS),
   'tomato-ready': fromCode(CROP_SHAPES.tomato.ready, CROP_VARIANTS),
-  cabin: {
-    variants: CABIN_VARIANTS,
-    load: async (variant) => {
-      const { body, glass } = createCabin(variant);
-      return [
-        { geometry: body, material: paintedMaterial },
-        { geometry: glass, material: glowingMaterial },
-      ];
-    },
-  },
+  cabin: withGlass(createCabin, CABIN_VARIANTS),
   fence: fromCode(createFence, 2),
   woodpile: fromCode(createWoodpile, 2),
   well: fromCode(createWell, 1),
+  playerCabin: withGlass(createPlayerCabin, 1),
+  pickup: withGlass(createPickup, 1),
 };
 
 const loaded = new Map<string, Promise<readonly ModelPart[]>>();

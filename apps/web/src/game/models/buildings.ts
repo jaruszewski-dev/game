@@ -1,102 +1,10 @@
-import { type BufferGeometry, Vector3 } from 'three';
+import { type BufferGeometry, Matrix4, Vector3 } from 'three';
 import { PALETTE } from '../scene/palette';
-import { MeshBuilder, ring } from './mesh-builder';
+import { BlockBuilder } from './block-builder';
+import { ring } from './mesh-builder';
 import { createRandom, type Random } from './random';
 
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
-
-/** Bryły o prostych ścianach: podajemy kształt, a stronę ścianki wybiera kierunek na zewnątrz. */
-class BlockBuilder extends MeshBuilder {
-  /** Wypukły wielokąt; `outward` wskazuje, z której strony go widać. */
-  face(points: readonly Vector3[], outward: Vector3, color: string): void {
-    const [a, b, c] = points;
-    if (!a || !b || !c) return;
-    const normal = new Vector3().subVectors(b, a).cross(new Vector3().subVectors(c, a));
-    const ordered = normal.dot(outward) < 0 ? [...points].reverse() : points;
-    const first = ordered[0] ?? a;
-    for (let i = 1; i < ordered.length - 1; i++) {
-      this.triangle(first, ordered[i] ?? a, ordered[i + 1] ?? a, color);
-    }
-  }
-
-  /** Graniastosłup: `profile` przesunięty o `along`. Wklęsłe profile tylko bez denek. */
-  prism(
-    profile: readonly Vector3[],
-    along: Vector3,
-    color: string | ((side: number) => string),
-    caps: string | null,
-  ): void {
-    const center = profile
-      .reduce((sum, point) => sum.add(point), v(0, 0, 0))
-      .divideScalar(profile.length);
-    profile.forEach((a, i) => {
-      const b = profile[(i + 1) % profile.length] ?? a;
-      const outward = a.clone().add(b).multiplyScalar(0.5).sub(center);
-      this.face(
-        [a, b, b.clone().add(along), a.clone().add(along)],
-        outward,
-        typeof color === 'string' ? color : color(i),
-      );
-    });
-    if (!caps) return;
-    this.face(profile, along.clone().negate(), caps);
-    this.face(
-      profile.map((point) => point.clone().add(along)),
-      along,
-      caps,
-    );
-  }
-
-  box(from: Vector3, to: Vector3, color: string, top = color): void {
-    this.prism(
-      [
-        v(from.x, from.y, from.z),
-        v(to.x, from.y, from.z),
-        v(to.x, to.y, from.z),
-        v(from.x, to.y, from.z),
-      ],
-      v(0, 0, to.z - from.z),
-      (side) => (side === 2 ? top : color),
-      color,
-    );
-  }
-
-  /** Bal o sześciokątnym przekroju z jasnymi końcami. */
-  log(from: Vector3, along: Vector3, radius: number, color: string, end: string): void {
-    const side = v(along.z, 0, -along.x).normalize();
-    const profile = Array.from({ length: 6 }, (_, i) => {
-      const angle = (i / 6) * Math.PI * 2;
-      return from
-        .clone()
-        .addScaledVector(side, radius * Math.cos(angle))
-        .add(v(0, radius * Math.sin(angle), 0));
-    });
-    this.prism(profile, along, color, end);
-  }
-
-  /** Poduszka śniegu na prostokącie: zaokrąglone brzegi i nierówny wierzch. */
-  snowPad(from: Vector3, to: Vector3, height: number, random: Random): void {
-    const at = (inset: number, y: number) => {
-      const dx = (to.x - from.x) * inset;
-      const dz = (to.z - from.z) * inset;
-      return [
-        v(to.x - dx, y, to.z - dz),
-        v(from.x + dx, y, to.z - dz),
-        v(from.x + dx, y, from.z + dz),
-        v(to.x - dx, y, from.z + dz),
-      ];
-    };
-    const foot = at(0, from.y);
-    const shoulder = at(0.06, from.y + height * random.between(0.55, 0.75));
-    this.band(foot, shoulder, PALETTE.snow);
-    const middle = v(
-      (from.x + to.x) / 2 + (to.x - from.x) * random.between(-0.12, 0.12),
-      from.y + height,
-      (from.z + to.z) / 2,
-    );
-    this.tip(shoulder, middle, PALETTE.snow);
-  }
-}
 
 type RoofShape = {
   /** Połowa rozpiętości wraz z okapem. */
@@ -443,6 +351,32 @@ export function createCabin(seed: number): { body: BufferGeometry; glass: Buffer
     mesh.snowPad(v(x0, -0.05, z0), v(x1, -0.05, z1), random.between(0.32, 0.4), random);
   }
   return { body: mesh.build(), glass: glass.build() };
+}
+
+/**
+ * Domek gracza stoi gankiem do przodu, a szczytem z oknami w lewo, więc bez obracania pokazuje
+ * kamerze gry obie te strony. Mniejszy od chat osady i przesunięty tak, żeby z gankiem i zaspami
+ * zmieścił się w polu 3 x 3 kafelki.
+ */
+const PLAYER_CABIN_PLACEMENT = new Matrix4()
+  .makeScale(0.9, 0.9, 0.9)
+  .multiply(new Matrix4().makeRotationY(-Math.PI / 2))
+  .multiply(new Matrix4().makeTranslation(-0.19, 0, 0));
+
+/** Wylot komina domku gracza względem środka modelu. */
+export const PLAYER_CABIN_CHIMNEY: Readonly<{ x: number; y: number; z: number }> = v(
+  CABIN_CHIMNEY.x,
+  CABIN_CHIMNEY.y,
+  CABIN_CHIMNEY.z,
+).applyMatrix4(PLAYER_CABIN_PLACEMENT);
+
+/** Chata z niebieskimi okiennicami w ustawieniu dla mapy gracza. */
+export function createPlayerCabin(): ReturnType<typeof createCabin> {
+  const { body, glass } = createCabin(0);
+  return {
+    body: body.applyMatrix4(PLAYER_CABIN_PLACEMENT),
+    glass: glass.applyMatrix4(PLAYER_CABIN_PLACEMENT),
+  };
 }
 
 /** Ganek na prawej ścianie: schodek, drzwi z okienkiem, dwa słupki i daszek pod śniegiem. */

@@ -6,7 +6,13 @@ import { useTranslations } from 'next-intl';
 import { CROP_IDS } from '../crop-ids';
 import { SceneFrame } from '../scene/scene-frame';
 import { CROP_STAGES } from './crops';
-import { cropModelId, MODELS, type ModelId, SETTLEMENT_MODEL_IDS } from './models';
+import {
+  cropModelId,
+  HOMESTEAD_MODEL_IDS,
+  MODELS,
+  type ModelId,
+  SETTLEMENT_MODEL_IDS,
+} from './models';
 import type { PreviewRow } from './preview-scene';
 import type { PreviewSet } from './preview-sets';
 
@@ -17,6 +23,7 @@ const OBSTACLE_IDS = Object.keys(OBSTACLES) as ObstacleId[];
 /** Domyślne odstępy starczają na modele wielkości kafelka. */
 const SPACING: Partial<Record<PreviewSet, { x: number; z: number }>> = {
   settlement: { x: 4.2, z: 3.8 },
+  homestead: { x: 4.2, z: 3.8 },
 };
 
 const variantsOf = (id: ModelId) => Array.from({ length: MODELS[id].variants }, (_, i) => i);
@@ -58,6 +65,14 @@ export function PreviewView({ set }: { set: PreviewSet }) {
     settlement: () =>
       SETTLEMENT_MODEL_IDS.map((id) => ({
         name: t(`modelPreview.settlement.${id}`),
+        cells: variantsOf(id).map((variant) => ({
+          caption: String(variant + 1),
+          models: [{ id, variant }],
+        })),
+      })),
+    homestead: () =>
+      HOMESTEAD_MODEL_IDS.map((id) => ({
+        name: t(`modelPreview.homestead.${id}`),
         cells: variantsOf(id).map((variant) => ({
           caption: String(variant + 1),
           models: [{ id, variant }],
