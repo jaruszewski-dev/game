@@ -39,6 +39,8 @@ test('podgląd pokazuje wszystkie komponenty', async ({ page }) => {
     'Licznik',
     'Ikona',
     'Komunikat błędu',
+    'Pasek strony',
+    'Nazwa gry z linkiem',
   ]) {
     await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
   }

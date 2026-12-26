@@ -3,12 +3,22 @@ import { registerPlayer } from './player';
 
 const SLOW = { timeout: 30_000 };
 test.describe.configure({ timeout: 90_000 });
-test.use({ locale: 'pl-PL' });
+test.use({
+  locale: 'pl-PL',
+  // Widoczny pasek przewijania zabiera szerokość, tak jak u gracza.
+  launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
+});
 
 const PL = {
   locale: 'pl-PL',
   // Kolejność sekcji ze specki 06.
-  headings: ['Osada', 'Zima, która się zasiedziała', 'Jak się gra', 'Galeria'],
+  headings: [
+    'Osada',
+    'Zima, która się zasiedziała',
+    'Jak się gra',
+    'Galeria',
+    'Chata stoi otworem',
+  ],
   tagline: 'Mróz trzyma, piec grzeje, ziemia czeka na gospodarza.',
   texts: ['Miała zostać do marca.', 'ceny na rynku zmieniają się co godzinę.'],
   register: 'Załóż konto',
@@ -16,7 +26,7 @@ const PL = {
 };
 const EN: typeof PL = {
   locale: 'en-US',
-  headings: ['Osada', 'The winter that overstayed', 'How to play', 'Gallery'],
+  headings: ['Osada', 'The winter that overstayed', 'How to play', 'Gallery', 'The door is open'],
   tagline: 'The frost holds, the stove is warm, the land awaits its keeper.',
   texts: ['It was supposed to leave in March.', 'market prices change every hour.'],
   register: 'Create account',
@@ -40,6 +50,8 @@ test.afterEach(() => expect(errors).toEqual([]));
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
+const banner = (page: Page) => page.getByRole('banner');
+const footer = (page: Page) => page.getByRole('contentinfo');
 const video = (page: Page) => page.locator('video');
 const pause = (page: Page) => button(page, 'Zatrzymaj film');
 const play = (page: Page) => button(page, 'Odtwórz film');
@@ -74,14 +86,23 @@ for (const t of [PL, EN]) {
   test.describe(`język ${t.locale}`, () => {
     test.use({ locale: t.locale, contextOptions: { reducedMotion: 'reduce' } });
 
-    test('sekcje, przyciski na górze i na dole, podgląd linku', async ({ page, request }) => {
+    test('sekcje, przyciski na górze i na dole, stopka, podgląd linku', async ({
+      page,
+      request,
+    }) => {
       await page.goto('/');
       const register = link(page, t.register);
       const logIn = link(page, t.logIn);
 
       // Bez przewijania w oknie 1280x720.
       const title = page.getByRole('heading', { level: 1, name: t.headings[0], exact: true });
-      for (const element of [title, register.first(), logIn.first()]) {
+      const top = [
+        title,
+        banner(page).getByRole('link', { name: t.register, exact: true }),
+        banner(page).getByRole('link', { name: t.logIn, exact: true }),
+        page.getByText(t.tagline),
+      ];
+      for (const element of top) {
         await expect(element).toBeInViewport({ ratio: 1 });
       }
       await expect(video(page)).toBeInViewport();
@@ -89,12 +110,16 @@ for (const t of [PL, EN]) {
       const headings = await page
         .getByRole('heading')
         .evaluateAll((all) => all.map((one) => ({ tag: one.tagName, text: one.textContent })));
-      expect(headings.slice(0, 4).map(({ text }) => text)).toEqual(t.headings);
+      // Pełna lista: sekcji pytań nie ma.
+      expect(headings.map(({ text }) => text)).toEqual(t.headings);
       expect(headings.map(({ tag }) => tag)).toEqual(['H1', ...headings.slice(1).map(() => 'H2')]);
       for (const text of [t.tagline, ...t.texts]) {
         await expect(page.getByRole('main')).toContainText(text);
       }
       expect(await page.locator('main img:not([alt]), main img[alt=""]').count()).toBe(0);
+
+      await expect(footer(page)).toHaveText(`Osada${new Date().getFullYear()}`);
+      await expect(footer(page).getByRole('link')).toHaveCount(0);
 
       await expect(page).toHaveTitle('Osada');
       const meta = (name: string) =>
@@ -132,9 +157,36 @@ test('zalogowany gracz ma na górze i na dole wejście do gry i wylogowanie', as
   await expect(link(page, PL.register)).toHaveCount(0);
   await expect(link(page, PL.logIn)).toHaveCount(0);
 
-  await button(page, 'Wyloguj się').last().click();
+  await expect(banner(page).getByRole('link', { name: 'Wejdź do gry' })).toBeVisible();
+  await banner(page).getByRole('button', { name: 'Wyloguj się' }).click();
   await expect(link(page, PL.logIn)).toHaveCount(2, SLOW);
   await expect(link(page, 'Wejdź do gry')).toHaveCount(0);
+});
+
+test('przełącznik języka jest w nagłówku, a na innych stronach w rogu', async ({ page }) => {
+  const switcher = page.getByRole('form', { name: 'Język' });
+  for (const [name, path] of [
+    [PL.logIn, '/login'],
+    [PL.register, '/register'],
+  ] as const) {
+    await page.goto('/');
+    await expect(switcher).toHaveCount(1);
+    await expect(banner(page).getByRole('form', { name: 'Język' })).toBeVisible();
+
+    await banner(page).getByRole('link', { name, exact: true }).click();
+    await expect(page).toHaveURL(path, SLOW);
+    await expect(banner(page)).toHaveCount(0);
+    await expect(footer(page)).toHaveCount(0);
+    await expect(switcher).toHaveCount(1);
+    const box = await switcher.boundingBox();
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(box?.y).toBe(12);
+    expect(width - (box?.x ?? 0) - (box?.width ?? 0)).toBeCloseTo(16, 0);
+
+    await page.goBack();
+    await expect(banner(page).getByRole('form', { name: 'Język' })).toBeVisible(SLOW);
+    await expect(switcher).toHaveCount(1);
+  }
 });
 
 test('film rusza sam, staje poza ekranem, a pauza gracza trwa', async ({ page }) => {
@@ -192,6 +244,90 @@ test('poniżej 1280 px jest komunikat, a film się nie pobiera', async ({ page }
 
 test.describe('ograniczone animacje', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  test('cała treść trzyma te same krawędzie w każdej szerokości okna', async ({ page }) => {
+    await page.goto('/');
+    const section = (name: string) => page.getByRole('region', { name, exact: true });
+    const images = page.locator('main button[aria-haspopup="dialog"]');
+    // Lewa krawędź pierwszego elementu i prawa ostatniego.
+    const rows = {
+      nagłówek: [banner(page).getByRole('link').first(), banner(page).getByRole('link').last()],
+      wideo: [page.locator('.ui-screen'), page.locator('.ui-screen')],
+      fabuła: [section('Zima, która się zasiedziała'), section('Zima, która się zasiedziała')],
+      kroki: [page.locator('main ol > li').first(), page.locator('main ol > li').last()],
+      galeria: [images.first(), images.nth(2)],
+      zachęta: [section('Chata stoi otworem'), section('Chata stoi otworem')],
+      stopka: [footer(page).locator('> div'), footer(page).locator('> div')],
+    };
+
+    for (const width of [1280, 1920, 3000]) {
+      await page.setViewportSize({ width, height: 720 });
+      const { client, scroll } = await page.evaluate(() => ({
+        client: document.documentElement.clientWidth,
+        scroll: document.documentElement.scrollWidth,
+      }));
+      expect(client, 'pasek przewijania jest widoczny').toBeLessThan(width);
+      expect(scroll, `bez przewijania w bok przy ${width}`).toBe(client);
+
+      const left = (client - 1200) / 2;
+      for (const [name, [first, last]] of Object.entries(rows)) {
+        const start = await first?.boundingBox();
+        const end = await last?.boundingBox();
+        const message = `${name} przy ${width}`;
+        expect(Math.abs((start?.x ?? 0) - left), message).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs((end?.x ?? 0) + (end?.width ?? 0) - left - 1200),
+          message,
+        ).toBeLessThanOrEqual(1);
+      }
+      for (const bar of [banner(page), footer(page)]) {
+        expect((await bar.boundingBox())?.width).toBe(client);
+      }
+    }
+  });
+
+  test('nagłówek zostaje przy przewijaniu i nie zasłania fokusu', async ({ page }) => {
+    await page.goto('/');
+    await scrollAway(page);
+    await expect(banner(page)).toBeInViewport({ ratio: 1 });
+    expect((await banner(page).boundingBox())?.y).toBe(0);
+    await banner(page).getByRole('link', { name: 'Osada', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+
+    /** Przechodzi klawiszem całą treść; zwraca nazwy elementów i te, które zasłania nagłówek. */
+    const walk = async (key: string) => {
+      const seen: string[] = [];
+      const covered: string[] = [];
+      for (let presses = 0; presses < 40; presses++) {
+        await page.keyboard.press(key);
+        const focus = await page.evaluate(() => {
+          const element = document.activeElement;
+          if (!element?.closest('main')) return null;
+          const bar = document.querySelector('header')?.getBoundingClientRect();
+          const box = element.getBoundingClientRect();
+          return {
+            name: element.getAttribute('aria-label') ?? element.textContent ?? '',
+            covered: box.top < (bar?.bottom ?? 0),
+          };
+        });
+        if (focus) {
+          seen.push(focus.name);
+          if (focus.covered) covered.push(focus.name);
+        } else if (seen.length > 0) break;
+      }
+      return { seen, covered };
+    };
+
+    const down = await walk('Tab');
+    // Film, galeria i dwa przyciski na dole.
+    expect(down.seen.length).toBeGreaterThanOrEqual(7);
+    expect(down.covered).toEqual([]);
+    await link(page, PL.register).last().focus();
+    await page.keyboard.press('Tab');
+    const up = await walk('Shift+Tab');
+    expect(up.seen.length).toBeGreaterThanOrEqual(7);
+    expect(up.covered).toEqual([]);
+  });
 
   test('film czeka na przycisk i dopiero wtedy się pobiera', async ({ page }) => {
     await page.goto('/');
