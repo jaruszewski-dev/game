@@ -10,6 +10,8 @@ const FOLLOW_SPEED = 18;
 /** Bliżej niż tyle widok staje dokładnie w celu. */
 const SNAP_DISTANCE = 0.002;
 const LEFT_BUTTON = 1;
+/** Krok kółka zmienia odległość o ok. 10%: od startu do całej mapy 24×24 jest ich dziewięć. */
+const ZOOM_SPEED = 2;
 /** `MapControls` zajmuje się tylko kółkiem. */
 const NO_BUTTONS = {};
 
@@ -153,6 +155,7 @@ export function GameCameraControls({
       enablePan={false}
       enableRotate={false}
       enableDamping={false}
+      zoomSpeed={ZOOM_SPEED}
       minDistance={minDistance}
       maxDistance={maxDistance}
       minPolarAngle={GAME_VIEW.polarAngle}

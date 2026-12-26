@@ -210,7 +210,7 @@ test.describe('pl', () => {
     expect(near).toBeLessThan(200);
 
     const span = await tileSpan();
-    // Ząbek kółka oddala o 5%, a przeglądarka łączy ząbki z jednej klatki, więc prawdziwą myszą
+    // Ząbek kółka oddala o ok. 10%, a przeglądarka łączy ząbki z jednej klatki, więc prawdziwą myszą
     // trwałoby to bardzo długo. Z zapasem: kamera staje na największym oddaleniu, około 90 zamiast 27.
     await page.locator('canvas').evaluate((canvas) => {
       for (let notch = 0; notch < 40; notch++) {
