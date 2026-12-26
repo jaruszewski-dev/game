@@ -1,4 +1,7 @@
-/* Kursory w motywie: jedyne miejsce, w którym się je definiuje. Obrazki mają 32×32 px. */
+/*
+ * Kursory w motywie: jedyne miejsce, w którym się je definiuje. Obrazki mają 32×32 px.
+ * Zmiennych używaj tylko w arkuszu stylów: w atrybucie `style` adres obrazka liczy się od strony.
+ */
 :root {
   --cursor-image-mitten-open: url("./assets/cursor-mitten-open.svg");
   --cursor-image-mitten-half: url("./assets/cursor-mitten-half.svg");

@@ -32,7 +32,13 @@ const BUTTON_STATES = [
   { state: 'disabled', props: { disabled: true } },
 ] as const;
 
-const CURSORS = ['arrow', 'finger', 'mitten-open', 'mitten-half', 'mitten-closed'] as const;
+const CURSORS = [
+  { name: 'arrow', className: 'cursor-(--cursor-arrow)' },
+  { name: 'finger', className: 'cursor-(--cursor-finger)' },
+  { name: 'mitten-open', className: 'cursor-(--cursor-mitten-open)' },
+  { name: 'mitten-half', className: 'cursor-(--cursor-mitten-half)' },
+  { name: 'mitten-closed', className: 'cursor-(--cursor-mitten-closed)' },
+] as const;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -414,12 +420,8 @@ export default function UiPreviewPage() {
 
         <Section title={t('sections.cursors')}>
           <ul className="grid grid-cols-5 gap-4 text-center">
-            {CURSORS.map((name) => (
-              <li
-                key={name}
-                className="rounded-xl bg-cream px-2 py-8"
-                style={{ cursor: `var(--cursor-${name})` }}
-              >
+            {CURSORS.map(({ name, className }) => (
+              <li key={name} className={`rounded-xl bg-cream px-2 py-8 ${className}`}>
                 {t(`cursors.${name}`)}
               </li>
             ))}
