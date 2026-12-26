@@ -1,3 +1,4 @@
+import { createFarmState } from '@osada/game-core';
 import type { TilePosition } from '@osada/game-data';
 import type { ThreeEvent } from '@react-three/fiber';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,9 +7,9 @@ import { createTilePointer } from './tile-pointer';
 type Screen = readonly [x: number, y: number];
 type Ground = readonly [x: number, z: number];
 
-const AREAS = [{ x: 0, y: 0, width: 32, height: 32 }];
+const AREAS = createFarmState(0).unlockedAreas;
 const PRESS: Screen = [400, 300];
-const TILE: Ground = [7.3, 23.8];
+const TILE: Ground = [4.3, 20.8];
 
 const onHover = vi.fn<(tile: TilePosition | null) => void>();
 const onSelect = vi.fn<(tile: TilePosition | null) => void>();
@@ -54,18 +55,26 @@ describe('wybór pola', () => {
   it('kliknięcie wybiera pole pod kursorem', () => {
     press();
     release(PRESS);
-    expect(onSelect.mock.calls).toEqual([[{ x: 7, y: 24 }]]);
+    expect(onSelect.mock.calls).toEqual([[{ x: 4, y: 21 }]]);
   });
 
   it('kliknięcie poza mapą czyści wybór', () => {
     for (const ground of [
       [-0.6, 5],
-      [5, 31.6],
+      [23.6, 5],
+      [5, -0.6],
+      [5, 23.6],
     ] as const) {
       press(PRESS, ground);
       release(PRESS, ground);
     }
-    expect(onSelect.mock.calls).toEqual([[null], [null]]);
+    expect(onSelect.mock.calls).toEqual([[null], [null], [null], [null]]);
+  });
+
+  it('ostatnie pole mapy, (23, 23), da się wybrać aż po krawędź', () => {
+    press(PRESS, [23.4, 23.4]);
+    release(PRESS, [23.4, 23.4]);
+    expect(onSelect.mock.calls).toEqual([[{ x: 23, y: 23 }]]);
   });
 
   it('drgnięcie ręki do 4 px to nadal kliknięcie', () => {
@@ -133,8 +142,8 @@ describe('podświetlenie pod kursorem', () => {
   });
 
   it('znika poza mapą i po zejściu kursora z terenu', () => {
-    hover([31.4, 3]);
-    hover([31.6, 3]);
+    hover([23.4, 3]);
+    hover([23.6, 3]);
     expect(onHover).toHaveBeenLastCalledWith(null);
     hover([3, 3]);
     pointer.onPointerOut(eventAt<PointerEvent>(PRESS, [3, 3], 0));

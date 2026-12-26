@@ -20,7 +20,7 @@ const at = (minutes: number): number => T0 + minutes * MINUTE;
 const TALL_GRASS: FarmObject = { id: 1, type: 'obstacle', obstacleId: 'tallGrass', x: 3, y: 5 };
 const BUSH: FarmObject = { id: 2, type: 'obstacle', obstacleId: 'bush', x: 5, y: 3 };
 const DEAD_TREE: FarmObject = { id: 3, type: 'obstacle', obstacleId: 'deadTree', x: 0, y: 0 };
-const SMALL_TREE: FarmObject = { id: 4, type: 'obstacle', obstacleId: 'smallTree', x: 31, y: 31 };
+const SMALL_TREE: FarmObject = { id: 4, type: 'obstacle', obstacleId: 'smallTree', x: 23, y: 23 };
 const LARGE_TREE: FarmObject = { id: 5, type: 'obstacle', obstacleId: 'largeTree', x: 3, y: 3 };
 const OBJECTS = [TALL_GRASS, BUSH, DEAD_TREE, SMALL_TREE, LARGE_TREE];
 const EMPTY_TILE = { x: 5, y: 5 };
@@ -139,8 +139,8 @@ describe('oczyszczanie: przebieg', () => {
     const state = farm({
       objects: [bush, TALL_GRASS],
       unlockedAreas: [
-        { x: 0, y: 0, width: 32, height: 32 },
-        { x: -32, y: -32, width: 32, height: 32 },
+        { x: 0, y: 0, width: 24, height: 24 },
+        { x: -24, y: -24, width: 24, height: 24 },
       ],
     });
     expect(settleFarm(run(state, T0, clear(bush)), at(2.5)).objects).toEqual([TALL_GRASS]);
@@ -215,9 +215,9 @@ describe('oczyszczanie: odmowy', () => {
 
   it.each([
     { x: -1, y: 5 },
-    { x: 32, y: 5 },
+    { x: 24, y: 5 },
     { x: 5, y: -1 },
-    { x: 5, y: 32 },
+    { x: 5, y: 24 },
   ])('pole poza mapą ($x, $y)', (tile) => {
     expectRejection(farm(), tile, 'tileLocked');
   });
@@ -248,7 +248,7 @@ describe('oczyszczanie: kolejność sprawdzania', () => {
   it('queueFull przed tileBusy, tileLocked i noObstacle', () => {
     const state = run(full, T0, clear(TALL_GRASS));
     expectRejection(state, TALL_GRASS, 'queueFull');
-    expectRejection(state, { x: 32, y: 0 }, 'queueFull');
+    expectRejection(state, { x: 24, y: 0 }, 'queueFull');
     expectRejection(state, EMPTY_TILE, 'queueFull');
   });
 
@@ -256,12 +256,36 @@ describe('oczyszczanie: kolejność sprawdzania', () => {
     const state = run(farm(withEnergy(1)), T0, clear(TALL_GRASS));
     expect(state.energy.value).toBe(0);
     expectRejection(state, TALL_GRASS, 'tileBusy');
-    expectRejection(state, { x: 32, y: 0 }, 'tileLocked');
+    expectRejection(state, { x: 24, y: 0 }, 'tileLocked');
     expectRejection(state, EMPTY_TILE, 'noObstacle');
   });
 });
 
 describe('zablokowane pole', () => {
+  it('nowa farma: pola 0-23 są dostępne, a pierwsze za każdą krawędzią już nie', () => {
+    const state = createFarmState(T0);
+    const locked: string[] = [];
+    for (let y = -1; y <= 24; y++) {
+      for (let x = -1; x <= 24; x++) {
+        const result = applyCommand(state, { type: 'till', x, y }, T0);
+        if (!result.ok && result.error === 'tileLocked') locked.push(`${x},${y}`);
+      }
+    }
+    const outside = Array.from({ length: 26 * 26 }, (_, i) => ({
+      x: (i % 26) - 1,
+      y: Math.floor(i / 26) - 1,
+    })).filter(({ x, y }) => x === -1 || x === 24 || y === -1 || y === 24);
+    expect(outside).toHaveLength(100);
+    expect(locked).toEqual(outside.map(({ x, y }) => `${x},${y}`));
+  });
+
+  it('nowa farma: przeszkodę z rogu (23, 23) można oczyścić', () => {
+    const state = createFarmState(T0);
+    const settled = settleFarm(run(state, T0, clear({ x: 23, y: 23 })), T0 + DAY);
+    expect(settled.objects).toHaveLength(state.objects.length - 1);
+    expect(settled.objects).not.toContainEqual(expect.objectContaining({ x: 23, y: 23 }));
+  });
+
   it('silnik odrzuca każdą czynność, zanim zapyta jej definicję', () => {
     const prepare = vi.fn<ActionDefinition['prepare']>((state) => ({
       ok: true,
@@ -273,9 +297,9 @@ describe('zablokowane pole', () => {
       actions: { probe: { prepare, finish: (state) => state } },
       instant: {},
     });
-    const result = rules.applyCommand(farm(), { type: 'probe', x: 32, y: 0 }, T0);
+    const result = rules.applyCommand(farm(), { type: 'probe', x: 24, y: 0 }, T0);
     expect(result).toEqual({ ok: false, error: 'tileLocked' });
     expect(prepare).not.toHaveBeenCalled();
-    expect(rules.applyCommand(farm(), { type: 'probe', x: 31, y: 0 }, T0).ok).toBe(true);
+    expect(rules.applyCommand(farm(), { type: 'probe', x: 23, y: 0 }, T0).ok).toBe(true);
   });
 });

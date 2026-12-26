@@ -12,7 +12,8 @@ import {
 } from './grid';
 import { terrainHeight } from './terrain';
 
-const SIZES = [24, 32];
+/** Mapa startowa i większa: widok ma wynikać z rozmiaru. */
+const SIZES = [START_MAP_SIZE, 40];
 const ASPECTS = [1, 16 / 9, 21 / 9];
 const GROUND = new Plane(new Vector3(0, 1, 0), 0);
 const degrees = (value: number) => (value * Math.PI) / 180;
@@ -154,8 +155,8 @@ describe('widok początkowy', () => {
 });
 
 describe('punkt ziemi pod kursorem', () => {
-  const bounds = mapBounds(32);
-  const target = { x: 9, z: 21 };
+  const bounds = mapBounds(START_MAP_SIZE);
+  const target = { x: 6, z: 18 };
   const distances = [14, 27, gameCamera(bounds).maxDistance];
 
   it('na środku ekranu to cel kamery', () => {
@@ -195,9 +196,9 @@ describe('punkt ziemi pod kursorem', () => {
 });
 
 describe('przesuwanie widoku', () => {
-  const bounds = mapBounds(32);
+  const bounds = mapBounds(START_MAP_SIZE);
   const aspect = 16 / 9;
-  const start = { x: 16, z: 16 };
+  const start = { x: 12, z: 12 };
 
   /** Cel kamery, przy którym punkt chwycony w `from` trafia pod `to`. */
   function pan(from: { x: number; y: number }, to: { x: number; y: number }, distance: number) {
@@ -249,8 +250,8 @@ describe('zoom kółkiem i gładzikiem', () => {
     expect(zoom(deltaY, deltaMode)).toBeCloseTo(1 / 0.9);
   });
 
-  it('dziewięć ząbków oddala od startu do całej mapy 24', () => {
-    const { maxDistance } = gameCamera(mapBounds(24));
+  it('dziewięć ząbków oddala od startu do całej mapy startowej', () => {
+    const { maxDistance } = gameCamera(mapBounds(START_MAP_SIZE));
     expect(GAME_VIEW.distance * zoom(100) ** 8).toBeLessThan(maxDistance);
     expect(GAME_VIEW.distance * zoom(100) ** 9).toBeGreaterThan(maxDistance);
   });
