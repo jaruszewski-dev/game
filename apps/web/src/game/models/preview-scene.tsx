@@ -1,6 +1,7 @@
 'use client';
 
 import { Html } from '@react-three/drei';
+import type { CameraView } from '../scene/camera-limits';
 import type { GroundBounds } from '../scene/grid';
 import { SceneCanvas } from '../scene/scene-canvas';
 import { ModelInstances } from './model-instances';
@@ -20,6 +21,8 @@ type PreviewSceneProps = {
   rows: readonly PreviewRow[];
   /** Odległość między środkami sąsiednich modeli. */
   spacing?: { x: number; z: number };
+  /** Ustawienie kamery; domyślnie na wprost, z odległości zależnej od odstępów. */
+  view?: CameraView;
 };
 
 /** Każdy model w osobnym rzędzie, warianty i etapy obok siebie. */
@@ -27,6 +30,7 @@ export default function PreviewScene({
   label,
   rows,
   spacing = DEFAULT_SPACING,
+  view = { distance: 13 * (spacing.x / DEFAULT_SPACING.x) ** 0.5, polarAngle: 0.92, azimuth: 0 },
 }: PreviewSceneProps) {
   const columns = Math.max(...rows.map(({ cells }) => cells.length));
   const width = (columns - 1) * spacing.x;
@@ -43,7 +47,7 @@ export default function PreviewScene({
       label={label}
       bounds={bounds}
       target={{ x: width / 2 - 0.4, z: depth / 2 + 0.4 }}
-      view={{ distance: 13 * (spacing.x / DEFAULT_SPACING.x) ** 0.5, polarAngle: 0.92, azimuth: 0 }}
+      view={view}
     >
       {rows.map(({ name, cells }, row) => {
         const z = depth - row * spacing.z;

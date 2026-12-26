@@ -36,6 +36,11 @@ const SETS = [
     names: ['Chata', 'Płot', 'Drewno na opał', 'Studnia'],
     captions: { 1: 4, 2: 3, 3: 1 },
   },
+  {
+    link: 'Gospodarstwo',
+    names: ['Domek gracza', 'Pickup'],
+    captions: { 1: 2 },
+  },
 ];
 
 /** Rozmiar obrazu PNG rośnie z liczbą szczegółów: puste tło zajmuje ułamek narysowanej sceny. */
