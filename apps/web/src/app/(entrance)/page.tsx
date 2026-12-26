@@ -4,10 +4,14 @@ import { getSession } from '../../auth/server';
 import { EntryActions } from '../../components/landing/entry-actions';
 import { Gallery } from '../../components/landing/gallery';
 import { galleryItems } from '../../components/landing/gallery-items';
+import { HeaderActions } from '../../components/landing/header-actions';
 import { HeroVideo } from '../../components/landing/hero-video';
+import { LanguageSwitcher } from '../../components/language-switcher';
+import { BrandLink } from '../../components/ui/brand-link';
 import { GameWindow } from '../../components/ui/game-window';
 import { Icon } from '../../components/ui/icon';
 import { ImageFrame } from '../../components/ui/image-frame';
+import { PageBar } from '../../components/ui/page-bar';
 import { SignHeading } from '../../components/ui/sign-heading';
 import type { Locale } from '../../i18n/locale';
 
@@ -19,7 +23,6 @@ const STEPS = [
   { key: 'harvest', image: 'harvest' },
   { key: 'sell' },
 ] as const;
-const QUESTIONS = ['cost', 'platform', 'install', 'multiplayer', 'languages'] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();
@@ -57,113 +60,105 @@ export default async function HomePage() {
   const t = await getTranslations();
 
   return (
-    <main className="flex flex-col items-center gap-32 pb-32">
-      {/* Poniżej 1280 px strony nie widać, więc i kadru nie trzeba. */}
-      <link
-        rel="preload"
-        as="image"
-        href={POSTER}
-        fetchPriority="high"
-        media="(min-width: 1280px)"
-      />
-      <div className="flex w-full flex-col items-center gap-14 pt-12">
-        <GameWindow
-          title={t('common.title')}
-          headingLevel={1}
-          className="ui-hanging-sign ui-title-sign w-[680px]"
-        >
-          <div className="flex flex-col gap-6 text-center">
-            <p className="text-lg">{t('common.tagline')}</p>
-            <EntryActions loggedIn={loggedIn} />
-          </div>
-        </GameWindow>
-        <HeroVideo
-          src="/video/game.mp4"
-          poster={POSTER}
-          label={t('home.video.label')}
-          playLabel={t('home.video.play')}
-          pauseLabel={t('home.video.pause')}
-        />
-      </div>
+    <>
+      <PageBar as="header">
+        <h1>
+          <BrandLink href="#top">{t('common.title')}</BrandLink>
+        </h1>
+        <div className="flex items-center gap-4">
+          <LanguageSwitcher className="mr-4" />
+          <HeaderActions loggedIn={loggedIn} />
+        </div>
+      </PageBar>
 
-      <div className="w-[1200px]">
-        <GameWindow title={t('home.story.title')} className="w-[720px]">
-          <div className="flex flex-col gap-5 text-lg leading-relaxed">
+      <main className="ui-container flex flex-col items-center gap-24 pb-28">
+        {/* Poniżej 1280 px strony nie widać, więc i kadru nie trzeba. */}
+        <link
+          rel="preload"
+          as="image"
+          href={POSTER}
+          fetchPriority="high"
+          media="(min-width: 1280px)"
+        />
+        <div className="flex w-full flex-col gap-8 pt-8">
+          <p className="text-center font-poster text-2xl">{t('common.tagline')}</p>
+          <HeroVideo
+            src="/video/game.mp4"
+            poster={POSTER}
+            label={t('home.video.label')}
+            playLabel={t('home.video.play')}
+            pauseLabel={t('home.video.pause')}
+          />
+        </div>
+
+        <GameWindow title={t('home.story.title')} className="w-full">
+          <div className="grid grid-cols-3 gap-10 text-lg leading-relaxed">
             {STORY.map((paragraph) => (
               <p key={paragraph}>{t(`home.story.${paragraph}`)}</p>
             ))}
           </div>
         </GameWindow>
-      </div>
 
-      <section aria-labelledby="how-to-play" className="flex w-[1200px] flex-col gap-12">
-        <SignHeading id="how-to-play">{t('home.steps.title')}</SignHeading>
-        <ol className="grid grid-cols-4 gap-7">
-          {STEPS.map((step, index) => {
-            const text = <StepText>{t(`home.steps.${step.key}`)}</StepText>;
-            return (
-              <li key={step.key} className="grid">
-                {'image' in step ? (
-                  <ImageFrame
-                    src={`/gallery/${step.image}.webp`}
-                    alt={t(`home.gallery.${step.image}.alt`)}
-                    sizes="300px"
-                    badge={index + 1}
-                  >
-                    {text}
-                  </ImageFrame>
-                ) : (
-                  <ImageFrame
-                    drawing={
-                      <>
-                        <Icon name="basket" size={104} />
-                        <Icon name="coin" size={72} />
-                      </>
-                    }
-                    badge={index + 1}
-                  >
-                    {text}
-                  </ImageFrame>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+        <section aria-labelledby="how-to-play" className="flex w-full flex-col gap-12">
+          <SignHeading id="how-to-play">{t('home.steps.title')}</SignHeading>
+          <ol className="grid grid-cols-4 gap-7">
+            {STEPS.map((step, index) => {
+              const text = <StepText>{t(`home.steps.${step.key}`)}</StepText>;
+              return (
+                <li key={step.key} className="grid">
+                  {'image' in step ? (
+                    <ImageFrame
+                      src={`/gallery/${step.image}.webp`}
+                      alt={t(`home.gallery.${step.image}.alt`)}
+                      sizes="300px"
+                      badge={index + 1}
+                    >
+                      {text}
+                    </ImageFrame>
+                  ) : (
+                    <ImageFrame
+                      drawing={
+                        <>
+                          <Icon name="basket" size={104} />
+                          <Icon name="coin" size={72} />
+                        </>
+                      }
+                      badge={index + 1}
+                    >
+                      {text}
+                    </ImageFrame>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
 
-      <section aria-labelledby="gallery" className="flex w-[1200px] flex-col gap-12">
-        <SignHeading id="gallery">{t('home.gallery.title')}</SignHeading>
-        <Gallery
-          closeLabel={t('home.gallery.close')}
-          items={galleryItems(locale).map(({ src, titleKey, altKey }) => ({
-            src,
-            title: t(titleKey),
-            alt: t(altKey),
-          }))}
-        />
-      </section>
+        <section aria-labelledby="gallery" className="flex w-full flex-col gap-12">
+          <SignHeading id="gallery">{t('home.gallery.title')}</SignHeading>
+          <Gallery
+            closeLabel={t('home.gallery.close')}
+            items={galleryItems(locale).map(({ src, titleKey, altKey }) => ({
+              src,
+              title: t(titleKey),
+              alt: t(altKey),
+            }))}
+          />
+        </section>
 
-      <GameWindow title={t('home.questions.title')} className="w-[1040px]">
-        <dl className="px-2">
-          {QUESTIONS.map((question) => (
-            <div
-              key={question}
-              className="grid grid-cols-[360px_1fr] items-baseline gap-6 border-cream-deep border-b-2 py-4 first:pt-0 last:border-b-0 last:pb-0"
-            >
-              <dt className="font-poster text-lg text-red-dark">
-                {t(`home.questions.${question}.question`)}
-              </dt>
-              <dd className="text-lg">{t(`home.questions.${question}.answer`)}</dd>
-            </div>
-          ))}
-        </dl>
-      </GameWindow>
+        <GameWindow title={t('home.closing')} className="ui-centered-title w-full">
+          <div className="py-2">
+            <EntryActions loggedIn={loggedIn} />
+          </div>
+        </GameWindow>
+      </main>
 
-      <GameWindow title={t('home.closing')} className="ui-centered-title w-[680px]">
-        <div className="py-2">
-          <EntryActions loggedIn={loggedIn} />
-        </div>
-      </GameWindow>
-    </main>
+      <PageBar as="footer">
+        <p className="flex items-baseline gap-3">
+          <span className="font-poster text-lg uppercase">{t('common.title')}</span>
+          <span>{String(new Date().getFullYear())}</span>
+        </p>
+      </PageBar>
+    </>
   );
 }

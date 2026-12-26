@@ -14,7 +14,7 @@ type HeroVideoProps = {
   pauseLabel: string;
 };
 
-/** Film bez dźwięku na całą szerokość. Plik pobiera się dopiero, gdy ma grać. */
+/** Film bez dźwięku na szerokość treści. Plik pobiera się dopiero, gdy ma grać. */
 export function HeroVideo({ src, poster, label, playLabel, pauseLabel }: HeroVideoProps) {
   const video = useRef<HTMLVideoElement>(null);
   const [state, dispatch] = useReducer(playbackReducer, initialPlayback);

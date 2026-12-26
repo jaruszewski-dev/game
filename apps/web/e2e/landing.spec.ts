@@ -8,37 +8,17 @@ test.use({ locale: 'pl-PL' });
 const PL = {
   locale: 'pl-PL',
   // Kolejność sekcji ze specki 06.
-  headings: [
-    'Osada',
-    'Zima, która się zasiedziała',
-    'Jak się gra',
-    'Galeria',
-    'Pytania i wymagania',
-  ],
+  headings: ['Osada', 'Zima, która się zasiedziała', 'Jak się gra', 'Galeria'],
   tagline: 'Mróz trzyma, piec grzeje, ziemia czeka na gospodarza.',
-  texts: [
-    'Miała zostać do marca.',
-    'ceny na rynku zmieniają się co godzinę.',
-    'Nie, wystarczy konto.',
-  ],
+  texts: ['Miała zostać do marca.', 'ceny na rynku zmieniają się co godzinę.'],
   register: 'Załóż konto',
   logIn: 'Zaloguj się',
 };
 const EN: typeof PL = {
   locale: 'en-US',
-  headings: [
-    'Osada',
-    'The winter that overstayed',
-    'How to play',
-    'Gallery',
-    'Questions and requirements',
-  ],
+  headings: ['Osada', 'The winter that overstayed', 'How to play', 'Gallery'],
   tagline: 'The frost holds, the stove is warm, the land awaits its keeper.',
-  texts: [
-    'It was supposed to leave in March.',
-    'market prices change every hour.',
-    'No, an account is all you need.',
-  ],
+  texts: ['It was supposed to leave in March.', 'market prices change every hour.'],
   register: 'Create account',
   logIn: 'Log in',
 };
@@ -109,7 +89,7 @@ for (const t of [PL, EN]) {
       const headings = await page
         .getByRole('heading')
         .evaluateAll((all) => all.map((one) => ({ tag: one.tagName, text: one.textContent })));
-      expect(headings.slice(0, 5).map(({ text }) => text)).toEqual(t.headings);
+      expect(headings.slice(0, 4).map(({ text }) => text)).toEqual(t.headings);
       expect(headings.map(({ tag }) => tag)).toEqual(['H1', ...headings.slice(1).map(() => 'H2')]);
       for (const text of [t.tagline, ...t.texts]) {
         await expect(page.getByRole('main')).toContainText(text);
@@ -129,9 +109,9 @@ for (const t of [PL, EN]) {
       // Górne przyciski klika auth.spec.ts, tu dolne.
       await expect(register).toHaveCount(2);
       await expect(logIn).toHaveCount(2);
-      const questions = await page.getByRole('heading', { name: t.headings[4] }).boundingBox();
+      const gallery = await page.getByRole('heading', { name: t.headings[3] }).boundingBox();
       const bottom = await register.last().boundingBox();
-      expect(bottom?.y).toBeGreaterThan(questions?.y ?? Number.POSITIVE_INFINITY);
+      expect(bottom?.y).toBeGreaterThan(gallery?.y ?? Number.POSITIVE_INFINITY);
       await register.last().click();
       await expect(page).toHaveURL('/register', SLOW);
       await page.goto('/');
