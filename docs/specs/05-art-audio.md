@@ -22,6 +22,23 @@ Ekrany od pierwszej wersji powstają w motywie gry, nie w domyślnym wyglądzie 
 - **Czytelność:** ozdoby nie zasłaniają treści, kontrast tekstu WCAG AA, obsługa klawiaturą.
 - Ozdoby w CSS i SVG tworzonych w repo. Strona podglądu komponentów do akceptacji przez właściciela.
 
+## Pasek ekwipunku
+- 5 slotów na dole ekranu, na środku, zawsze widoczne. Zastępują listę ekwipunku z boku.
+- Slot pokazuje ikonę i liczbę sztuk; przy pełnych 30 licznik jest musztardowy. Puste sloty są widoczne.
+- Po najechaniu myszą albo ustawieniu fokusu nad slotem pojawia się opis:
+  - nasiona: energia i czas siania, czas dojrzewania, plon z grządki, XP za zbiór, bazowa cena plonu,
+  - plon: bieżąca cena na rynku i cena bazowa,
+  - w obu: liczba sztuk w slocie z 30.
+- Liczby w opisie pochodzą z danych gry i rynku, nie są wpisane w tekst.
+- Pasek i opis nie zasłaniają okien, menu pola ani komunikatów; komunikaty pojawiają się nad paskiem.
+
+### Ikony przedmiotów
+- **Plony:** modele 3D low-poly ze światłem, cieniem i ciemnym obrysem: snopek zboża, dwa ziemniaki,
+  marchew z natką, pomidor.
+- **Nasiona:** prosty, lniany worek z wierzchem i obwódką w kolorze uprawy. Na przodzie duży plon
+  w 3D, u dołu kilka rozsypanych nasion.
+- W grze to gotowe obrazki z własnych modeli, ostre na ekranach o dużej gęstości.
+
 ## Kursory
 Na wszystkich stronach i w grze kursory są w motywie, wspólne i zdefiniowane w jednym miejscu.
 
