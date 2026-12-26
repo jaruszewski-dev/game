@@ -4,6 +4,7 @@ import { CROPS, OBSTACLES, type ObstacleId } from '@osada/game-data';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { CROP_IDS } from '../crop-ids';
+import type { CameraView } from '../scene/camera-limits';
 import { SceneFrame } from '../scene/scene-frame';
 import { CROP_STAGES } from './crops';
 import {
@@ -23,7 +24,12 @@ const OBSTACLE_IDS = Object.keys(OBSTACLES) as ObstacleId[];
 /** Domyślne odstępy starczają na modele wielkości kafelka. */
 const SPACING: Partial<Record<PreviewSet, { x: number; z: number }>> = {
   settlement: { x: 4.2, z: 3.8 },
-  homestead: { x: 4.2, z: 3.8 },
+  homestead: { x: 2.8, z: 4 },
+};
+
+/** Domek i pickup oglądamy z tej samej strony co w grze, bo na wprost domek zasłania pickup. */
+const VIEW: Partial<Record<PreviewSet, CameraView>> = {
+  homestead: { distance: 11, polarAngle: (48 * Math.PI) / 180, azimuth: -Math.PI / 4 },
 };
 
 const variantsOf = (id: ModelId) => Array.from({ length: MODELS[id].variants }, (_, i) => i);
@@ -88,6 +94,7 @@ export function PreviewView({ set }: { set: PreviewSet }) {
         label={t(`modelPreview.sceneLabels.${set}`)}
         rows={rows[set]()}
         spacing={SPACING[set]}
+        view={VIEW[set]}
       />
     </SceneFrame>
   );

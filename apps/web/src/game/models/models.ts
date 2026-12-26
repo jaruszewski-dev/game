@@ -23,7 +23,7 @@ export type CropModelId = `${CropId}-${CropStage}`;
 export const SETTLEMENT_MODEL_IDS = ['fence', 'woodpile', 'well', 'cabin'] as const;
 export type SettlementModelId = (typeof SETTLEMENT_MODEL_IDS)[number];
 /** Dobytek gracza na mapie startowej: domek zajmuje 3 x 3 kafelki, pickup 2 x 3 (wzdłuż osi Z). */
-export const HOMESTEAD_MODEL_IDS = ['playerCabin', 'pickup'] as const;
+export const HOMESTEAD_MODEL_IDS = ['pickup', 'playerCabin'] as const;
 export type HomesteadModelId = (typeof HOMESTEAD_MODEL_IDS)[number];
 export type ModelId = ObstacleId | 'bed' | CropModelId | SettlementModelId | HomesteadModelId;
 
