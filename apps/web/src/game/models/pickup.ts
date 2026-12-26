@@ -61,7 +61,7 @@ function addBed(mesh: BlockBuilder): void {
     );
   }
   mesh.box(v(-0.52, 0.42, back - 0.04), v(0.52, 0.77, back + 0.02), PALETTE.pickupGreen);
-  mesh.box(v(-0.51, 0.77, back - 0.045), v(0.51, 0.82, back + 0.025), PALETTE.snow);
+  mesh.box(v(-0.6, 0.77, back - 0.045), v(0.6, 0.835, back + 0.025), PALETTE.snow);
   mesh.box(v(-0.52, 0.42, front - 0.06), v(0.52, 0.8, front), PALETTE.pickupGreen);
   mesh.box(v(-BED_HALF, 0.3, -1.48), v(BED_HALF, 0.39, -1.42), PALETTE.toolSteel);
 }
@@ -135,7 +135,7 @@ function addCab(body: BlockBuilder, glass: BlockBuilder): void {
       bottom[0] + (top[0] - bottom[0]) * t,
     ).addScaledVector(lean, CAB_BEVEL + 0.012);
   glass.face(
-    [onSlope(-0.44, 0.1), onSlope(0.44, 0.1), onSlope(0.44, 0.87), onSlope(-0.44, 0.87)],
+    [onSlope(-0.44, 0.1), onSlope(0.44, 0.1), onSlope(0.44, 0.83), onSlope(-0.44, 0.83)],
     lean,
     PALETTE.pickupGlass,
   );
