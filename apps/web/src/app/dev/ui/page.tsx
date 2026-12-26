@@ -32,6 +32,8 @@ const BUTTON_STATES = [
   { state: 'disabled', props: { disabled: true } },
 ] as const;
 
+const CURSORS = ['arrow', 'finger', 'mitten-open', 'mitten-half', 'mitten-closed'] as const;
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="rounded-2xl bg-snow-shade/90 px-8 pt-6 pb-9">
@@ -408,6 +410,20 @@ export default function UiPreviewPage() {
           <div className="flex">
             <LoadingMessage>{t('loading')}</LoadingMessage>
           </div>
+        </Section>
+
+        <Section title={t('sections.cursors')}>
+          <ul className="grid grid-cols-5 gap-4 text-center">
+            {CURSORS.map((name) => (
+              <li
+                key={name}
+                className="rounded-xl bg-cream px-2 py-8"
+                style={{ cursor: `var(--cursor-${name})` }}
+              >
+                {t(`cursors.${name}`)}
+              </li>
+            ))}
+          </ul>
         </Section>
 
         <Section title={t('sections.type')}>

@@ -1,0 +1,64 @@
+/* Kursory w motywie: jedyne miejsce, w którym się je definiuje. Obrazki mają 32×32 px. */
+:root {
+  --cursor-image-mitten-open: url("./assets/cursor-mitten-open.svg");
+  --cursor-image-mitten-half: url("./assets/cursor-mitten-half.svg");
+  --cursor-image-mitten-closed: url("./assets/cursor-mitten-closed.svg");
+
+  /* Obrazek, punkt trafienia i kursor systemowy, gdy obrazek się nie wczyta. */
+  --cursor-arrow: url("./assets/cursor-arrow.svg") 3 2, default;
+  --cursor-finger: url("./assets/cursor-finger.svg") 14 3, pointer;
+  --cursor-mitten-open: var(--cursor-image-mitten-open) 17 15, grab;
+  --cursor-mitten-half: var(--cursor-image-mitten-half) 17 15, grabbing;
+  --cursor-mitten-closed: var(--cursor-image-mitten-closed) 17 15, grabbing;
+}
+
+html {
+  cursor: var(--cursor-arrow);
+}
+
+/* Przeglądarka daje etykietom własny kursor. */
+label {
+  cursor: inherit;
+}
+
+a[href],
+button,
+select,
+option,
+summary,
+input:is([type="range"], [type="radio"], [type="checkbox"], [type="color"]),
+label:has(input:is([type="radio"], [type="checkbox"]):enabled) {
+  cursor: var(--cursor-finger);
+}
+
+:is(button, input, select, option, textarea):disabled {
+  cursor: not-allowed;
+}
+
+/* Łapka z map-cursor.ts. W trakcie przesuwania mapy wygrywa też nad przyciskami HUD. */
+:root[data-map-cursor="open"],
+:root[data-map-cursor="open"] * {
+  /* biome-ignore lint/complexity/noImportantStyles: ma wygrać z każdym komponentem */
+  cursor: var(--cursor-mitten-open) !important;
+}
+
+:root[data-map-cursor="half"],
+:root[data-map-cursor="half"] * {
+  /* biome-ignore lint/complexity/noImportantStyles: jak wyżej */
+  cursor: var(--cursor-mitten-half) !important;
+}
+
+:root[data-map-cursor="closed"],
+:root[data-map-cursor="closed"] * {
+  /* biome-ignore lint/complexity/noImportantStyles: jak wyżej */
+  cursor: var(--cursor-mitten-closed) !important;
+}
+
+/* Niewidoczne tło wczytuje łapki z góry, żeby pierwsze przesunięcie nie mignęło. */
+.map-canvas {
+  background-image:
+    var(--cursor-image-mitten-open), var(--cursor-image-mitten-half),
+    var(--cursor-image-mitten-closed);
+  background-repeat: no-repeat;
+  background-size: 0 0;
+}
