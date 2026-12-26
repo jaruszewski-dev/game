@@ -24,7 +24,7 @@ Przewijana strona w motywie z 05 (Interfejs), na tle ze śniegiem jak na ekranie
 - Cała treść, razem z wideo i zawartością nagłówka oraz stopki, mieści się w jednej wspólnej
   szerokości: najwyżej 1200 px, na środku. Sekcje trzymają się tych samych krawędzi.
   Na całą szerokość okna są tylko tło oraz paski nagłówka i stopki.
-- Pytań i odpowiedzi na razie nie ma.
+- Pytań i odpowiedzi na razie nie ma na stronie; teksty czekają niżej.
 - Przycisk logowania prowadzi do `/login`, rejestracji do `/register`.
 - Zalogowany gracz zamiast nich widzi „Wejdź do gry” i „Wyloguj się”.
 - Na razie tylko desktop: poniżej 1280 px zostaje obecny komunikat, także na stronie głównej.
@@ -89,6 +89,17 @@ EN, „The winter that overstayed”:
 | 2 | Siej: zrób grządkę i wybierz nasiona. | Sow: build a bed and pick your seeds. |
 | 3 | Zbieraj: rośliny rosną także wtedy, gdy cię nie ma. | Harvest: crops keep growing while you are away. |
 | 4 | Sprzedawaj: ceny na rynku zmieniają się co godzinę. | Sell: market prices change every hour. |
+
+### Pytania i wymagania
+Na później: na razie nie ma ich na stronie.
+
+| Pytanie | PL | EN |
+|---|---|---|
+| Ile to kosztuje? / How much does it cost? | Nic. W tej wersji gry nie ma płatności. | Nothing. This version of the game has no payments. |
+| Na czym zagram? / What can I play on? | Na komputerze, w przeglądarce, w oknie szerokim na co najmniej 1280 px. | On a computer, in a browser window at least 1280 px wide. |
+| Czy muszę coś instalować? / Do I need to install anything? | Nie, wystarczy konto. | No, an account is all you need. |
+| Czy gram z innymi? / Do I play with others? | Na razie to gra dla jednej osoby. | For now it is a single-player game. |
+| W jakich językach? / Which languages? | Po polsku i angielsku. | Polish and English. |
 
 ## Jakość
 - Tytuł, opis i obraz podglądu strony przy udostępnianiu linku.
