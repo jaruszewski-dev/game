@@ -63,7 +63,6 @@ it('specka daje komplet tekstów', () => {
 describe.each([
   ['fabuła', storyPairs],
   ['jak się gra', stepPairs],
-  ['pytania', questionPairs],
 ])('teksty strony głównej: %s', (_section, pairs) => {
   it.each(pairs)('%s', (pl, en) => {
     const keys = home('pl')
@@ -72,6 +71,13 @@ describe.each([
     expect(keys).toHaveLength(1);
     expect(Object.fromEntries(home('en'))[keys[0] ?? '']).toBe(en);
   });
+});
+
+it.each(['pl', 'en'] as const)('pytań na razie nie ma w tekstach gry (%s)', (locale) => {
+  const texts = flatten(messages[locale]).map(([, text]) => String(text));
+  const questions = questionPairs.map(([pl, en]) => (locale === 'pl' ? pl : en));
+  expect(texts).not.toHaveLength(0);
+  expect(texts.filter((text) => questions.some((question) => text.includes(question)))).toEqual([]);
 });
 
 it('nazwa gry nie jest wpisana w teksty strony, tylko w common.title', () => {
