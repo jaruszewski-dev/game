@@ -51,9 +51,22 @@ Po zmianie modeli nagrywa je od nowa jedna komenda. Wymaga `ffmpeg` i przegląda
 pnpm --filter web record:video
 ```
 
-Wynik trafia do `apps/web/public/video` i `apps/web/public/gallery`. Najlepszą jakość (1080p) daje
-ffmpeg z `libx264`; bez niego skrypt używa `libopenh264` i nagrywa w 720p. Przebieg ujęć podgląda
-się pod `/dev/video`, a pozostałe opcje są na początku `apps/web/scripts/record-video.ts`.
+Wynik trafia do `apps/web/public/video` i `apps/web/public/gallery`. Scena rysuje się w 2560×1440,
+a mniejsze rozdzielczości powstają z tego samego bezstratnego filmu. Każda ma trzy pliki:
+
+| Plik | Co to jest |
+|---|---|
+| `game-<wysokość>p.av1.mp4` | AV1, 10 bitów |
+| `game-<wysokość>p.h264.mp4` | zapasowy H.264 |
+| `poster-<wysokość>p.webp` | pierwsza klatka |
+
+`ffmpeg` musi mieć `libsvtav1` i `libopenh264`. Skrypt zaczyna od jakości zapisanej w `VERSIONS`
+i pogarsza ją, aż plik zmieści się w limicie ze specki. Kodowanie trwa dłużej niż nagrywanie,
+a repozytorium pamięta każdą wersję plików, więc commituj je dopiero, gdy jakość jest ustalona.
+Próby kodowania bez nagrywania od nowa: najpierw `KEEP_FRAMES=1`, potem `FRAMES=plik.mkv`.
+
+Przebieg ujęć podgląda się pod `/dev/video`, a pozostałe opcje są na początku
+`apps/web/scripts/record-video.ts`.
 
 ## Dźwięki
 Efekty i muzyka powstają w kodzie (`apps/web/src/game/sound`). Odsłuch pod `/dev/sound`, a pliki
