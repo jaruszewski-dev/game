@@ -65,9 +65,9 @@ const H264: Format = {
 
 /** Rozdzielczości i limity ze specki; `quality` to najlepsza jakość, od której zaczynamy próby. */
 const VERSIONS = [
-  { height: 720, maxBytes: 8_000_000, quality: { av1: 37, h264: 35 } },
-  { height: 1080, maxBytes: 12_000_000, quality: { av1: 37, h264: 36 } },
-  { height: 1440, maxBytes: 18_000_000, quality: { av1: 38, h264: 36 } },
+  { height: 720, maxBytes: 8_000_000, quality: { av1: 36, h264: 35 } },
+  { height: 1080, maxBytes: 12_000_000, quality: { av1: 38, h264: 36 } },
+  { height: 1440, maxBytes: 18_000_000, quality: { av1: 39, h264: 36 } },
 ] as const;
 const LOCALES = ['pl', 'en'];
 
