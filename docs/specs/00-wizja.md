@@ -9,10 +9,10 @@ i pomagając sąsiadom.
 ## Ustalone
 - Dla każdego, konto na e-mail i hasło
 - MVP solo, na razie uruchamiane lokalnie
-- 3D, cartoon low-poly, swobodna kamera
+- 3D, cartoon low-poly, kamera ze stałym kierunkiem, po skosie
 - Tylko desktop, od 1280 px szerokości
 - Polski i angielski
-- Mapa 32×32, później dokupowanie terenów
+- Mapa 24×24 na cyplu nad zamarzniętym jeziorem, później dokupowanie terenów
 
 ## DO USTALENIA
 - Fabuła: szczegóły (setting: sowiecka zima, ustalony)

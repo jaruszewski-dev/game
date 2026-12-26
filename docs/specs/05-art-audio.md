@@ -29,6 +29,18 @@ Ekrany od pierwszej wersji powstają w motywie gry, nie w domyślnym wyglądzie 
 - Pętla bez widocznego przeskoku. Formularz działa od razu, zanim tło się wczyta.
 - Nieruchomy obraz, gdy użytkownik ogranicza animacje w systemie albo tło się nie wczyta.
 
+## Otoczenie mapy
+Mapa nie leży na białej równinie i nie lewituje. Krawędzie wynikają z krajobrazu:
+
+- **Zachód i południe (przód kadru):** nieregularny, ziemisty brzeg z kamieniami, suchą trawą
+  i krzakami, niżej zamarznięte jezioro w odcieniach błękitu: pęknięcia, kry, przeręble,
+  drewniany pomost i czerwona łódka.
+- **Północ i wschód (tył kadru):** gęsta puszcza, ciemniejąca w głębi, i dwie chaty z dymem
+  z komina i światłem w oknach. Ziemia między drzewami jest ciemna, z płatami śniegu.
+- Nic w otoczeniu nie zasłania pól ani nie wygląda jak przeszkoda do usunięcia: granica mapy
+  jest czytelna, a tło spokojniejsze i ciemniejsze niż mapa.
+- Świat wypełnia cały ekran przy każdym dozwolonym położeniu kamery.
+
 ## Modele (PROPOZYCJA: generowane w kodzie)
 - Geometria budowana w three.js: trawa, krzaki, trzy rodzaje drzew, grządki, etapy wzrostu upraw.
 - Postać z prostych brył, z wymiennymi fryzurami i kolorem włosów (RGB); proste animacje w kodzie.
