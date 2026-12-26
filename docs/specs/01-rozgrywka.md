@@ -56,5 +56,17 @@ Samouczek, questy i postacie niezależne.
 - Nasiona kupuje się w sklepie do ekwipunku; sianie zużywa jedno. Plon trafia do ekwipunku.
 - Plony sprzedaje się na rynku po zmiennej cenie (zasady w 04-ekonomia).
 
+## Ekwipunek
+- 5 slotów. W slocie jest jeden rodzaj przedmiotu: nasiona albo plon jednej uprawy, najwyżej 30 sztuk.
+- Powyżej 30 sztuk ten sam przedmiot zajmuje kolejny slot.
+- Kolejność jest stała: najpierw nasiona, potem plony, w kolejności upraw. Pusty slot jest na końcu.
+- Gdy coś się nie mieści, gra odmawia z komunikatem: nie da się kupić nasion ani zlecić zbioru.
+  Nic nie przepada, bo plony nie więdną i czekają na grządce.
+- Zaplanowane i trwające czynności rezerwują miejsce: zbiór na swój plon, sianie na nasiono, które
+  wróci po anulowaniu. Dzięki temu zbiór i anulowanie zawsze się udają.
+- Farma zapisana wcześniej, której rzeczy zajmują więcej niż 5 slotów, niczego nie traci. Widać
+  wszystkie jej sloty, a dokładać można dopiero, gdy zrobi się miejsce.
+- Slot na razie tylko pokazuje opis. Sieje się z menu pola.
+
 ## Pogoda
 Zima: śnieg na ziemi i padające płatki.
