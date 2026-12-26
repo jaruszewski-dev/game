@@ -44,8 +44,8 @@ pnpm e2e
 uruchamia `pnpm e2e -- full-loop`.
 
 ## Wideo i obrazy strony głównej
-Po zmianie modeli nagrywa je od nowa jedna komenda. Wymaga `ffmpeg` i przeglądarki Playwrighta
-(`pnpm --filter web exec playwright install chromium`):
+Po zmianie modeli nagrywa je od nowa jedna komenda. Wymaga `ffmpeg`, Dockera i przeglądarki
+Playwrighta (`pnpm --filter web exec playwright install chromium`):
 
 ```sh
 pnpm --filter web record:video
@@ -60,10 +60,12 @@ a mniejsze rozdzielczości powstają z tego samego bezstratnego filmu. Każda ma
 | `game-<wysokość>p.h264.mp4` | zapasowy H.264 |
 | `poster-<wysokość>p.webp` | pierwsza klatka |
 
-`ffmpeg` musi mieć `libsvtav1` i `libopenh264`. Skrypt zaczyna od jakości zapisanej w `VERSIONS`
-i pogarsza ją, aż plik zmieści się w limicie ze specki. Kodowanie trwa dłużej niż nagrywanie,
-a repozytorium pamięta każdą wersję plików, więc commituj je dopiero, gdy jakość jest ustalona.
-Próby kodowania bez nagrywania od nowa: najpierw `KEEP_FRAMES=1`, potem `FRAMES=plik.mkv`.
+`ffmpeg` musi mieć `libsvtav1`, a Docker musi działać: H.264 koduje `libx264` z kontenera, więc nie
+trzeba go instalować. Skrypt dobiera jakość tak, żeby pliki zmieściły się w limicie ze specki.
+Kodowanie trwa dłużej niż nagrywanie, a repozytorium pamięta każdą wersję plików, więc commituj je
+dopiero, gdy jakość jest ustalona.
+Próby kodowania bez nagrywania od nowa: najpierw `KEEP_FRAMES=1`, potem `FRAMES=plik.mkv`,
+a `ONLY=h264` lub `ONLY=av1` ogranicza je do jednego formatu.
 
 Przebieg ujęć podgląda się pod `/dev/video`, a pozostałe opcje są na początku
 `apps/web/scripts/record-video.ts`.

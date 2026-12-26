@@ -3,18 +3,19 @@
  *
  *   pnpm --filter web record:video
  *
- * Potrzebuje ffmpeg z libsvtav1 i libopenh264 oraz przeglądarki Playwrighta
- * (`playwright install chromium`). Sam uruchamia i zatrzymuje serwer. Zmienne:
+ * Potrzebuje ffmpeg z libsvtav1, Dockera i przeglądarki Playwrighta (`playwright install chromium`).
+ * H.264 koduje libx264 w kontenerze z `x264.Dockerfile`. Sam uruchamia i zatrzymuje serwer. Zmienne:
  *   PORT=3000            port serwera
  *   KEEP_FRAMES=1        zostawia bezstratny film w node_modules/.cache/record-video/frames.mkv
  *   FRAMES=plik.mkv      koduje wideo i plakaty z takiego filmu, bez nagrywania od nowa
+ *   ONLY=h264            koduje tylko ten format, `av1` albo `h264`
  *   SOFTWARE_GL=1        rysowanie bez karty graficznej (wielokrotnie wolniejsze)
  */
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Browser, chromium, type Page } from '@playwright/test';
 
@@ -31,45 +32,15 @@ const workDir = `${app}node_modules/.cache/record-video`;
 const port = Number(process.env.PORT || 3000);
 const origin = `http://localhost:${port}`;
 
-type Format = {
-  name: string;
-  pixels: string;
-  /** Mniejsza liczba `quality` to lepszy obraz i większy plik. */
-  encoder: (quality: number, maxBytes: number) => readonly string[];
-};
-
-const AV1: Format = {
-  name: 'av1',
-  // 10 bitów: gładkie przejścia barw na niebie i śniegu bez pasów.
-  pixels: 'yuv420p10le',
-  // biome-ignore format: argumenty parami
-  encoder: (quality) => [
-    '-c:v', 'libsvtav1', '-preset', '3', '-crf', String(quality), '-g', String(FRAMES),
-    // `variance-boost` pilnuje gładkich miejsc, czyli śniegu i podmuchów.
-    '-svtav1-params', 'tune=0:lp=4:enable-variance-boost=1:variance-boost-strength=2',
-  ],
-};
-const H264: Format = {
-  name: 'h264',
-  pixels: 'yuv420p',
-  // Wąski zakres kwantyzacji. Przy samym bitrate libopenh264 rozmywa podmuchy śniegu w bloki,
-  // bo nie wie z góry, że będą trudne.
-  // biome-ignore format: argumenty parami
-  encoder: (quality, maxBytes) => [
-    '-c:v', 'libopenh264', '-profile:v', 'high', '-slices', '1', '-g', String(FRAMES),
-    '-rc_mode', 'bitrate', '-b:v', String(Math.round((0.96 * maxBytes * 8 * VIDEO.fps) / FRAMES)),
-    '-qmin', String(quality - 4), '-qmax', String(quality),
-    '-bsf:v', 'filter_units=remove_types=6',
-  ],
-};
-
-/** Rozdzielczości i limity ze specki; `quality` to najlepsza jakość, od której zaczynamy próby. */
+/** Rozdzielczości i limity ze specki; `crf` to najlepsza jakość AV1, od której zaczynamy próby. */
 const VERSIONS = [
-  { height: 720, maxBytes: 8_000_000, quality: { av1: 36, h264: 35 } },
-  { height: 1080, maxBytes: 12_000_000, quality: { av1: 38, h264: 36 } },
-  { height: 1440, maxBytes: 18_000_000, quality: { av1: 39, h264: 36 } },
+  { height: 720, maxBytes: 8_000_000, crf: 36 },
+  { height: 1080, maxBytes: 12_000_000, crf: 38 },
+  { height: 1440, maxBytes: 18_000_000, crf: 39 },
 ] as const;
+type Version = (typeof VERSIONS)[number];
 const LOCALES = ['pl', 'en'];
+const X264_IMAGE = 'osada-x264';
 
 const ffmpeg = (args: readonly string[]) =>
   execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], {
@@ -131,29 +102,86 @@ async function recordFrames(page: Page, target: string) {
 
 const scale = (height: number) => `scale=-2:${height}:flags=lanczos+accurate_rnd+full_chroma_int`;
 
+const input = (source: string, height: number, pixels: string) => [
+  ...['-i', source, '-an', '-sn', '-dn', '-vf'],
+  `${scale(height)}:out_color_matrix=bt709:out_range=tv,format=${pixels},setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv`,
+];
+/** Bez metadanych w pojemniku; `faststart` pozwala grać przed pobraniem całości. */
+// biome-ignore format: argumenty parami
+const CLEAN_MP4 = [
+  '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact',
+  '-metadata:s:v', 'encoder=', '-movflags', '+faststart',
+];
+
+function fits(target: string, maxBytes: number, setting: string) {
+  const { size } = statSync(target);
+  console.log(`${basename(target)}, ${setting}: ${(size / 1e6).toFixed(2)} MB`);
+  return size <= maxBytes;
+}
+
 /** Pogarsza jakość po jednym stopniu, aż plik zmieści się w limicie. */
-function encodeVideo(
-  source: string,
-  height: number,
-  format: Format,
-  startQuality: number,
-  maxBytes: number,
-) {
-  const target = `${publicDir}/video/game-${height}p.${format.name}.mp4`;
-  for (let quality = startQuality; quality <= 51; quality++) {
+function encodeAv1(source: string, { height, maxBytes, crf }: Version) {
+  const target = `${publicDir}/video/game-${height}p.av1.mp4`;
+  for (let quality = crf; quality <= 63; quality++) {
     // biome-ignore format: argumenty parami
     ffmpeg([
-      '-i', source, '-an', '-sn', '-dn',
-      '-vf', `${scale(height)}:out_color_matrix=bt709:out_range=tv,format=${format.pixels},`
-        + 'setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv',
-      ...format.encoder(quality, maxBytes),
-      // Bez nazwy i ustawień kodera w pliku.
-      '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact',
-      '-metadata:s:v', 'encoder=', '-movflags', '+faststart', target,
+      // 10 bitów: gładkie przejścia barw na niebie i śniegu bez pasów.
+      ...input(source, height, 'yuv420p10le'),
+      '-c:v', 'libsvtav1', '-preset', '3', '-crf', String(quality), '-g', String(FRAMES),
+      // `variance-boost` pilnuje gładkich miejsc, czyli śniegu i podmuchów.
+      '-svtav1-params', 'tune=0:lp=4:enable-variance-boost=1:variance-boost-strength=2',
+      ...CLEAN_MP4, target,
     ]);
-    const { size } = statSync(target);
-    console.log(`${height}p ${format.name}, jakość ${quality}: ${(size / 1e6).toFixed(2)} MB`);
-    if (size <= maxBytes) return;
+    if (fits(target, maxBytes, `crf ${quality}`)) return;
+  }
+  throw new Error(`${target} nie mieści się w ${maxBytes} bajtach`);
+}
+
+/** Od razu, bo nagrywanie trwa, a bez Dockera nie byłoby czym zakodować H.264. */
+function buildX264() {
+  try {
+    execFileSync('docker', ['info'], { stdio: 'ignore' });
+  } catch {
+    throw new Error(
+      'Docker nie działa, a kodowanie H.264 go potrzebuje. Uruchom go i spróbuj znowu.',
+    );
+  }
+  execFileSync('docker', ['build', '--quiet', '--tag', X264_IMAGE, '-'], {
+    input: readFileSync(`${app}scripts/x264.Dockerfile`),
+    stdio: ['pipe', 'ignore', 'inherit'],
+  });
+}
+
+/** Dwa przebiegi trafiają w zadany rozmiar i wiedzą z góry, że podmuchy śniegu będą trudne. */
+function encodeH264(source: string, { height, maxBytes }: Version) {
+  const name = `game-${height}p.h264.mp4`;
+  const target = `${publicDir}/video/${name}`;
+  // biome-ignore format: argumenty parami
+  const container = [
+    'run', '--rm', '--init', '--network', 'none', '--cpus', '8',
+    '--user', `${process.getuid?.()}:${process.getgid?.()}`,
+    // SELinux nie wpuszcza kontenera do cudzych plików, a zmiana ich etykiet byłaby trwała.
+    '--security-opt', 'label=disable',
+    '-v', `${source}:/frames.mkv:ro`, '-v', `${workDir}:/work`, '-v', `${publicDir}/video:/video`,
+    X264_IMAGE, '-hide_banner', '-loglevel', 'error', '-y',
+  ];
+  for (const share of [0.99, 0.98, 0.96]) {
+    const bitrate = Math.round((share * maxBytes * 8 * VIDEO.fps) / FRAMES);
+    // biome-ignore format: argumenty parami
+    const encode = [
+      ...container, ...input('/frames.mkv', height, 'yuv420p'),
+      '-c:v', 'libx264', '-preset', 'veryslow', '-tune', 'animation', '-profile:v', 'high',
+      // Więcej klatek odniesienia podnosi poziom H.264 ponad to, co grają starsze urządzenia.
+      '-refs', '4',
+      // Bez mocniejszego `aq` w białych podmuchach widać schodki.
+      '-x264-params', 'aq-mode=1:aq-strength=1.2',
+      '-b:v', String(bitrate), '-g', String(FRAMES), '-threads', '8', '-passlogfile', '/work/x264',
+    ];
+    const run = (args: readonly string[]) =>
+      execFileSync('docker', [...encode, ...args], { stdio: ['ignore', 'inherit', 'inherit'] });
+    run(['-pass', '1', '-f', 'null', '-']);
+    run(['-pass', '2', ...CLEAN_MP4, `/video/${name}`]);
+    if (fits(target, maxBytes, `${Math.round(bitrate / 1000)} kb/s`)) return;
   }
   throw new Error(`${target} nie mieści się w ${maxBytes} bajtach`);
 }
@@ -265,6 +293,8 @@ async function record(browser: Browser, target: string) {
   }
 }
 
+const only = process.env.ONLY;
+if (only !== 'av1') buildX264();
 const recorded = process.env.FRAMES && resolve(process.env.FRAMES);
 const source = recorded || `${workDir}/frames.mkv`;
 if (!recorded) rmSync(workDir, { recursive: true, force: true });
@@ -282,8 +312,8 @@ try {
 } finally {
   await browser.close();
 }
-for (const { height, maxBytes, quality } of VERSIONS) {
-  encodeVideo(source, height, AV1, quality.av1, maxBytes);
-  encodeVideo(source, height, H264, quality.h264, maxBytes);
+for (const version of VERSIONS) {
+  if (only !== 'h264') encodeAv1(source, version);
+  if (only !== 'av1') encodeH264(source, version);
 }
 if (!process.env.KEEP_FRAMES && !recorded) rmSync(workDir, { recursive: true, force: true });
