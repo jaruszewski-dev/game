@@ -46,28 +46,5 @@
       "alt": "The character creation screen: a settler with red braids and a hair colour wheel"
     }
   },
-  "questions": {
-    "title": "Questions and requirements",
-    "cost": {
-      "question": "How much does it cost?",
-      "answer": "Nothing. This version of the game has no payments."
-    },
-    "platform": {
-      "question": "What can I play on?",
-      "answer": "On a computer, in a browser window at least 1280 px wide."
-    },
-    "install": {
-      "question": "Do I need to install anything?",
-      "answer": "No, an account is all you need."
-    },
-    "multiplayer": {
-      "question": "Do I play with others?",
-      "answer": "For now it is a single-player game."
-    },
-    "languages": {
-      "question": "Which languages?",
-      "answer": "Polish and English."
-    }
-  },
   "closing": "The door is open"
 }

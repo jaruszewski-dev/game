@@ -56,6 +56,9 @@ describe('kontrast tekstu WCAG AA', () => {
     ['ink-soft', 'cream-light'],
     ['ink-soft', 'snow-shade'],
     ['red-dark', 'cream'],
+    ['red-dark', 'cream-light'],
+    ['red', 'cream'],
+    ['cream', 'navy-dark'],
     ['red-dark', 'snow-shade'],
   ])('%s na %s', (text, background) => {
     expect(contrast(rgb(text), rgb(background))).toBeGreaterThanOrEqual(4.5);

@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { BrandLink } from '../../../components/ui/brand-link';
 import { Button, ButtonLink } from '../../../components/ui/button';
 import { CostButton } from '../../../components/ui/cost-button';
 import { Counter } from '../../../components/ui/counter';
@@ -8,12 +9,14 @@ import { GameWindow } from '../../../components/ui/game-window';
 import { ICON_NAMES, Icon } from '../../../components/ui/icon';
 import { ImageFrame, ImageFrameButton } from '../../../components/ui/image-frame';
 import { LoadingMessage } from '../../../components/ui/loading-message';
+import { PageBar } from '../../../components/ui/page-bar';
 import { Panel } from '../../../components/ui/panel';
 import { ProgressBar } from '../../../components/ui/progress-bar';
 import { RangeField } from '../../../components/ui/range-field';
 import { SelectField } from '../../../components/ui/select-field';
 import { SignHeading } from '../../../components/ui/sign-heading';
 import { TextField } from '../../../components/ui/text-field';
+import { TextPlate } from '../../../components/ui/text-plate';
 import { WinterBackdrop } from '../../../components/ui/winter-backdrop';
 import { ColorWheelExample } from './color-wheel-example';
 import { DialogExample } from './dialog-example';
@@ -282,6 +285,39 @@ export default function UiPreviewPage() {
 
         <Section title={t('sections.signHeading')}>
           <SignHeading>{t('window.plain')}</SignHeading>
+        </Section>
+
+        <Section title={t('sections.textPlate')}>
+          <TextPlate>{t('type.body')}</TextPlate>
+        </Section>
+
+        <Section title={t('sections.pageBar')}>
+          {/* Przycięcie trzyma przyklejony nagłówek na miejscu. */}
+          <div className="flex flex-col gap-8 *:overflow-hidden">
+            <div>
+              <PageBar as="header">
+                <BrandLink href="#top">{t('sections.brandLink')}</BrandLink>
+                <Button size="sm">{t('button.primary')}</Button>
+              </PageBar>
+            </div>
+            <div>
+              <PageBar as="footer">
+                <p>{t('window.plain')}</p>
+              </PageBar>
+            </div>
+          </div>
+        </Section>
+
+        <Section title={t('sections.brandLink')}>
+          <div className="grid grid-cols-2 gap-6 rounded-xl bg-cream p-6">
+            {BUTTON_STATES.filter(({ state }) => state !== 'disabled').map(({ state, ...rest }) => (
+              <Specimen key={state} caption={t(`states.${state}`)}>
+                <BrandLink href="#top" {...('props' in rest ? rest.props : {})}>
+                  {t('window.plain')}
+                </BrandLink>
+              </Specimen>
+            ))}
+          </div>
         </Section>
 
         <Section title={t('sections.progress')}>
