@@ -4,7 +4,8 @@ import { type RefObject, useEffect } from 'react';
 import { InstancedMesh, Vector3 } from 'three';
 import { hasBed, useFarmStore } from '../farm-store';
 import { BED_SOIL_HEIGHT } from '../models/bed';
-import { type GroundBounds, tileToWorld } from './grid';
+import type { CameraView } from './camera-limits';
+import { type GroundBounds, type GroundPoint, tileToWorld } from './grid';
 import { terrainHeight } from './terrain';
 import type { CharacterStatus } from './worker-character';
 
@@ -15,6 +16,8 @@ export type FarmTestHook = {
   tileToScreen(tile: TilePosition): { x: number; y: number };
   /** Ile egzemplarzy każdego modelu jest naprawdę w scenie, bez modeli z zerem. */
   modelCounts(): Record<string, number>;
+  /** Położenie kamery; kąty liczone z tego, dokąd naprawdę patrzy, w radianach. */
+  view(): CameraView & { target: GroundPoint };
   /** Gdzie postać naprawdę stoi i co robi. */
   character(): CharacterStatus | null;
   /** Wywołania rysowania w ostatniej klatce, razem z mapą cieni. */
@@ -52,6 +55,20 @@ export function TestHook({
         return {
           x: canvas.left + ((point.x + 1) / 2) * canvas.width,
           y: canvas.top + ((1 - point.y) / 2) * canvas.height,
+        };
+      },
+      view() {
+        const { camera } = get();
+        const direction = camera.getWorldDirection(new Vector3());
+        // Cel to punkt ziemi na środku ekranu.
+        const distance = camera.position.y / -direction.y;
+        const target = camera.position.clone().addScaledVector(direction, distance);
+        return {
+          distance,
+          polarAngle: Math.acos(-direction.y),
+          azimuth: Math.atan2(-direction.x, -direction.z),
+          // Bez szumu obliczeń, który na krawędzi wyprowadzałby cel poza mapę.
+          target: { x: Number(target.x.toFixed(6)), z: Number(target.z.toFixed(6)) },
         };
       },
       character: () => characterStatus.current && { ...characterStatus.current },

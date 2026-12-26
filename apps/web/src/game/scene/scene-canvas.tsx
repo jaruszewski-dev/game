@@ -4,6 +4,8 @@ import { NeutralToneMapping } from 'three';
 import { useMediaQuery } from '../../hooks/use-media-query';
 import { CameraControls } from './camera-controls';
 import { type CameraView, cameraPosition } from './camera-limits';
+import { type GameCamera, gameCameraLimits } from './game-camera';
+import { GameCameraControls } from './game-camera-controls';
 import type { GroundBounds, GroundPoint } from './grid';
 import { Lights, SUN_DIRECTION } from './lights';
 import { PALETTE } from './palette';
@@ -16,7 +18,9 @@ type SceneCanvasProps = {
   bounds: GroundBounds;
   /** Punkt, na który kamera patrzy na początku. */
   target: GroundPoint;
-  view?: CameraView;
+  view: CameraView;
+  /** Kamera gry, bez obrotu. Bez niej kamerą podglądu można też obracać. */
+  gameCamera?: GameCamera;
   /** Obsługa myszy na terenie; bez niej nic nie śledzi kursora. */
   groundHandlers?: GroundHandlers;
   children?: ReactNode;
@@ -28,10 +32,15 @@ export function SceneCanvas({
   bounds,
   target,
   view,
+  gameCamera,
   groundHandlers,
   children,
 }: SceneCanvasProps) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+
+  const position = cameraPosition(target, view, gameCamera && gameCameraLimits(gameCamera));
+  const [fogNear, fogFar] = gameCamera?.fog ?? [30, 200];
+  const controls = { bounds, initialTarget: target, smooth: !reducedMotion };
 
   return (
     <Canvas
@@ -41,14 +50,18 @@ export function SceneCanvas({
       gl={{ toneMapping: NeutralToneMapping }}
       shadows="percentage"
       dpr={[1, 2]}
-      camera={{ fov: 50, near: 0.5, far: 400, position: cameraPosition(target, view) }}
+      camera={{ fov: gameCamera?.fov ?? 50, near: 0.5, far: 400, position }}
     >
-      <fog attach="fog" args={[PALETTE.skyHorizon, 30, 200]} />
+      <fog attach="fog" args={[PALETTE.skyHorizon, fogNear, fogFar]} />
       <Sky sunDirection={SUN_DIRECTION} />
       <Lights bounds={bounds} />
       <TerrainMesh bounds={bounds} groundHandlers={groundHandlers} />
       {children}
-      <CameraControls bounds={bounds} initialTarget={target} smooth={!reducedMotion} />
+      {gameCamera ? (
+        <GameCameraControls gameCamera={gameCamera} {...controls} />
+      ) : (
+        <CameraControls {...controls} />
+      )}
     </Canvas>
   );
 }

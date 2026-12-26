@@ -1,7 +1,7 @@
-import { START_MAP, START_MAP_SIZE } from '@osada/game-data';
+import { START_MAP_SIZE } from '@osada/game-data';
 import { describe, expect, it } from 'vitest';
-import { CAMERA_LIMITS, cameraPosition, clampTarget, DEFAULT_VIEW } from './camera-limits';
-import { distanceOutside, mapBounds, tileToWorld } from './grid';
+import { CAMERA_LIMITS, cameraPosition, clampTarget } from './camera-limits';
+import { distanceOutside, mapBounds } from './grid';
 import { terrainHeight } from './terrain';
 
 const BOUNDS = mapBounds(START_MAP_SIZE);
@@ -34,7 +34,7 @@ describe('cel kamery', () => {
   });
 });
 
-describe('zoom i nachylenie', () => {
+describe('zoom i nachylenie podglądów', () => {
   const target = { x: 16, z: 16 };
 
   it('limity tworzą poprawny zakres powyżej poziomu ziemi', () => {
@@ -52,8 +52,20 @@ describe('zoom i nachylenie', () => {
     [1e9, CAMERA_LIMITS.maxDistance],
     [Infinity, CAMERA_LIMITS.maxDistance],
   ])('zoom %d daje odległość %d', (distance, expected) => {
-    const position = cameraPosition(target, { ...DEFAULT_VIEW, distance });
+    const position = cameraPosition(target, { distance, polarAngle: 1, azimuth: 0 });
     expect(distanceTo(target, position)).toBeCloseTo(expected);
+  });
+
+  it('własne limity zastępują zakres zoomu podglądów', () => {
+    const limits = { ...CAMERA_LIMITS, minDistance: 14, maxDistance: 90 };
+    for (const [distance, expected] of [
+      [1, 14],
+      [60, 60],
+      [1e9, 90],
+    ] as const) {
+      const position = cameraPosition(target, { distance, polarAngle: 1, azimuth: 0 }, limits);
+      expect(distanceTo(target, position)).toBeCloseTo(expected);
+    }
   });
 
   it('kamera nigdy nie schodzi pod teren', () => {
@@ -68,21 +80,5 @@ describe('zoom i nachylenie', () => {
         }
       }
     }
-  });
-});
-
-describe('widok domyślny', () => {
-  const start = tileToWorld(START_MAP.start);
-
-  it('celuje w pole startowe, które leży na mapie', () => {
-    expect(clampTarget(start, BOUNDS)).toEqual(start);
-    expect(distanceTo(start, cameraPosition(start))).toBeCloseTo(DEFAULT_VIEW.distance);
-  });
-
-  it('mieści się w limitach, więc sterowanie go nie przestawi', () => {
-    expect(DEFAULT_VIEW.distance).toBeGreaterThanOrEqual(CAMERA_LIMITS.minDistance);
-    expect(DEFAULT_VIEW.distance).toBeLessThanOrEqual(CAMERA_LIMITS.maxDistance);
-    expect(DEFAULT_VIEW.polarAngle).toBeGreaterThanOrEqual(CAMERA_LIMITS.minPolarAngle);
-    expect(DEFAULT_VIEW.polarAngle).toBeLessThanOrEqual(CAMERA_LIMITS.maxPolarAngle);
   });
 });

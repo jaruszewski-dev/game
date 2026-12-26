@@ -9,6 +9,7 @@ import { hasBed, useFarm, useFarmStore } from '../farm-store';
 import type { ScreenAnchors } from '../screen-anchors';
 import type { WorkSound } from '../sound/sound-ids';
 import { FarmObjects, TileHighlights } from './farm-map';
+import { GAME_VIEW, gameCamera } from './game-camera';
 import { mapBounds, tileToWorld } from './grid';
 import { SceneCanvas } from './scene-canvas';
 import { ScreenAnchorSource } from './screen-anchor-source';
@@ -18,6 +19,7 @@ import { createTilePointer } from './tile-pointer';
 import { type CharacterStatus, WorkerCharacter } from './worker-character';
 
 const BOUNDS = mapBounds(START_MAP_SIZE);
+const GAME_CAMERA = gameCamera(BOUNDS);
 const START = tileToWorld(START_MAP.start);
 
 type GameSceneProps = {
@@ -54,7 +56,14 @@ export default function GameScene({
   );
 
   return (
-    <SceneCanvas label={label} bounds={BOUNDS} target={START} groundHandlers={groundHandlers}>
+    <SceneCanvas
+      label={label}
+      bounds={BOUNDS}
+      target={START}
+      view={GAME_VIEW}
+      gameCamera={GAME_CAMERA}
+      groundHandlers={groundHandlers}
+    >
       <Suspense fallback={null}>
         <FarmObjects />
         {/* Klucz: postać innego konta zaczyna od swojego miejsca, a nie od cudzego. */}

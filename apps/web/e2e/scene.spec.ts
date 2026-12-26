@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import type {} from '../src/game/scene/test-hook';
 import { registerPlayer } from './player';
 
 // Niskie okno: programowy WebGL rysuje je wyraźnie szybciej.
@@ -154,7 +155,6 @@ test('scena istnieje dopiero od 1280 px', async ({ page }) => {
 
 const moves = [
   { name: 'lewy przycisk przesuwa', act: (page: Page) => drag(page, 'left', 200, 80) },
-  { name: 'prawy przycisk obraca', act: (page: Page) => drag(page, 'right', 200, -80) },
   {
     name: 'kółko przybliża',
     act: async (page: Page) => {
@@ -174,6 +174,61 @@ for (const { name, act } of moves) {
     await expectChanged(page, before);
   });
 }
+
+test('kamera: prawy przycisk nie obraca', async ({ page }) => {
+  await openGame(page);
+  const before = await settledImage(page);
+  const view = () => page.evaluate(() => window.__farmTest?.view());
+  const start = await view();
+  expect(start).toBeDefined();
+
+  await drag(page, 'right', 200, -80);
+  // Kamera miałaby dwie klatki, żeby się ruszyć.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+
+  expect(await view()).toEqual(start);
+  // Podświetlenie pola pod kursorem to najwyżej drobna różnica, obrót zmieniłby cały obraz.
+  const after = await settledImage(page);
+  expect((await analyse(page, after, before)).changed).toBeLessThan(0.02);
+});
+
+test('kamera: gładzik przybliża po trochu, a szczypanie nie powiększa strony', async ({ page }) => {
+  await openGame(page);
+  const distance = () => page.evaluate(() => window.__farmTest?.view().distance ?? 0);
+  /** Zwraca, ile zdarzeń przeglądarka mogłaby jeszcze użyć do przewinięcia albo zoomu strony. */
+  const scroll = (selector: string, deltaY: number, count: number, ctrlKey = false) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate(
+        (element, { count, ...init }) => {
+          let unhandled = 0;
+          for (let i = 0; i < count; i++) {
+            const event = new WheelEvent('wheel', { ...init, bubbles: true, cancelable: true });
+            if (element.dispatchEvent(event)) unhandled += 1;
+          }
+          return unhandled;
+        },
+        { deltaY, ctrlKey, count },
+      );
+  const start = await distance();
+  expect(start).toBeCloseTo(27);
+
+  // 18 małych zdarzeń to razem pół ząbka kółka, czyli ok. 6%.
+  expect(await scroll('canvas', 3, 18)).toBe(0);
+  expect(await distance()).toBeCloseTo(start * 0.9 ** -0.54);
+  expect(await scroll('canvas', -3, 18)).toBe(0);
+  expect(await distance()).toBeCloseTo(start);
+
+  expect(await scroll('canvas', -5, 4, true)).toBe(0);
+  const pinched = await distance();
+  expect(pinched).toBeCloseTo(start * Math.exp(-0.2));
+
+  expect(await scroll('.ui-counter', -5, 4, true)).toBe(0);
+  expect(await distance()).toBe(pinched);
+});
 
 test.describe('bez ograniczania animacji', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } });

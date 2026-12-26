@@ -304,6 +304,13 @@ test('podgląd 3D od razu pokazuje każdy wybór', async ({ page }) => {
     () => select(page, PL.gender).selectOption('male'),
     () => slider(page, PL.hue).fill('120'),
     () => button(page, PL.showBack).click(),
+    // Prawy przycisk obraca kamerę podglądu, inaczej niż w grze.
+    async () => {
+      await page.mouse.move(450, 400);
+      await page.mouse.down({ button: 'right' });
+      await page.mouse.move(570, 400, { steps: 4 });
+      await page.mouse.up({ button: 'right' });
+    },
   ];
   for (const choose of choices) {
     const previous = last;

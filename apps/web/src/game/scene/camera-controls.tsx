@@ -9,7 +9,7 @@ type CameraControlsProps = {
   smooth: boolean;
 };
 
-/** Lewy przycisk przesuwa, prawy obraca, kółko przybliża. */
+/** Podglądy: lewy przycisk przesuwa, prawy obraca, kółko przybliża. */
 export function CameraControls({ bounds, initialTarget, smooth }: CameraControlsProps) {
   const controls = useRef<ComponentRef<typeof MapControls>>(null);
 
