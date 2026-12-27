@@ -70,6 +70,7 @@ describe('komunikaty o błędach', () => {
     levelTooLow: true,
     notEnoughCoins: true,
     notEnoughEnergy: true,
+    inventoryFull: true,
     actionNotFound: true,
     FARM_CHANGED: true,
     STALE_REVISION: true,
@@ -90,5 +91,14 @@ describe('komunikaty o błędach', () => {
       expect(text).not.toContain(code);
     }
     expect(pl).not.toBe(en);
+  });
+
+  it('brak miejsca w ekwipunku: tekst mówi, że trzeba sprzedać plony albo siać', () => {
+    const pl = textsOf('pl').get('errors.inventoryFull');
+    expect(pl).toMatch(/sprzeda/i);
+    expect(pl).toMatch(/siej|siać/i);
+    const en = textsOf('en').get('errors.inventoryFull');
+    expect(en).toMatch(/\bsell\b/i);
+    expect(en).toMatch(/\b(sow|plant)\b/i);
   });
 });
