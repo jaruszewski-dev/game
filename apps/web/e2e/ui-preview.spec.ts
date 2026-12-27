@@ -41,6 +41,7 @@ test('podgląd pokazuje wszystkie komponenty', async ({ page }) => {
     'Komunikat błędu',
     'Pasek strony',
     'Nazwa gry z linkiem',
+    'Kursory',
   ]) {
     await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
   }

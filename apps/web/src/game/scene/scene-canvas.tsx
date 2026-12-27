@@ -46,7 +46,7 @@ export function SceneCanvas({
     <Canvas
       role="img"
       aria-label={label}
-      className="cursor-grab active:cursor-grabbing"
+      className={gameCamera && 'map-canvas'}
       gl={{ toneMapping: NeutralToneMapping }}
       shadows="percentage"
       dpr={[1, 2]}

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../components/ui/fonts.css";
+@import "../components/ui/cursors.css" layer(base);
 @import "../components/ui/ui.css" layer(components);
 
 /*

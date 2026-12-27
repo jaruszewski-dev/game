@@ -9,6 +9,7 @@ import {
   wheelZoom,
 } from './game-camera';
 import type { GroundBounds, GroundPoint } from './grid';
+import { createMapCursor } from './map-cursor';
 
 /** Im więcej, tym szybciej widok dogania kursor. */
 const FOLLOW_SPEED = 18;
@@ -100,6 +101,14 @@ export function GameCameraControls({
   );
 
   useEffect(() => {
+    const { ownerDocument } = element;
+    // Atrybut zamiast stanu Reacta: zmiana kursora nie renderuje sceny.
+    const { dataset } = ownerDocument.documentElement;
+    const mapCursor = createMapCursor((frame) => {
+      if (frame) dataset.mapCursor = frame;
+      else delete dataset.mapCursor;
+    }, smooth);
+
     const cursorAt = ({ clientX, clientY }: PointerEvent) => {
       const { left, top, width, height } = element.getBoundingClientRect();
       return {
@@ -118,19 +127,32 @@ export function GameCameraControls({
         anchor: { x: x + offset.x, z: z + offset.z },
         cursor,
       };
+      mapCursor.press({ x: event.clientX, y: event.clientY });
+    };
+    const release = () => {
+      drag.current = null;
+      mapCursor.release();
+    };
+    const reset = () => {
+      drag.current = null;
+      mapCursor.reset();
     };
     const move = (event: PointerEvent) => {
       if (event.pointerId !== drag.current?.pointerId) return;
       // Puszczenie przycisku poza stroną mogło nam umknąć.
       if (!(event.buttons & LEFT_BUTTON)) {
-        drag.current = null;
+        release();
         return;
       }
       drag.current.cursor = cursorAt(event);
+      mapCursor.move({ x: event.clientX, y: event.clientY });
       if (!smooth) follow(1);
     };
     const end = (event: PointerEvent) => {
-      if (event.pointerId === drag.current?.pointerId) drag.current = null;
+      if (event.pointerId === drag.current?.pointerId) release();
+    };
+    const cancel = (event: PointerEvent) => {
+      if (event.pointerId === drag.current?.pointerId) reset();
     };
 
     const zoom = (event: WheelEvent) => {
@@ -147,14 +169,13 @@ export function GameCameraControls({
     const preventDefault = (event: Event) => event.preventDefault();
 
     // Ruch na całym dokumencie, bo kursor może wyjść nad HUD albo poza okno.
-    const { ownerDocument } = element;
     element.addEventListener('pointerdown', start);
     element.addEventListener('wheel', zoom, { passive: false });
     element.addEventListener('contextmenu', preventDefault);
     ownerDocument.addEventListener('wheel', keepPageZoom, { passive: false });
     ownerDocument.addEventListener('pointermove', move);
     ownerDocument.addEventListener('pointerup', end);
-    ownerDocument.addEventListener('pointercancel', end);
+    ownerDocument.addEventListener('pointercancel', cancel);
     return () => {
       element.removeEventListener('pointerdown', start);
       element.removeEventListener('wheel', zoom);
@@ -162,8 +183,8 @@ export function GameCameraControls({
       ownerDocument.removeEventListener('wheel', keepPageZoom);
       ownerDocument.removeEventListener('pointermove', move);
       ownerDocument.removeEventListener('pointerup', end);
-      ownerDocument.removeEventListener('pointercancel', end);
-      drag.current = null;
+      ownerDocument.removeEventListener('pointercancel', cancel);
+      reset();
     };
   }, [element, gameCamera, smooth, follow, underCursor, placeCamera]);
 
