@@ -110,7 +110,7 @@ test.describe('pl', () => {
     await settleIn(page, TEXTS.pl);
     const start = await modelCounts(page);
     expect(Object.values(start ?? {}).reduce((sum, count) => sum + count, 0)).toBe(
-      START_MAP.obstacles.length,
+      START_MAP.obstacles.length + START_MAP.buildings.length,
     );
     await expect(coins(page, 'Monety')).toHaveText('50');
 

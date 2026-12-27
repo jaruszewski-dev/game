@@ -12,6 +12,9 @@ export const GRASS = { x: 9, y: 20 };
 /** Puste pole, jak na mapie startowej. */
 export const EMPTY = { x: 6, y: 20 };
 
+/** Domek i pickup stoją na każdej farmie: tyle dokładają do liczby modeli w scenie. */
+export const BUILDING_COUNTS = { playerCabin: 1, pickup: 1 };
+
 // Programowy WebGL w CI rysuje wolno, więc limity są hojne, a czekanie zawsze na warunek.
 export const SLOW = { timeout: 60_000 };
 
@@ -41,6 +44,31 @@ export async function readFarm(page: Page, offset = 0) {
   const response = await page.request.get('/api/farm', { headers: clockHeader(offset) });
   expect(response.status()).toBe(200);
   return response.json();
+}
+
+/** Środek ramki podświetlonego pola na ekranie; `null`, gdy jej nie widać. */
+export async function hoverFrame(page: Page): Promise<{ x: number; y: number } | null> {
+  const image = (await page.screenshot()).toString('base64');
+  return page.evaluate(async (source) => {
+    const bytes = Uint8Array.from(atob(source), (char) => char.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+    if (!context) throw new Error('Brak kontekstu 2D');
+    context.drawImage(bitmap, 0, 0);
+    const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+    let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (let i = 0; i < data.length; i += 4) {
+      // PALETTE.tileHover: ramka nie ma cieni ani mgły, więc kolor jest dokładny.
+      const [r = 0, g = 0, b = 0] = [data[i], data[i + 1], data[i + 2]];
+      if (Math.abs(r - 0x4f) + Math.abs(g - 0x8f) + Math.abs(b - 0xd0) > 6) continue;
+      const pixel = i / 4;
+      const x = pixel % bitmap.width;
+      const y = Math.floor(pixel / bitmap.width);
+      [left, right] = [Math.min(left, x), Math.max(right, x)];
+      [top, bottom] = [Math.min(top, y), Math.max(bottom, y)];
+    }
+    return left > right ? null : { x: (left + right) / 2, y: (top + bottom) / 2 };
+  }, image);
 }
 
 /** Gracz z prawie pustą mapą: bez setek drzew scena rysuje się znacznie szybciej. */

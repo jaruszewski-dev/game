@@ -1,6 +1,9 @@
 import {
+  buildingAt,
   type CropId,
   cropIdSchema,
+  ENERGY,
+  isInArea,
   mapObstacleSchema,
   START,
   START_MAP,
@@ -15,7 +18,7 @@ import { noSaturation, saturationSchema } from './market';
  * Farmy są zapisane w bazie, więc zmiana kształtu stanu podbija wersję i wymaga migracji
  * w `MIGRATIONS`.
  */
-export const FARM_SCHEMA_VERSION = 3;
+export const FARM_SCHEMA_VERSION = 4;
 
 /**
  * Pierwsza wersja z mapą 24×24. Starszą farmę `packages/db` zakłada od nowa, więc nie ma ona
@@ -97,11 +100,8 @@ const queueSchema = z
 /** Pole poza mapą też jest zablokowane: nie należy do żadnego terenu. */
 export const isUnlocked = (
   areas: readonly z.infer<typeof areaSchema>[],
-  { x, y }: TilePosition,
-): boolean =>
-  areas.some(
-    (area) => x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height,
-  );
+  tile: TilePosition,
+): boolean => areas.some((area) => isInArea(area, tile));
 
 export const farmStateSchema = z
   .strictObject({
@@ -176,8 +176,44 @@ const versionSchema = z.looseObject({ schemaVersion: z.int() });
 
 type StoredState = z.infer<typeof versionSchema>;
 
-/** Klucz to wersja, z której krok przenosi stan do następnej. Wynik sprawdza dopiero schemat. */
-const MIGRATIONS: Partial<Record<number, (stored: StoredState) => StoredState>> = {};
+/** Tylko to, czego dotyka krok z wersji 3; resztę stanu sprawdza na końcu bieżący schemat. */
+const beforeBuildingsSchema = z.looseObject({
+  energy: energyStateSchema,
+  objects: z.array(z.looseObject({ x: z.int(), y: z.int() })),
+  inventory: z.looseObject({ seeds: cropCountsSchema }),
+  queue: z.looseObject({ actions: z.array(queuedActionSchema) }),
+});
+const sownCropSchema = z.looseObject({ cropId: cropIdSchema });
+
+/**
+ * Na mapie stanęły domek i pickup: z ich pól znikają obiekty, a czynności są anulowane ze zwrotem
+ * energii i nasion. Odczyt nie zapisuje wyniku, więc krok nie może zależeć od bieżącego czasu.
+ */
+const clearBuildingTiles = (stored: StoredState): StoredState => {
+  const { energy, objects, inventory, queue, ...rest } = beforeBuildingsSchema.parse(stored);
+  const cancelled = queue.actions.filter(({ command }) => buildingAt(command));
+  const refund = cancelled.reduce((sum, { energyCost }) => sum + energyCost, 0);
+  const seeds = { ...inventory.seeds };
+  for (const { command } of cancelled) {
+    if (command.type === 'sow') seeds[sownCropSchema.parse(command).cropId] += 1;
+  }
+  return {
+    ...rest,
+    schemaVersion: 4,
+    energy: { ...energy, value: Math.min(ENERGY.max, energy.value + refund) },
+    objects: objects.filter((object) => !buildingAt(object)),
+    inventory: { ...inventory, seeds },
+    queue: { ...queue, actions: queue.actions.filter(({ command }) => !buildingAt(command)) },
+  };
+};
+
+/**
+ * Klucz to wersja, z której krok przenosi stan do następnej. Wynik sprawdza dopiero schemat,
+ * a błąd zod z samego kroku też oznacza uszkodzony stan.
+ */
+const MIGRATIONS: Partial<Record<number, (stored: StoredState) => StoredState>> = {
+  3: clearBuildingTiles,
+};
 
 const migrate = (stored: StoredState): StoredState => {
   let state = stored;
@@ -191,8 +227,10 @@ const migrate = (stored: StoredState): StoredState => {
 
 /** Przenosi stan odczytany z bazy do bieżącej wersji i go sprawdza; rzuca `FarmStateError`. */
 export const loadFarmState = (stored: unknown): FarmState => {
-  const version = versionSchema.safeParse(stored);
-  const state = farmStateSchema.safeParse(version.success ? migrate(version.data) : stored);
-  if (!state.success) throw new FarmStateError('invalidState', { cause: state.error });
-  return state.data;
+  try {
+    return farmStateSchema.parse(migrate(versionSchema.parse(stored)));
+  } catch (error) {
+    if (error instanceof z.ZodError) throw new FarmStateError('invalidState', { cause: error });
+    throw error;
+  }
 };
