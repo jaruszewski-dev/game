@@ -9,7 +9,14 @@ import { facingTowards } from '../character/character-model';
 import { useFarm, useFarmStore } from '../farm-store';
 import type { WorkSound } from '../sound/sound-ids';
 import { createWorkBeat } from '../sound/work-beat';
-import { initialPosition, standPoint, walkPace, walkStep, workOf } from '../worker';
+import {
+  followRoute,
+  initialPosition,
+  routeLength,
+  routeToTile,
+  walkPace,
+  workOf,
+} from '../worker';
 import { GAME_VIEW } from './game-camera';
 import { type GroundBounds, type GroundPoint, tileToWorld } from './grid';
 import { terrainHeight } from './terrain';
@@ -25,6 +32,13 @@ type Motion = {
   sound?: WorkSound;
 };
 
+type Walk = {
+  /** Punkty, które zostały do przejścia. */
+  route: readonly GroundPoint[];
+  speed: number;
+  arrived: Motion;
+};
+
 type WorkerCharacterProps = {
   appearance: Appearance;
   bounds: GroundBounds;
@@ -34,7 +48,7 @@ type WorkerCharacterProps = {
 };
 
 /**
- * Postać idzie prosto do pola z pierwszą czynnością w kolejce i przy nim pracuje. To tylko
+ * Postać idzie do pola z pierwszą czynnością w kolejce, naokoło budynków, i przy nim pracuje. To tylko
  * wygląd: czynność biegnie od dodania, także wtedy, gdy postać jeszcze idzie.
  */
 export function WorkerCharacter({
@@ -50,7 +64,7 @@ export function WorkerCharacter({
   const group = useRef<Group>(null);
   const position = useRef<GroundPoint | null>(null);
   const [workBeat] = useState(createWorkBeat);
-  const walk = useRef<{ target: GroundPoint; speed: number; arrived: Motion } | null>(null);
+  const walk = useRef<Walk | null>(null);
   // Bez pracy stoi twarzą do kamery.
   const [motion, setMotion] = useState<Motion>({
     animation: 'idle',
@@ -71,8 +85,10 @@ export function WorkerCharacter({
     }
 
     const from = position.current;
-    const target = standPoint(work.tile, from);
-    const distance = Math.hypot(target.x - from.x, target.z - from.z);
+    const route = routeToTile(work.tile, from);
+    const [next = from] = route;
+    const target = route.at(-1) ?? from;
+    const distance = routeLength(from, route);
     const arrived: Motion = {
       animation: work.animation,
       sound: work.sound,
@@ -85,8 +101,8 @@ export function WorkerCharacter({
       return;
     }
     const pace = walkPace(distance, work.durationMs);
-    walk.current = { target, speed: WALK_SPEED * pace, arrived };
-    setMotion({ animation: 'walk', facing: facingTowards(from, target), pace });
+    walk.current = { route, speed: WALK_SPEED * pace, arrived };
+    setMotion({ animation: 'walk', facing: facingTowards(from, next), pace });
   }, [store, workId, reducedMotion]);
 
   useLayoutEffect(() => {
@@ -99,14 +115,20 @@ export function WorkerCharacter({
   useFrame((_, delta) => {
     if (workBeat(motion.animation, delta) && motion.sound) onWorkBeat(motion.sound);
     if (!walk.current || !position.current) return;
-    const { target, speed, arrived } = walk.current;
-    const place = walkStep(position.current, target, speed * delta);
+    const { route, speed, arrived } = walk.current;
+    const { place, route: left } = followRoute(position.current, route, speed * delta);
     position.current = place;
     group.current?.position.set(place.x, terrainHeight(place.x, place.z, bounds), place.z);
     if (statusRef.current) Object.assign(statusRef.current, place);
-    if (place === target) {
+    const [next] = left;
+    if (!next) {
       walk.current = null;
       setMotion(arrived);
+      return;
+    }
+    walk.current.route = left;
+    if (left.length < route.length) {
+      setMotion((walking) => ({ ...walking, facing: facingTowards(place, next) }));
     }
   });
 
