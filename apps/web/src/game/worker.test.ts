@@ -2,7 +2,17 @@ import { applyCommand, type Command, createFarmState, type FarmState } from '@os
 import { type ObstacleId, START_MAP } from '@osada/game-data';
 import { describe, expect, it } from 'vitest';
 import { WALK_SPEED } from './character/animations';
-import { actionProgress, initialPosition, standPoint, walkPace, walkStep, workOf } from './worker';
+import type { GroundPoint } from './scene/grid';
+import {
+  actionProgress,
+  followRoute,
+  initialPosition,
+  routeToTile,
+  standPoint,
+  walkPace,
+  walkStep,
+  workOf,
+} from './worker';
 
 const T0 = 1_800_000_000_000;
 const SECOND = 1000;
@@ -142,6 +152,199 @@ describe('krok', () => {
 
   it('bez upływu czasu stoi', () => {
     expect(walkStep(from, target, 0)).toEqual(from);
+  });
+});
+
+/** Ściany budynków na ziemi; pole o środku (x, y) sięga pół kafelka w każdą stronę. */
+const WALLS = [
+  { name: 'domek', minX: -0.5, maxX: 2.5, minZ: 14.5, maxZ: 17.5 },
+  { name: 'pickup', minX: -0.5, maxX: 1.5, minZ: 18.5, maxZ: 21.5 },
+];
+/** Postać ma szerokość, więc jej środek nie może iść po samej ścianie. */
+const CLEARANCE = 0.2;
+
+/** Budynek, w który wchodzi odcinek (z zapasem na szerokość postaci). */
+function wallCrossed(a: GroundPoint, b: GroundPoint): string | undefined {
+  return WALLS.find((wall) => {
+    let enter = 0;
+    let leave = 1;
+    for (const [from, to, min, max] of [
+      [a.x, b.x, wall.minX - CLEARANCE, wall.maxX + CLEARANCE],
+      [a.z, b.z, wall.minZ - CLEARANCE, wall.maxZ + CLEARANCE],
+    ] as const) {
+      if (from === to) {
+        if (from <= min || from >= max) return false;
+        continue;
+      }
+      const [first, second] = [(min - from) / (to - from), (max - from) / (to - from)];
+      enter = Math.max(enter, Math.min(first, second));
+      leave = Math.min(leave, Math.max(first, second));
+    }
+    return enter < leave;
+  })?.name;
+}
+
+const crossedOn = (from: GroundPoint, route: readonly GroundPoint[]) =>
+  route.flatMap((point, index) => wallCrossed(route[index - 1] ?? from, point) ?? []);
+const lengthOf = (from: GroundPoint, route: readonly GroundPoint[]) =>
+  route.reduce((sum, point, index) => sum + distance(route[index - 1] ?? from, point), 0);
+const endOf = (route: readonly GroundPoint[]): GroundPoint => {
+  const end = route.at(-1);
+  if (!end) throw new Error('Pusta droga');
+  return end;
+};
+
+const FREE_TILES = Array.from({ length: 24 ** 2 }, (_, index) => ({
+  x: index % 24,
+  y: Math.floor(index / 24),
+})).filter(({ x, y }) => !(x <= 2 && y >= 15 && y <= 17) && !(x <= 1 && y >= 19 && y <= 21));
+const START_POINT = { x: 4, z: 21 };
+
+describe('droga obok domku i pickupa', () => {
+  it('bez przeszkody po drodze idzie prosto, jak dotąd', () => {
+    for (const [tile, from] of [
+      [OBSTACLE, START_POINT],
+      [{ x: 3, y: 16 }, START_POINT],
+      [
+        { x: 1, y: 18 },
+        { x: 8, z: 18 },
+      ],
+      [
+        { x: 0, y: 3 },
+        { x: 0, z: 13 },
+      ],
+    ] as const) {
+      const route = routeToTile(tile, from);
+      expect(route).toHaveLength(1);
+      expect(distance(endOf(route), standPoint(tile, from))).toBeCloseTo(0, 6);
+    }
+  });
+
+  it('ze startu dochodzi do każdego wolnego pola, nie wchodząc w budynki', () => {
+    const wrong = FREE_TILES.flatMap((tile) => {
+      const route = routeToTile(tile, START_POINT);
+      const crossed = crossedOn(START_POINT, route);
+      const gap = distance(endOf(route), { x: tile.x, z: tile.y });
+      return crossed.length > 0 || gap > 1 ? [{ tile, crossed, gap }] : [];
+    });
+    expect(FREE_TILES).toHaveLength(576 - 15);
+    expect(wrong).toEqual([]);
+  });
+
+  it('z miejsca pracy przy każdym polu dochodzi do każdego innego', () => {
+    // Pola wokół budynków w komplecie, a z reszty mapy co piąte.
+    const tiles = FREE_TILES.filter(
+      ({ x, y }) => (x <= 4 && y >= 12) || (x % 5 === 0 && y % 5 === 0),
+    );
+    const wrong = tiles.flatMap((first) => {
+      const from = endOf(routeToTile(first, START_POINT));
+      return tiles.flatMap((second) => {
+        const route = routeToTile(second, from);
+        const crossed = crossedOn(from, route);
+        const gap = distance(endOf(route), { x: second.x, z: second.y });
+        return crossed.length > 0 || gap > 1 ? [{ first, second, crossed, gap }] : [];
+      });
+    });
+    expect(tiles.length).toBeGreaterThan(50);
+    expect(wrong).toEqual([]);
+  });
+
+  it('nie cofa się w ścianę, gdy stoi już na polu albo tuż przy nim', () => {
+    // Odejście na 0,6 od środka pola potrafi wypaść w budynku obok.
+    const wrong = FREE_TILES.filter(({ x, y }) => x <= 3 && y >= 13).flatMap((tile) =>
+      [-0.25, 0, 0.25].flatMap((dx) =>
+        [-0.25, 0, 0.25].flatMap((dz) => {
+          const from = { x: tile.x + dx, z: tile.y + dz };
+          const route = routeToTile(tile, from);
+          const crossed = crossedOn(from, route);
+          return crossed.length > 0 ? [{ tile, from, crossed }] : [];
+        }),
+      ),
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  it.each([
+    // Naokoło domku: bok 3 pola plus dojścia z obu stron.
+    ['zza domku w przerwę', { x: 0, z: 13.4 }, { x: 0, y: 18 }, 9],
+    ['z przerwy pod pickupa', { x: 0, z: 18 }, { x: 0, y: 22 }, 7],
+    ['zza domku pod pickupa', { x: 0, z: 13.4 }, { x: 0, y: 22 }, 13],
+  ])('%s idzie naokoło, ale bez nadkładania drogi', (_name, from, tile, limit) => {
+    const route = routeToTile(tile, from);
+    expect(crossedOn(from, route)).toEqual([]);
+    expect(route.length).toBeGreaterThan(1);
+    expect(lengthOf(from, route)).toBeLessThan(limit);
+  });
+
+  it('po wczytaniu gry nigdy nie stoi w budynku, a tam, dokąd by doszła ze startu', () => {
+    const wrong = FREE_TILES.filter((tile) => {
+      const base = createFarm();
+      const place = initialPosition({
+        ...base,
+        queue: {
+          startedAt: T0,
+          nextActionId: 2,
+          actions: [
+            { id: 1, energyCost: 1, durationMs: MINUTE, command: { type: 'till', ...tile } },
+          ],
+        },
+      });
+      const end = endOf(routeToTile(tile, START_POINT));
+      return wallCrossed(place, place) !== undefined || distance(place, end) > 1e-6;
+    });
+    expect(wrong).toEqual([]);
+  });
+});
+
+describe('krok po drodze z zakrętami', () => {
+  const from = { x: 0, z: 0 };
+  const route = [
+    { x: 3, z: 0 },
+    { x: 3, z: 4 },
+    { x: 1, z: 4 },
+  ];
+
+  it.each([
+    ['przed zakrętem', 2, { x: 2, z: 0 }, route],
+    ['za zakrętem, bez ścinania rogu', 5, { x: 3, z: 2 }, route.slice(1)],
+    ['przez dwa zakręty w jednej klatce', 8, { x: 2, z: 4 }, route.slice(2)],
+  ])('%s', (_name, step, place, left) => {
+    const next = followRoute(from, route, step);
+    expect(next.place.x).toBeCloseTo(place.x, 6);
+    expect(next.place.z).toBeCloseTo(place.z, 6);
+    expect(next.route).toEqual(left);
+  });
+
+  it('kończy na ostatnim punkcie, nawet po długiej przerwie między klatkami', () => {
+    for (const step of [9.001, 1000]) {
+      expect(followRoute(from, route, step)).toEqual({ place: { x: 1, z: 4 }, route: [] });
+    }
+  });
+
+  it('bez upływu czasu i bez drogi stoi', () => {
+    expect(followRoute(from, route, 0)).toEqual({ place: from, route });
+    expect(followRoute(from, [], 5)).toEqual({ place: from, route: [] });
+  });
+
+  it('nie zmienia podanej drogi', () => {
+    const frozen = Object.freeze(route.map((point) => Object.freeze({ ...point })));
+    expect(() => followRoute(from, frozen, 5)).not.toThrow();
+    expect(frozen).toEqual(route);
+  });
+
+  it.each([0.05, 0.7, 3])('klatka po klatce co %f pola omija domek i pickupa', (step) => {
+    const begin = { x: 0, z: 13.4 };
+    const tile = { x: 0, y: 22 };
+    let place: GroundPoint = begin;
+    let left: readonly GroundPoint[] = routeToTile(tile, begin);
+    const end = endOf(left);
+    const inside: GroundPoint[] = [];
+    for (let frame = 0; left.length > 0 && frame < 1000; frame++) {
+      ({ place, route: left } = followRoute(place, left, step));
+      if (wallCrossed(place, place)) inside.push(place);
+    }
+    expect(inside).toEqual([]);
+    expect(place).toEqual(end);
   });
 });
 
