@@ -17,19 +17,20 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } },
+      // Serwer projektu startuje po globalSetup, więc ma już blokadę e2e i bazę. Serwer na
+      // poziomie całego configu wystartowałby przed nimi.
+      webServer: {
+        command: `pnpm start --port ${port}`,
+        url: baseURL,
+        env: {
+          DEV_PREVIEW: '1',
+          DATABASE_URL: testDatabaseUrl('e2e'),
+          BETTER_AUTH_URL: baseURL,
+          // Testy zakładają wiele kont z jednego adresu IP.
+          AUTH_RATE_LIMIT_MAX: '1000',
+        },
+        reuseExistingServer: false,
+      },
     },
   ],
-  webServer: {
-    command: `pnpm start --port ${port}`,
-    url: baseURL,
-    // Serwer startuje przed globalSetup, więc bazę dostaje dopiero pierwszy test.
-    env: {
-      DEV_PREVIEW: '1',
-      DATABASE_URL: testDatabaseUrl('e2e'),
-      BETTER_AUTH_URL: baseURL,
-      // Testy zakładają wiele kont z jednego adresu IP.
-      AUTH_RATE_LIMIT_MAX: '1000',
-    },
-    reuseExistingServer: false,
-  },
 });
