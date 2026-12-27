@@ -6,7 +6,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { eq } from 'drizzle-orm';
 import type {} from '../src/game/scene/test-hook';
 import { registerPlayer } from './player';
-import { registerWithFarm } from './sparse-farm';
+import { BUILDING_COUNTS, registerWithFarm } from './sparse-farm';
 
 const MINUTE = 60_000;
 
@@ -37,8 +37,8 @@ const TEXTS = {
   },
 } as const;
 
-/** Tyle przeszkód każdego rodzaju, ile jest na mapie startowej. */
-const START_COUNTS: Record<string, number> = {};
+/** Tyle przeszkód każdego rodzaju, ile jest na mapie startowej, oraz domek i pickup. */
+const START_COUNTS: Record<string, number> = { ...BUILDING_COUNTS };
 for (const { obstacleId } of START_MAP.obstacles) {
   START_COUNTS[obstacleId] = (START_COUNTS[obstacleId] ?? 0) + 1;
 }
@@ -89,7 +89,7 @@ test.describe('bez awarii', () => {
     expect(await selectedTile(page)).toBeNull();
 
     const first = { x: 6, y: 20 };
-    const second = { x: 2, y: 20 };
+    const second = { x: 2, y: 22 };
     await clickTile(page, first);
     await expect.poll(() => selectedTile(page), SLOW).toEqual(first);
 

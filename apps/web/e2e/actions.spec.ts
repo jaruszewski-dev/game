@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { TilePosition } from '@osada/game-data';
 import { expect, type Page, test } from '@playwright/test';
 import {
+  BUILDING_COUNTS,
   bar,
   choose,
   clickTile,
@@ -87,7 +88,7 @@ test('gracz oczyszcza pole, robi grządkę, sieje i zbiera bez odświeżania', a
   });
   await page.clock.install();
   await openGame(page);
-  expect(await modelCounts(page)).toEqual({ tallGrass: 1 });
+  expect(await modelCounts(page)).toEqual({ ...BUILDING_COUNTS, tallGrass: 1 });
 
   await order(GRASS, 'Oczyść Energia: 1 Czas: 2:00');
   await expect(bar(page, 'Oczyszczanie')).toBeVisible(SLOW);
@@ -98,23 +99,27 @@ test('gracz oczyszcza pole, robi grządkę, sieje i zbiera bez odświeżania', a
   await expect(bar(page, 'Oczyszczanie')).toBeVisible();
   await skip(2 * MINUTE);
   await expect(bar(page, 'Przygotowanie grządki')).toBeVisible(SLOW);
-  await expect.poll(() => modelCounts(page), SLOW).toEqual({});
+  await expect.poll(() => modelCounts(page), SLOW).toEqual({ ...BUILDING_COUNTS });
 
   await order(GRASS, 'Zrób grządkę Energia: 1 Czas: 5:00');
   await skip(10 * MINUTE);
-  await expect.poll(() => modelCounts(page), SLOW).toEqual({ bed: 2 });
+  await expect.poll(() => modelCounts(page), SLOW).toEqual({ ...BUILDING_COUNTS, bed: 2 });
 
   await order(GRASS, 'Zboże Masz: 1 Energia: 1 Czas: 0:30');
   await expect(bar(page, 'Sianie')).toBeVisible(SLOW);
   await skip(30 * SECOND);
-  await expect.poll(() => modelCounts(page), SLOW).toEqual({ bed: 2, 'grain-sown': 1 });
+  await expect
+    .poll(() => modelCounts(page), SLOW)
+    .toEqual({ ...BUILDING_COUNTS, bed: 2, 'grain-sown': 1 });
 
   await skip(10 * MINUTE);
-  await expect.poll(() => modelCounts(page), SLOW).toEqual({ bed: 2, 'grain-ready': 1 });
+  await expect
+    .poll(() => modelCounts(page), SLOW)
+    .toEqual({ ...BUILDING_COUNTS, bed: 2, 'grain-ready': 1 });
   await order(GRASS, 'Zbierz plon Energia: 0 Czas: 0:10');
   await expect(bar(page, 'Zbiór')).toBeVisible(SLOW);
   await skip(10 * SECOND);
-  await expect.poll(() => modelCounts(page), SLOW).toEqual({ bed: 2 });
+  await expect.poll(() => modelCounts(page), SLOW).toEqual({ ...BUILDING_COUNTS, bed: 2 });
   await expect(actionBars(page)).toHaveCount(0);
 
   // Wszystko powyżej gra policzyła sama; serwer ma dojść do tego samego.

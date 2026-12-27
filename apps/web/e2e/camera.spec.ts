@@ -6,6 +6,7 @@ import {
   clickTile,
   EMPTY,
   GRASS,
+  hoverFrame,
   openGame,
   registerWithFarm,
   SLOW,
@@ -94,31 +95,6 @@ async function wheelToLimit(page: Page, deltaY: number) {
     distance = next;
   }
   throw new Error('Zoom nie ma granicy');
-}
-
-/** Środek ramki podświetlonego pola na ekranie; `null`, gdy jej nie widać. */
-async function hoverFrame(page: Page): Promise<Point | null> {
-  const image = (await page.screenshot()).toString('base64');
-  return page.evaluate(async (source) => {
-    const bytes = Uint8Array.from(atob(source), (char) => char.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
-    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
-    if (!context) throw new Error('Brak kontekstu 2D');
-    context.drawImage(bitmap, 0, 0);
-    const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
-    let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
-    for (let i = 0; i < data.length; i += 4) {
-      // PALETTE.tileHover: ramka nie ma cieni ani mgły, więc kolor jest dokładny.
-      const [r = 0, g = 0, b = 0] = [data[i], data[i + 1], data[i + 2]];
-      if (Math.abs(r - 0x4f) + Math.abs(g - 0x8f) + Math.abs(b - 0xd0) > 6) continue;
-      const pixel = i / 4;
-      const x = pixel % bitmap.width;
-      const y = Math.floor(pixel / bitmap.width);
-      [left, right] = [Math.min(left, x), Math.max(right, x)];
-      [top, bottom] = [Math.min(top, y), Math.max(bottom, y)];
-    }
-    return left > right ? null : { x: (left + right) / 2, y: (top + bottom) / 2 };
-  }, image);
 }
 
 test('widok zaczyna na postaci, a przeciągnięte pole zostaje pod kursorem i nie jest klikane', async ({
