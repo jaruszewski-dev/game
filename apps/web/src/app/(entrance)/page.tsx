@@ -16,7 +16,6 @@ import { SignHeading } from '../../components/ui/sign-heading';
 import { TextPlate } from '../../components/ui/text-plate';
 import type { Locale } from '../../i18n/locale';
 
-const POSTER = '/video/poster.webp';
 const STORY = ['first', 'second', 'third'] as const;
 const STEPS = [
   { key: 'clear', image: 'clearing' },
@@ -73,19 +72,9 @@ export default async function HomePage() {
       </PageBar>
 
       <main className="ui-container flex flex-col items-center gap-24 pb-28">
-        {/* Poniżej 1280 px strony nie widać, więc i kadru nie trzeba. */}
-        <link
-          rel="preload"
-          as="image"
-          href={POSTER}
-          fetchPriority="high"
-          media="(min-width: 1280px)"
-        />
         <div className="flex w-full flex-col gap-9 pt-7">
           <TextPlate>{t('common.tagline')}</TextPlate>
           <HeroVideo
-            src="/video/game.mp4"
-            poster={POSTER}
             label={t('home.video.label')}
             playLabel={t('home.video.play')}
             pauseLabel={t('home.video.pause')}

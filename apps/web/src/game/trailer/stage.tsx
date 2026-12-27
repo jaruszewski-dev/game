@@ -75,8 +75,9 @@ export default function Stage({ pixelRatio, onReady }: StageProps) {
       <Actor clock={clock} />
       <Smoke chimneys={CHIMNEYS} sunDirection={SUN_DIRECTION} />
       <Snow clock={clock} />
-      <Sun clock={clock} />
+      {/* Kamera przed słońcem, bo światło od kamery bierze jej położenie z tej samej klatki. */}
       <CameraWork clock={clock} />
+      <Sun clock={clock} />
       <Gust clock={clock} />
       <Ready clock={clock} onReady={onReady} />
     </Canvas>

@@ -1,5 +1,5 @@
 /** Oś czasu wideo. Wszystko w kadrze wynika z numeru klatki, a nie z zegara. */
-export const VIDEO = { fps: 30, width: 1920, height: 1080 } as const;
+export const VIDEO = { fps: 30, width: 2560, height: 1440 } as const;
 
 /** Długości ujęć w sekundach, w kolejności z tabeli w `docs/specs/06-strona-glowna.md`. */
 export const SHOTS = {
