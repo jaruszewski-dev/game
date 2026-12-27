@@ -303,6 +303,69 @@ describe('runCommand: odmowa', () => {
   });
 });
 
+describe('runCommand: ekwipunek', () => {
+  const EVEN: MarketFactors = { grain: 20_000, potato: 20_000, carrot: 20_000, tomato: 20_000 };
+  const NONE = { grain: 0, potato: 0, carrot: 0, tomato: 0 };
+  const RIPE_BED = {
+    id: 1,
+    type: 'bed' as const,
+    ...FIELD,
+    crop: { cropId: 'grain' as const, grownAt: T0 },
+  };
+  const EMPTY_BED = { id: 2, type: 'bed' as const, ...OTHER_FIELD, crop: null };
+  const HARVEST: Command = { type: 'harvest', ...FIELD };
+
+  it.each([
+    { name: 'zakup', command: BUY_GRAIN },
+    { name: 'zbiór', command: HARVEST },
+  ])('$name bez miejsca: odmowa, a monety, plon i wiersz bez zmian', async ({ command }) => {
+    const { id, userId } = await seedFarm(
+      { objects: [RIPE_BED], inventory: { seeds: { ...NONE, grain: 150 }, products: NONE } },
+      5,
+    );
+    const before = await rowOf(userId);
+
+    const result = await runCommand(db, userId, request(command, 5), at(T0));
+
+    expect(result).toMatchObject({ error: 'inventoryFull', sale: null });
+    expect(result.snapshot).toMatchObject({
+      revision: 5,
+      state: { coins: 50, objects: [RIPE_BED], queue: { actions: [] } },
+    });
+    expect(await rowOf(userId)).toEqual(before);
+    expect(await logOf(id)).toEqual([]);
+  });
+
+  it('farma ponad limitem: wczytuje się w całości, sieje i sprzedaje, ale nie dokłada', async () => {
+    const inventory = {
+      seeds: { grain: 31, potato: 2, carrot: 3, tomato: 4 },
+      products: { grain: 5, potato: 6, carrot: 7, tomato: 8 },
+    };
+    const { userId } = await seedFarm({ objects: [RIPE_BED, EMPTY_BED], inventory });
+
+    expect((await readFarm(db, userId, at(T0))).state.inventory).toEqual(inventory);
+    for (const command of [BUY_GRAIN, HARVEST]) {
+      const { error } = await runCommand(db, userId, request(command), at(T0));
+      expect(error).toBe('inventoryFull');
+    }
+    const sow: Command = { type: 'sow', ...OTHER_FIELD, cropId: 'grain' };
+    const sell: Command = { type: 'sell', cropId: 'tomato', amount: 8 };
+    expect((await runCommand(db, userId, request(sow, 0), at(T0))).error).toBeNull();
+    const sold = await runCommand(db, userId, request(sell, 1), at(T0), () => EVEN);
+
+    expect(sold).toMatchObject({ error: null, sale: { amount: 8 } });
+    expect(await rowOf(userId)).toMatchObject({
+      revision: 2,
+      state: {
+        inventory: {
+          seeds: { ...inventory.seeds, grain: 30 },
+          products: { ...inventory.products, tomato: 0 },
+        },
+      },
+    });
+  });
+});
+
 describe('runCommand: powtórzony commandId', () => {
   it('ze starą rewizją nie działa drugi raz i zwraca bieżący stan', async () => {
     const { id, userId } = await seedFarm();

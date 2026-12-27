@@ -240,6 +240,11 @@ describe('POST /api/commands: odmowy z zasad gry', () => {
   });
   const sow: Command = { type: 'sow', ...FIELD, cropId: 'grain' };
   const farFuture = NOW + 24 * HOUR;
+  /** 5 pełnych slotów po 30 sztuk. */
+  const FULL_INVENTORY: FarmState['inventory'] = {
+    seeds: { grain: 60, potato: 0, carrot: 0, tomato: 0 },
+    products: { grain: 90, potato: 0, carrot: 0, tomato: 0 },
+  };
 
   // Typ pilnuje, żeby każdy kod odmowy miał swój przypadek.
   const cases: Record<CommandErrorCode, { command: Command; changes?: Partial<FarmState> }> = {
@@ -263,10 +268,19 @@ describe('POST /api/commands: odmowy z zasad gry', () => {
     notEnoughCoins: { command: BUY_GRAIN, changes: { coins: 14 } },
     notEnoughEnergy: { command: TILL, changes: { energy: { value: 0, regenFrom: NOW } } },
     actionNotFound: { command: { type: 'cancelAction', actionId: 1 } },
+    inventoryFull: { command: BUY_GRAIN, changes: { inventory: FULL_INVENTORY } },
+  };
+  const harvestWithoutRoom = {
+    code: 'inventoryFull',
+    command: { type: 'harvest', ...FIELD } as const,
+    changes: { inventory: FULL_INVENTORY, objects: [bed({ cropId: 'grain', grownAt: NOW })] },
   };
 
-  it.each(Object.entries(cases).map(([code, value]) => ({ code, ...value })))(
-    '$code daje 422 ze stanem i niczego nie zapisuje',
+  it.each([
+    ...Object.entries(cases).map(([code, value]) => ({ code, ...value })),
+    harvestWithoutRoom,
+  ])(
+    '$code ($command.type) daje 422 ze stanem i niczego nie zapisuje',
     async ({ code, command, changes }) => {
       const player = await register();
       const state: FarmState = {
