@@ -47,6 +47,11 @@ export const energySchema = z.strictObject({
   regenIntervalMs: positiveInt,
 });
 
+export const inventorySchema = z.strictObject({
+  slots: positiveInt,
+  stackSize: positiveInt,
+});
+
 export const obstaclesSchema = z.record(obstacleIdSchema, obstacleSchema);
 export const cropsSchema = z.record(cropIdSchema, cropSchema);
 export const actionsSchema = z.record(actionIdSchema, actionSchema);
@@ -117,6 +122,7 @@ export type Action = z.infer<typeof actionSchema>;
 export type Level = z.infer<typeof levelSchema>;
 export type Start = z.infer<typeof startSchema>;
 export type Energy = z.infer<typeof energySchema>;
+export type Inventory = z.infer<typeof inventorySchema>;
 export type TilePosition = z.infer<typeof tilePositionSchema>;
 export type MapObstacle = z.infer<typeof mapObstacleSchema>;
 export type MapBuilding = z.infer<typeof mapBuildingSchema>;

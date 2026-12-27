@@ -1,5 +1,5 @@
 import type { SellCommand } from './commands';
-import { addToInventory } from './farming';
+import { addToInventory } from './inventory';
 import { saleTotal, saturate } from './market';
 import type { InstantDefinition } from './rules';
 

@@ -48,6 +48,14 @@ describe('dostępność nasion', () => {
     expect(errorsFor(farmWith({ coins: 0 }))).toEqual(['notEnoughCoins', LOCKED, LOCKED, LOCKED]);
   });
 
+  it('brak miejsca dotyczy tylko nasion, których stos nie ma już wolnych sztuk', () => {
+    const { inventory } = createFarmState(T0);
+    const seeds = { grain: 29, potato: 30, carrot: 0, tomato: 0 };
+    const products = { ...inventory.products, grain: 90 };
+    const farm = farmWith({ xp: 80, coins: 1000, inventory: { seeds, products } });
+    expect(errorsFor(farm)).toEqual([null, 'inventoryFull', 'inventoryFull', LOCKED]);
+  });
+
   it('pełna kolejka nie przeszkadza, a awans liczy się od chwili `now`', () => {
     const farm = farmWith({
       xp: 29,

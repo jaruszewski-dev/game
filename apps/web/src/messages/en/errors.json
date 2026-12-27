@@ -13,6 +13,7 @@
   "levelTooLow": "Your level is too low for this.",
   "notEnoughCoins": "You do not have enough coins.",
   "notEnoughEnergy": "You do not have enough energy. Rest for a while.",
+  "inventoryFull": "Your inventory is full. Sell crops or sow seeds.",
   "actionNotFound": "This action is no longer in the queue.",
   "FARM_CHANGED": "Another account logged in from another window. This is its farm.",
   "STALE_REVISION": "Your farm changed in another window. This is its current state.",

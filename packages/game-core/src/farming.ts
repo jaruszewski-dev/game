@@ -1,5 +1,6 @@
-import { ACTIONS, CROPS, type CropId, HARVEST_YIELD, type TilePosition } from '@osada/game-data';
+import { ACTIONS, CROPS, HARVEST_YIELD, type TilePosition } from '@osada/game-data';
 import type { BuySeedsCommand, HarvestCommand, SowCommand, TillCommand } from './commands';
+import { addToInventory, hasRoom } from './inventory';
 import { grantXp, levelForXp } from './levels';
 import type { ActionDefinition, InstantDefinition } from './rules';
 import { type Bed, type FarmState, objectAt } from './state';
@@ -17,19 +18,6 @@ const withCrop = (state: FarmState, tile: TilePosition, crop: Bed['crop']): Farm
       : object,
   ),
 });
-
-export const addToInventory = (
-  state: FarmState,
-  kind: keyof FarmState['inventory'],
-  cropId: CropId,
-  amount: number,
-): FarmState => {
-  const counts = state.inventory[kind];
-  return {
-    ...state,
-    inventory: { ...state.inventory, [kind]: { ...counts, [cropId]: counts[cropId] + amount } },
-  };
-};
 
 export const till: ActionDefinition<TillCommand> = {
   prepare(state, command) {
@@ -77,6 +65,8 @@ export const harvest: ActionDefinition<HarvestCommand> = {
     const bed = bedAt(state, command);
     if (!bed) return { ok: false, error: 'noBed' };
     if (!bed.crop || now < bed.crop.grownAt) return { ok: false, error: 'notGrown' };
+    if (!hasRoom(state, 'products', bed.crop.cropId, HARVEST_YIELD))
+      return { ok: false, error: 'inventoryFull' };
     const { energyCost, durationMs } = ACTIONS.harvest;
     return { ok: true, state, energyCost, durationMs };
   },
@@ -98,6 +88,7 @@ export const buySeeds: InstantDefinition<BuySeedsCommand> = {
     const { seedPrice, unlockLevel } = CROPS[cropId];
     if (levelForXp(state.xp) < unlockLevel) return { ok: false, error: 'levelTooLow' };
     if (state.coins < seedPrice) return { ok: false, error: 'notEnoughCoins' };
+    if (!hasRoom(state, 'seeds', cropId, 1)) return { ok: false, error: 'inventoryFull' };
     const paid = { ...state, coins: state.coins - seedPrice };
     return { ok: true, state: addToInventory(paid, 'seeds', cropId, 1) };
   },
