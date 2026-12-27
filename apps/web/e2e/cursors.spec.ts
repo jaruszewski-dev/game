@@ -134,6 +134,28 @@ test('mapa: kliknięcie pola nie pokazuje łapki', async ({ page }) => {
   expect(await frames()).toEqual([]);
 });
 
+test('mapa: puszczenie za krawędzią strony nie zostawia łapki', async ({ page }) => {
+  await openMap(page);
+  const canvas = page.locator('canvas');
+  await startDrag(page);
+  await expectCursor(canvas, CLOSED);
+  await page.mouse.move(-40, CENTER.y);
+  await expectCursor(canvas, CLOSED);
+  await page.mouse.up();
+  await expectCursor(canvas, ARROW);
+});
+
+test('okno gry: strzałka, a na jego przycisku palec', async ({ page }) => {
+  // Przy niższym oknie przyciski okien nie mieszczą się na ekranie.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openMap(page);
+  await page.getByRole('button', { name: 'Sklep', exact: true }).click();
+  const shop = page.getByRole('dialog', { name: 'Sklep z nasionami' });
+  await expectCursor(shop, ARROW);
+  await expectCursor(shop.getByRole('heading').first(), ARROW);
+  await expectCursor(shop.getByRole('button', { name: 'Kup: Zboże' }), FINGER);
+});
+
 for (const { name, type } of [
   { name: 'przerwane przesuwanie', type: 'pointercancel' },
   { name: 'puszczenie, które umknęło stronie', type: 'pointermove' },

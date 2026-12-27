@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -59,4 +60,28 @@ describe('kursory w motywie', () => {
   it('style komponentów nie zastępują palca kursorem systemowym', () => {
     expect(read('ui.css')).not.toMatch(/cursor\s*:\s*pointer/);
   });
+
+  it.each([
+    { type: 'radio', disabled: true, cursor: 'not-allowed' },
+    { type: 'checkbox', disabled: true, cursor: 'not-allowed' },
+    { type: 'radio', disabled: false, cursor: 'pointer' },
+    { type: 'checkbox', disabled: false, cursor: 'pointer' },
+  ])(
+    'etykieta pola $type (disabled: $disabled) kończy się na $cursor',
+    ({ type, disabled, cursor }) => {
+      const style = document.createElement('style');
+      style.textContent = css;
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      Object.assign(input, { type, disabled });
+      label.append(input);
+      document.body.replaceChildren(style, label);
+
+      // Za obrazkiem jest kursor systemowy, a `not-allowed` stoi samo.
+      const systemCursor = (element: Element) =>
+        getComputedStyle(element).cursor.split(', ').at(-1);
+      expect(systemCursor(label)).toBe(cursor);
+      expect(systemCursor(input)).toBe(cursor);
+    },
+  );
 });
