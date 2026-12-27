@@ -90,14 +90,15 @@ test('komponenty: lista, suwak, nieaktywne elementy i koło kolorów', async ({ 
 });
 
 test('mapa: łapki są wczytane, zanim ktoś ją przesunie', async ({ page }) => {
-  const loaded: string[] = [];
+  // Zbiór, bo przeglądarka może odczytać ten sam obrazek jeszcze raz z pamięci podręcznej.
+  const loaded = new Set<string>();
   page.on('response', (response) => {
     const name = /cursor-(mitten-[a-z]+)/.exec(response.url())?.[1];
-    if (name && response.ok()) loaded.push(name);
+    if (name && response.ok()) loaded.add(name);
   });
   await openMap(page);
   await expect
-    .poll(() => loaded.toSorted(), SLOW)
+    .poll(() => [...loaded].toSorted(), SLOW)
     .toEqual(['mitten-closed', 'mitten-half', 'mitten-open']);
 });
 
