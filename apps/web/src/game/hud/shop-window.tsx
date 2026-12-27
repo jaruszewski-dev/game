@@ -25,7 +25,7 @@ export function ShopWindow() {
         ))}
       </ul>
       {/* Oba zawsze na stronie: czytnik ogłasza tylko zmiany w istniejącym elemencie. */}
-      <p aria-live="polite" className="font-semibold text-red text-sm">
+      <p aria-live="polite" className="font-semibold text-red text-sm not-empty:mt-3">
         {full && t('errors.inventoryFull')}
       </p>
       <p role="status" className="sr-only">
