@@ -8,8 +8,8 @@ describe('commandSchema', () => {
   });
 
   it.each([
-    { type: 'clear', x: 0, y: 31 },
-    { type: 'clear', x: -1, y: -32 },
+    { type: 'clear', x: 0, y: 23 },
+    { type: 'clear', x: -1, y: -24 },
   ])('przyjmuje oczyszczanie pola ($x, $y)', (command) => {
     expect(commandSchema.parse(command)).toEqual(command);
   });
@@ -17,7 +17,7 @@ describe('commandSchema', () => {
   it.each([
     { type: 'till', x: 0, y: -1 },
     { type: 'sow', x: 0, y: -1, cropId: 'grain' },
-    { type: 'sow', x: 31, y: 31, cropId: 'tomato' },
+    { type: 'sow', x: 23, y: 23, cropId: 'tomato' },
     { type: 'harvest', x: 0, y: -1 },
     { type: 'buySeeds', cropId: 'potato' },
     { type: 'buySeeds', cropId: 'carrot' },

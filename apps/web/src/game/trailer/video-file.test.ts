@@ -1,49 +1,27 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { all, boxes, one } from '../../../test/mp4';
 
 // Sprawdza gotowe pliki, bez ffprobe, bo w CI go nie ma.
 const publicDir = fileURLToPath(new URL('../../../public', import.meta.url));
-const video = readFileSync(`${publicDir}/video/game.mp4`);
 
-type Box = { type: string; body: Buffer };
+/** Limity ze specki. */
+const VERSIONS = [
+  { height: 720, maxBytes: 8_000_000 },
+  { height: 1080, maxBytes: 12_000_000 },
+  { height: 1440, maxBytes: 18_000_000 },
+];
+const FILMS = VERSIONS.flatMap(({ height, maxBytes }) => [
+  { name: `game-${height}p.av1.mp4`, codec: 'av01', height, maxBytes },
+  { name: `game-${height}p.h264.mp4`, codec: 'avc1', height, maxBytes },
+]);
 
-/** Pudełka MP4: 4 bajty długości, 4 litery typu, treść. */
-function boxes(data: Buffer): Box[] {
-  const found: Box[] = [];
-  for (let at = 0; at + 8 <= data.length; ) {
-    let size = data.readUInt32BE(at);
-    let header = 8;
-    if (size === 1) {
-      size = Number(data.readBigUInt64BE(at + 8));
-      header = 16;
-    } else if (size === 0) size = data.length - at;
-    if (size < header) throw new Error(`Uszkodzone pudełko w bajcie ${at}`);
-    found.push({
-      type: data.toString('latin1', at + 4, at + 8),
-      body: data.subarray(at + header, at + size),
-    });
-    at += size;
-  }
-  return found;
-}
+describe.each(FILMS)('wideo strony głównej: $name', ({ name, codec, height, maxBytes }) => {
+  const video = readFileSync(`${publicDir}/video/${name}`);
 
-function all(data: Buffer, [type, ...rest]: readonly string[]): Buffer[] {
-  if (!type) return [data];
-  return boxes(data)
-    .filter((box) => box.type === type)
-    .flatMap(({ body }) => all(body, rest));
-}
-
-function one(data: Buffer, ...path: string[]): Buffer {
-  const [found, ...others] = all(data, path);
-  if (!found || others.length > 0) throw new Error(`Oczekiwano jednego ${path.join('/')}`);
-  return found;
-}
-
-describe('wideo strony głównej', () => {
-  it('waży najwyżej 8 MB', () => {
-    expect(video.length).toBeLessThanOrEqual(8_000_000);
+  it('mieści się w limicie', () => {
+    expect(video.length).toBeLessThanOrEqual(maxBytes);
   });
 
   it('trwa 25-30 s', () => {
@@ -60,14 +38,19 @@ describe('wideo strony głównej', () => {
     expect(handlers.map((body) => body.toString('latin1', 8, 12))).toEqual(['vide']);
   });
 
-  it('to H.264 w 16:9, który rusza przed pobraniem całości', () => {
+  it('ma właściwy format i wymiary, rusza przed pobraniem całości', () => {
     const sample = one(video, 'moov', 'trak', 'mdia', 'minf', 'stbl', 'stsd');
-    expect(sample.toString('latin1', 12, 16)).toBe('avc1');
-    const [width, height] = [sample.readUInt16BE(40), sample.readUInt16BE(42)];
-    expect(width).toBeGreaterThanOrEqual(1280);
-    expect(width / height).toBeCloseTo(16 / 9);
+    expect(sample.toString('latin1', 12, 16)).toBe(codec);
+    const size = [sample.readUInt16BE(40), sample.readUInt16BE(42)];
+    expect(size).toEqual([(height * 16) / 9, height]);
     const order = boxes(video).map(({ type }) => type);
     expect(order.indexOf('moov')).toBeLessThan(order.indexOf('mdat'));
+  });
+});
+
+describe('dawne pliki strony głównej', () => {
+  it.each(['video/game.mp4', 'video/poster.webp'])('%s jest usunięty', (name) => {
+    expect(existsSync(`${publicDir}/${name}`)).toBe(false);
   });
 });
 
@@ -82,7 +65,9 @@ describe('obrazy strony głównej', () => {
     }
   });
 
-  it.each(['video/poster.webp', ...gallery.map((name) => `gallery/${name}`)])(
+  const posters = VERSIONS.map(({ height }) => `video/poster-${height}p.webp`);
+
+  it.each([...posters, ...gallery.map((name) => `gallery/${name}`)])(
     '%s jest lekkim plikiem WebP',
     (name) => {
       const path = `${publicDir}/${name}`;

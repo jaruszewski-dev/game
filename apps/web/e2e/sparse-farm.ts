@@ -8,9 +8,9 @@ import type {} from '../src/game/scene/test-hook';
 import { registerPlayer } from './player';
 
 /** Wysoka trawa, jak na mapie startowej. */
-export const GRASS = { x: 12, y: 23 };
+export const GRASS = { x: 9, y: 20 };
 /** Puste pole, jak na mapie startowej. */
-export const EMPTY = { x: 9, y: 23 };
+export const EMPTY = { x: 6, y: 20 };
 
 // Programowy WebGL w CI rysuje wolno, więc limity są hojne, a czekanie zawsze na warunek.
 export const SLOW = { timeout: 60_000 };

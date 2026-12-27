@@ -1409,11 +1409,21 @@ footer.ui-page-bar > .ui-page-bar-content {
 
 /* Miejsce na film jest zajęte od razu, więc wczytanie niczego nie przesuwa. */
 .ui-screen-picture {
+  position: relative;
   display: block;
   width: 100%;
   height: auto;
   max-height: 100vh;
   aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+/* Kadr pod filmem: widać go, dopóki film nie ma własnego obrazu. */
+.ui-screen-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 
