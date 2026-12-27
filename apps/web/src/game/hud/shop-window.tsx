@@ -12,6 +12,10 @@ export function ShopWindow() {
   const t = useTranslations();
   const [bought, setBought] = useState<CropId | null>(null);
   const count = useFarm(({ farm }) => (bought && farm?.inventory.seeds[bought]) ?? 0);
+  const full = useFarm(
+    ({ farm, now }) =>
+      farm !== null && CROP_IDS.some((cropId) => buyError(farm, now, cropId) === 'inventoryFull'),
+  );
 
   return (
     <HudWindow id="shop" title={t('shop.title')}>
@@ -20,7 +24,10 @@ export function ShopWindow() {
           <SeedRow key={cropId} cropId={cropId} onBought={setBought} />
         ))}
       </ul>
-      {/* Zawsze na stronie: czytnik ogłasza tylko zmiany w istniejącym elemencie. */}
+      {/* Oba zawsze na stronie: czytnik ogłasza tylko zmiany w istniejącym elemencie. */}
+      <p aria-live="polite" className="font-semibold text-red text-sm">
+        {full && t('errors.inventoryFull')}
+      </p>
       <p role="status" className="sr-only">
         {bought && t('shop.nowOwned', { crop: t(CROPS[bought].nameKey), count })}
       </p>

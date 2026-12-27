@@ -4,6 +4,7 @@ import type {
   Crop,
   CropId,
   Energy,
+  Inventory,
   Level,
   Obstacle,
   ObstacleId,
@@ -69,6 +70,9 @@ export const LEVELS: readonly Readonly<Level>[] = [
 export const START: Readonly<Start> = { energy: 20, coins: 50, queueLimit: 3 };
 
 export const ENERGY: Readonly<Energy> = { max: 20, regenIntervalMs: 180_000 };
+
+/** `stackSize` to najwięcej sztuk jednego rodzaju w slocie. */
+export const INVENTORY: Readonly<Inventory> = { slots: 5, stackSize: 30 };
 
 /** Liczba sztuk produktu z jednego zbioru. */
 export const HARVEST_YIELD = 1;

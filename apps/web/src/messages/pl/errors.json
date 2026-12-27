@@ -12,6 +12,7 @@
   "levelTooLow": "Masz na to za niski poziom.",
   "notEnoughCoins": "Masz za mało monet.",
   "notEnoughEnergy": "Masz za mało energii. Odpocznij chwilę.",
+  "inventoryFull": "Brak miejsca w ekwipunku. Sprzedaj plony albo zasiej nasiona.",
   "actionNotFound": "Tej czynności nie ma już w kolejce.",
   "FARM_CHANGED": "W innym oknie zalogowało się inne konto. Pokazujemy jego farmę.",
   "STALE_REVISION": "Farma zmieniła się w innym oknie. Pokazujemy jej aktualny stan.",

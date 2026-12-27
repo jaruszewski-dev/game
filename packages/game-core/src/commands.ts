@@ -86,6 +86,7 @@ export type CommandErrorCode =
   | 'levelTooLow'
   | 'notEnoughCoins'
   | 'notEnoughEnergy'
+  | 'inventoryFull'
   | 'actionNotFound';
 
 export type Rejection = { ok: false; error: CommandErrorCode };
