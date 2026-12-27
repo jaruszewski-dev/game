@@ -71,9 +71,11 @@ Po scaleniu: `git worktree remove`.
 
 Na jednym komputerze działa naraz tylko jeden przebieg e2e: Playwright sam zakłada blokadę
 wspólną dla wszystkich worktree, a kolejny przebieg czeka i wypisuje, który worktree ją trzyma.
-Blokada znika razem z procesem, więc niczego nie sprzątaj, a czekający przebieg uruchamiaj
-odłączony od sesji. W CI blokady nie ma; własny config Playwrighta musi zachować `globalSetup`
-i serwer w `projects`.
+Blokada znika razem z procesem i nie wymaga sprzątania, a czekający przebieg uruchamiaj odłączony
+od sesji. W CI blokady nie ma; własny config Playwrighta musi zachować `globalSetup` i serwer
+w `projects`. Po zabiciu Playwrighta (SIGKILL) może zostać jego serwer testów: zatrzymaj go, jeśli
+stoi na Twoim porcie. W jednym worktree nie uruchamiaj dwóch przebiegów naraz, bo drugi kasuje
+ślady (`test-results`) pierwszego.
 
 Próbki: zrzuty, wideo, dźwięki do odsłuchu i inne pliki robocze trafiają do
 `samples/<numer karty>-<shortLink>/` w głównym katalogu repo, nie w worktree, bo ten znika po
