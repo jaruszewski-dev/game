@@ -1049,9 +1049,10 @@ describe('farma zapisana, zanim na mapie stanęły domek i pickup', () => {
       { id: 6, type: 'obstacle', obstacleId: 'tallGrass', x: 1, y: 17 },
       { id: 39, type: 'bed', x: 1, y: 20, crop: null },
     ],
+    // Pięć slotów: tyle, ile wolno mieć, żeby zakup do istniejącego stosu się udał.
     inventory: {
-      seeds: { grain: 1, potato: 2, carrot: 3, tomato: 4 },
-      products: { grain: 5, potato: 6, carrot: 7, tomato: 8 },
+      seeds: { grain: 1, potato: 2, carrot: 3, tomato: 0 },
+      products: { grain: 5, potato: 6, carrot: 0, tomato: 0 },
     },
     saturation: {
       grain: { units: 3, recoverFrom: T0 },
@@ -1079,7 +1080,7 @@ describe('farma zapisana, zanim na mapie stanęły domek i pickup', () => {
     schemaVersion: 4,
     energy: { value: 12, regenFrom: T0 },
     objects: [GRASS],
-    inventory: { ...STORED_V3.inventory, seeds: { grain: 1, potato: 2, carrot: 4, tomato: 4 } },
+    inventory: { ...STORED_V3.inventory, seeds: { grain: 1, potato: 2, carrot: 4, tomato: 0 } },
     queue: { ...STORED_V3.queue, actions: [TILLING] },
   };
 
