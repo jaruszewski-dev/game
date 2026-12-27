@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildingAt,
   type MapObstacle,
   OBSTACLES,
   START,
@@ -50,14 +51,14 @@ describe('START_MAP: kształt', () => {
 
   // Mapa zatwierdzona na wizualizacji; zmiana tych liczb to zmiana mapy każdego gracza.
   it('to zatwierdzona mapa: liczba przeszkód każdego typu', () => {
-    expect(START_MAP.obstacles).toHaveLength(429);
+    expect(START_MAP.obstacles).toHaveLength(428);
     expect({
       tallGrass: countOf(START_MAP.obstacles, 'tallGrass'),
       bush: countOf(START_MAP.obstacles, 'bush'),
       deadTree: countOf(START_MAP.obstacles, 'deadTree'),
       smallTree: countOf(START_MAP.obstacles, 'smallTree'),
       largeTree: countOf(START_MAP.obstacles, 'largeTree'),
-    }).toEqual({ tallGrass: 94, bush: 110, deadTree: 56, smallTree: 98, largeTree: 71 });
+    }).toEqual({ tallGrass: 93, bush: 110, deadTree: 56, smallTree: 98, largeTree: 71 });
   });
 
   it.each([
@@ -77,6 +78,45 @@ describe('START_MAP: kształt', () => {
   ])('to zatwierdzona mapa: na ($x, $y) jest $obstacleId', ({ x, y, obstacleId }) => {
     const found = START_MAP.obstacles.find((o) => o.x === x && o.y === y);
     expect(found?.obstacleId).toBe(obstacleId);
+  });
+});
+
+describe('START_MAP: domek gracza i pickup', () => {
+  const range = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, index) => from + index);
+  const tiles = (xs: number[], ys: number[]) => ys.flatMap((y) => xs.map((x) => ({ x, y })));
+  const CABIN_TILES = tiles(range(0, 2), range(15, 17));
+  const PICKUP_TILES = tiles(range(0, 1), range(19, 21));
+
+  it('domek zajmuje 3x3 pola przy zachodnim brzegu, a pickup 2x3 na południe od niego', () => {
+    expect(START_MAP.buildings).toEqual([
+      { id: 'playerCabin', x: 0, y: 15, width: 3, height: 3 },
+      { id: 'pickup', x: 0, y: 19, width: 2, height: 3 },
+    ]);
+  });
+
+  it('buildingAt wskazuje dokładnie ich 15 pól, a na każdym innym polu nic', () => {
+    const found = tiles(range(-2, 25), range(-2, 25)).flatMap((tile) => {
+      const building = buildingAt(tile);
+      return building ? [`${building.id} ${key(tile)}`] : [];
+    });
+    expect(found.sort()).toEqual(
+      [
+        ...CABIN_TILES.map((tile) => `playerCabin ${key(tile)}`),
+        ...PICKUP_TILES.map((tile) => `pickup ${key(tile)}`),
+      ].sort(),
+    );
+  });
+
+  it('na ich polach nie ma przeszkód ani startu', () => {
+    const taken = new Set([...CABIN_TILES, ...PICKUP_TILES].map(key));
+    expect(obstaclesWhere((o) => taken.has(key(o)))).toEqual([]);
+    expect(taken.has(key(START_MAP.start))).toBe(false);
+  });
+
+  it('rząd pól pomiędzy nimi jest wolny', () => {
+    const gap = new Set(tiles(range(0, 2), [18]).map(key));
+    expect(obstaclesWhere((o) => gap.has(key(o)))).toEqual([]);
   });
 });
 
@@ -105,7 +145,7 @@ describe('START_MAP: okolica startu', () => {
 
   it('do 7 pól od startu są różne przeszkody, ale jeszcze bez dużych drzew', () => {
     const close = obstaclesWhere((o) => chebyshevDistance(o) <= 7);
-    expect(close.length).toBeGreaterThanOrEqual(7);
+    expect(close.length).toBeGreaterThanOrEqual(6);
     expect(new Set(close.map((o) => o.obstacleId)).size).toBeGreaterThanOrEqual(3);
     expect(countOf(close, 'largeTree')).toBe(0);
   });
@@ -221,11 +261,27 @@ describe('parseMapRows', () => {
 
 describe('startMapSchema', () => {
   const start = { x: 0, y: 0 };
+  const cabin = { id: 'playerCabin', x: 2, y: 3, width: 3, height: 2 };
   const bush = { x: 1, y: 0, obstacleId: 'bush' };
 
   it.each([
-    ['poprawną mapę', { start, obstacles: [bush] }],
-    ['ujemne współrzędne', { start, obstacles: [{ ...bush, x: -3, y: -1 }] }],
+    ['poprawną mapę', { start, buildings: [], obstacles: [bush] }],
+    ['ujemne współrzędne', { start, buildings: [], obstacles: [{ ...bush, x: -3, y: -1 }] }],
+    ['budynek', { start, buildings: [cabin], obstacles: [bush] }],
+    [
+      'przeszkody tuż obok budynku',
+      {
+        start,
+        buildings: [cabin],
+        obstacles: [
+          { ...bush, x: 1, y: 3 },
+          { ...bush, x: 5, y: 4 },
+          { ...bush, x: 2, y: 2 },
+          { ...bush, x: 4, y: 5 },
+        ],
+      },
+    ],
+    ['start tuż obok budynku', { start: { x: 5, y: 3 }, buildings: [cabin], obstacles: [] }],
   ])('przyjmuje: %s', (_name, map) => {
     expect(startMapSchema.safeParse(map).success).toBe(true);
   });
@@ -233,14 +289,36 @@ describe('startMapSchema', () => {
   it.each([
     [
       'dwie przeszkody na jednym polu',
-      { start, obstacles: [bush, { ...bush, obstacleId: 'deadTree' }] },
+      { start, buildings: [], obstacles: [bush, { ...bush, obstacleId: 'deadTree' }] },
     ],
-    ['przeszkodę na starcie', { start, obstacles: [{ ...bush, x: 0 }] }],
-    ['nieznaną przeszkodę', { start, obstacles: [{ ...bush, obstacleId: 'rock' }] }],
-    ['ułamkową współrzędną przeszkody', { start, obstacles: [{ ...bush, x: 1.5 }] }],
-    ['ułamkową współrzędną startu', { start: { x: 0.5, y: 0 }, obstacles: [bush] }],
-    ['nadmiarowe pole mapy', { start, obstacles: [bush], size: 24 }],
-    ['nadmiarowe pole przeszkody', { start, obstacles: [{ ...bush, width: 2 }] }],
+    ['przeszkodę na starcie', { start, buildings: [], obstacles: [{ ...bush, x: 0 }] }],
+    ['nieznaną przeszkodę', { start, buildings: [], obstacles: [{ ...bush, obstacleId: 'rock' }] }],
+    ['ułamkową współrzędną przeszkody', { start, buildings: [], obstacles: [{ ...bush, x: 1.5 }] }],
+    ['ułamkową współrzędną startu', { start: { x: 0.5, y: 0 }, buildings: [], obstacles: [bush] }],
+    ['nadmiarowe pole mapy', { start, buildings: [], obstacles: [bush], size: 24 }],
+    ['nadmiarowe pole przeszkody', { start, buildings: [], obstacles: [{ ...bush, width: 2 }] }],
+    ['mapę bez listy budynków', { start, obstacles: [bush] }],
+    [
+      'przeszkodę w północno-zachodnim rogu budynku',
+      { start, buildings: [cabin], obstacles: [{ ...bush, x: 2, y: 3 }] },
+    ],
+    [
+      'przeszkodę w południowo-wschodnim rogu budynku',
+      { start, buildings: [cabin], obstacles: [{ ...bush, x: 4, y: 4 }] },
+    ],
+    [
+      'przeszkodę na drugim budynku',
+      {
+        start,
+        buildings: [cabin, { id: 'pickup', x: 8, y: 8, width: 1, height: 1 }],
+        obstacles: [{ ...bush, x: 8, y: 8 }],
+      },
+    ],
+    ['start na budynku', { start: { x: 4, y: 4 }, buildings: [cabin], obstacles: [] }],
+    ['nieznany budynek', { start, buildings: [{ ...cabin, id: 'castle' }], obstacles: [] }],
+    ['budynek bez szerokości', { start, buildings: [{ ...cabin, width: 0 }], obstacles: [] }],
+    ['ułamkowe położenie budynku', { start, buildings: [{ ...cabin, y: 3.5 }], obstacles: [] }],
+    ['nadmiarowe pole budynku', { start, buildings: [{ ...cabin, level: 1 }], obstacles: [] }],
   ])('odrzuca: %s', (_name, map) => {
     expect(startMapSchema.safeParse(map).success).toBe(false);
   });

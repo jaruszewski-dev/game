@@ -143,7 +143,7 @@ describe('readFarm', () => {
     expect(snapshot).toEqual({ farmId, state: createFarmState(T0), revision: 0, serverTime: T0 });
     expect(await rowOf(userId)).toMatchObject({
       revision: 0,
-      schemaVersion: 3,
+      schemaVersion: 4,
       state: createFarmState(T0),
     });
   });
@@ -218,7 +218,7 @@ describe('runCommand: przyjęta komenda', () => {
       sale: null,
     });
     const row = await rowOf(userId);
-    expect(row).toMatchObject({ id, revision: 6, schemaVersion: 3, state: expected });
+    expect(row).toMatchObject({ id, revision: 6, schemaVersion: 4, state: expected });
     expect(row.updatedAt.getTime()).toBeGreaterThan(LONG_AGO.getTime());
     expect(await logOf(id)).toEqual([
       {
@@ -818,7 +818,7 @@ describe('farma zapisana na mapie 32x32', () => {
   async function expectStartedAnew(userId: string, oldId: string) {
     const row = await rowOf(userId);
     expect(row.id).not.toBe(oldId);
-    expect(row).toMatchObject({ revision: 0, schemaVersion: 3, state: FRESH });
+    expect(row).toMatchObject({ revision: 0, schemaVersion: 4, state: FRESH });
     expect(row.updatedAt.getTime()).toBeGreaterThan(LONG_AGO.getTime());
     expect(await logOf(row.id)).toEqual([]);
     expect(await logOf(oldId)).toEqual([]);
@@ -1025,6 +1025,154 @@ describe('farma zapisana na mapie 32x32', () => {
   });
 });
 
+describe('farma zapisana, zanim na mapie stanęły domek i pickup', () => {
+  const START = T0 - 60_000;
+  const GRASS = { id: 5, type: 'obstacle', obstacleId: 'tallGrass', x: 3, y: 5 };
+  const TILLING = {
+    id: 8,
+    energyCost: 1,
+    durationMs: TILL_MS,
+    command: { type: 'till', x: 8, y: 20 },
+  };
+
+  /** Zapis wersji 3, przepisany dosłownie: nie zależy od bieżącego `createFarmState`. */
+  const STORED_V3 = {
+    schemaVersion: 3,
+    coins: 137,
+    xp: 84,
+    queueLimit: 3,
+    energy: { value: 11, regenFrom: T0 },
+    unlockedAreas: [{ x: 0, y: 0, width: 24, height: 24 }],
+    nextObjectId: 40,
+    objects: [
+      GRASS,
+      { id: 6, type: 'obstacle', obstacleId: 'tallGrass', x: 1, y: 17 },
+      { id: 39, type: 'bed', x: 1, y: 20, crop: null },
+    ],
+    // Pięć slotów: tyle, ile wolno mieć, żeby zakup do istniejącego stosu się udał.
+    inventory: {
+      seeds: { grain: 1, potato: 2, carrot: 3, tomato: 0 },
+      products: { grain: 5, potato: 6, carrot: 0, tomato: 0 },
+    },
+    saturation: {
+      grain: { units: 3, recoverFrom: T0 },
+      potato: { units: 0, recoverFrom: T0 },
+      carrot: { units: 0, recoverFrom: T0 },
+      tomato: { units: 0, recoverFrom: T0 },
+    },
+    queue: {
+      startedAt: START,
+      nextActionId: 9,
+      actions: [
+        {
+          id: 7,
+          energyCost: 1,
+          durationMs: 30_000,
+          command: { type: 'sow', x: 1, y: 20, cropId: 'carrot' },
+        },
+        TILLING,
+      ],
+    },
+  };
+  /** Bez obiektów i siania na zajętych polach; energia i nasiono wróciły. */
+  const MOVED = {
+    ...STORED_V3,
+    schemaVersion: 4,
+    energy: { value: 12, regenFrom: T0 },
+    objects: [GRASS],
+    inventory: { ...STORED_V3.inventory, seeds: { grain: 1, potato: 2, carrot: 4, tomato: 0 } },
+    queue: { ...STORED_V3.queue, actions: [TILLING] },
+  };
+
+  async function seedV3() {
+    const seeded = await insertFarm(db, {
+      state: STORED_V3,
+      schemaVersion: 3,
+      revision: 5,
+      updatedAt: LONG_AGO,
+    });
+    await db
+      .insert(commandLog)
+      .values({ farmId: seeded.id, commandId: randomUUID(), payload: BUY_GRAIN });
+    return seeded;
+  }
+
+  it('odczyt zachowuje farmę i jej rewizję, a wiersza nie zmienia', async () => {
+    const { id, userId } = await seedV3();
+    const before = await rowOf(userId);
+
+    for (const now of [T0, T0 + 1000, T0 + 2000]) {
+      expect(await readFarm(db, userId, at(now))).toEqual({
+        farmId: id,
+        state: MOVED,
+        revision: 5,
+        serverTime: now,
+      });
+    }
+
+    expect(await rowOf(userId)).toEqual(before);
+    expect(await logOf(id)).toHaveLength(1);
+  });
+
+  it('kolejne odczyty nie zaczynają trwającej czynności od nowa', async () => {
+    const { userId } = await seedV3();
+    const finishesAt = START + TILL_MS;
+
+    const during = await readFarm(db, userId, at(finishesAt - 1));
+    const done = await readFarm(db, userId, at(finishesAt));
+
+    expect(during.state.queue).toEqual(MOVED.queue);
+    expect(done.state.queue.actions).toEqual([]);
+    expect(done.state.objects).toContainEqual({ id: 40, type: 'bed', x: 8, y: 20, crop: null });
+  });
+
+  it('następna komenda zapisuje farmę w wersji 4 pod tym samym id', async () => {
+    const { id, userId } = await seedV3();
+
+    const { error, snapshot } = await runCommand(
+      db,
+      userId,
+      { ...request(BUY_GRAIN, 5), farmId: id },
+      at(T0),
+    );
+
+    const expected = {
+      ...MOVED,
+      coins: 122,
+      inventory: { ...MOVED.inventory, seeds: { ...MOVED.inventory.seeds, grain: 2 } },
+    };
+    expect(error).toBeNull();
+    expect(snapshot).toEqual({ farmId: id, state: expected, revision: 6, serverTime: T0 });
+    expect(await rowOf(userId)).toMatchObject({
+      id,
+      revision: 6,
+      schemaVersion: 4,
+      state: expected,
+    });
+    expect(await logOf(id)).toHaveLength(2);
+    // Zwrot nie powtarza się po zapisie.
+    expect((await readFarm(db, userId, at(T0))).state).toEqual(expected);
+  });
+
+  it.each<{ error: string; command: Command }>([
+    { error: 'tileBuiltOver', command: { type: 'till', x: 1, y: 20 } },
+    { error: 'actionNotFound', command: { type: 'cancelAction', actionId: 7 } },
+  ])('odmowa $error niczego nie zapisuje', async ({ error, command }) => {
+    const { id, userId } = await seedV3();
+    const before = await rowOf(userId);
+
+    const result = await runCommand(db, userId, request(command, 5), at(T0));
+
+    expect(result).toEqual({
+      error,
+      snapshot: { farmId: id, state: MOVED, revision: 5, serverTime: T0 },
+      sale: null,
+    });
+    expect(await rowOf(userId)).toEqual(before);
+    expect(await logOf(id)).toHaveLength(1);
+  });
+});
+
 describe('farma w bieżącej wersji', () => {
   it.each<{ name: string; changes: Partial<FarmState> }>([
     { name: 'nowa', changes: {} },
@@ -1041,7 +1189,7 @@ describe('farma w bieżącej wersji', () => {
   ])('$name: odczyty i odmowy nigdy nie zakładają jej od nowa', async ({ changes }) => {
     const { id, userId } = await insertFarm(db, {
       state: { ...createFarmState(T0), ...changes },
-      schemaVersion: 3,
+      schemaVersion: 4,
       revision: 5,
       updatedAt: LONG_AGO,
     });
@@ -1060,7 +1208,17 @@ describe('farma w bieżącej wersji', () => {
 
 describe('nieczytelny stan', () => {
   it.each([
-    { name: 'uszkodzony', state: { schemaVersion: 3, coins: -1 }, code: 'invalidState' },
+    { name: 'uszkodzony', state: { schemaVersion: 4, coins: -1 }, code: 'invalidState' },
+    {
+      name: 'uszkodzony w wersji 3',
+      state: { schemaVersion: 3, coins: -1 },
+      code: 'invalidState',
+    },
+    {
+      name: 'z wersji 3 bez kolejki',
+      state: { ...createFarmState(T0), schemaVersion: 3, queue: null },
+      code: 'invalidState',
+    },
     {
       name: 'z nowszej wersji',
       state: { ...createFarmState(T0), schemaVersion: 999 },

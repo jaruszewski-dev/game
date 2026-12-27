@@ -2,6 +2,7 @@
   "queueFull": "The queue is full. Wait for an action to finish.",
   "tileBusy": "Another action is already waiting on this tile.",
   "tileLocked": "This land does not belong to the settlement yet.",
+  "tileBuiltOver": "The cabin or the pickup stands here. Choose another tile.",
   "noObstacle": "There is nothing left to clear here.",
   "tileNotEmpty": "This tile is taken. Clear it first.",
   "noBed": "Build a garden bed here first.",

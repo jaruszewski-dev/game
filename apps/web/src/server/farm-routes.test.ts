@@ -251,6 +251,7 @@ describe('POST /api/commands: odmowy z zasad gry', () => {
     queueFull: { command: { type: 'till', x: 1, y: 21 }, changes: { queue: queueOf(3) } },
     tileBusy: { command: TILL, changes: { queue: queueOf(1) } },
     tileLocked: { command: { type: 'till', x: 24, y: 0 } },
+    tileBuiltOver: { command: { type: 'till', x: 2, y: 17 } },
     noObstacle: { command: { type: 'clear', ...FIELD } },
     tileNotEmpty: { command: { type: 'till', x: 1, y: 1 } },
     noBed: { command: sow },
@@ -433,7 +434,7 @@ describe('farma zapisana na mapie 32x32', () => {
     expect(snapshot).toMatchObject({
       revision: 0,
       state: {
-        schemaVersion: 3,
+        schemaVersion: 4,
         coins: 50,
         xp: 0,
         energy: { value: 20 },

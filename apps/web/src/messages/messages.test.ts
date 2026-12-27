@@ -60,6 +60,7 @@ describe('komunikaty o błędach', () => {
     queueFull: true,
     tileBusy: true,
     tileLocked: true,
+    tileBuiltOver: true,
     noObstacle: true,
     tileNotEmpty: true,
     noBed: true,

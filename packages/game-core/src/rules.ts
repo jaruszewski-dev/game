@@ -1,3 +1,4 @@
+import { buildingAt } from '@osada/game-data';
 import { clear } from './clearing';
 import type { CancelActionCommand, Command, CommandResult, Rejection } from './commands';
 import { refundEnergy, settleEnergy, spendEnergy } from './energy';
@@ -79,6 +80,7 @@ export const createRules = (definitions: {
     if (actions.some((action) => action.command.x === command.x && action.command.y === command.y))
       return reject('tileBusy');
     if (!isUnlocked(state.unlockedAreas, command)) return reject('tileLocked');
+    if (buildingAt(command)) return reject('tileBuiltOver');
 
     const prepared = actionDefinition(command.type).prepare(state, command, now);
     if (!prepared.ok) return prepared;

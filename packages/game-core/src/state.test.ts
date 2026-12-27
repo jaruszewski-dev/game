@@ -80,7 +80,7 @@ describe('createFarmState', () => {
   it('nowa farma ma wartości startowe ze specki', () => {
     const { objects: _objects, ...rest } = createFarmState(NOW);
     expect(rest).toEqual({
-      schemaVersion: 3,
+      schemaVersion: 4,
       coins: 50,
       xp: 0,
       queueLimit: 3,
@@ -99,7 +99,7 @@ describe('createFarmState', () => {
       },
       queue: { startedAt: NOW, nextActionId: 1, actions: [] },
     });
-    expect(FARM_SCHEMA_VERSION).toBe(3);
+    expect(FARM_SCHEMA_VERSION).toBe(4);
   });
 
   it('obiekty to przeszkody mapy startowej z kolejnymi id od 1', () => {

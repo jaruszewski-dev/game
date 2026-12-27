@@ -79,9 +79,25 @@ export const mapObstacleSchema = z.strictObject({
   obstacleId: obstacleIdSchema,
 });
 
+/** Prostokąt pól; `x` i `y` to jego północno-zachodnie pole. */
+type TileArea = { x: number; y: number; width: number; height: number };
+
+export const isInArea = (area: TileArea, { x, y }: TilePosition): boolean =>
+  x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height;
+
+/** Dekoracja, która zajmuje pola na stałe. */
+export const mapBuildingSchema = z.strictObject({
+  id: z.enum(['playerCabin', 'pickup']),
+  x: z.int(),
+  y: z.int(),
+  width: positiveInt,
+  height: positiveInt,
+});
+
 export const startMapSchema = z
   .strictObject({
     start: tilePositionSchema,
+    buildings: z.array(mapBuildingSchema),
     obstacles: z.array(mapObstacleSchema),
   })
   .refine(
@@ -90,7 +106,12 @@ export const startMapSchema = z
   )
   .refine(({ start, obstacles }) => !obstacles.some(({ x, y }) => x === start.x && y === start.y), {
     error: 'Pole startowe musi być puste',
-  });
+  })
+  .refine(
+    ({ start, buildings, obstacles }) =>
+      ![start, ...obstacles].some((tile) => buildings.some((area) => isInArea(area, tile))),
+    { error: 'Na polach budynku nie może być startu ani przeszkód' },
+  );
 
 export type ObstacleId = z.infer<typeof obstacleIdSchema>;
 export type CropId = z.infer<typeof cropIdSchema>;
@@ -104,4 +125,5 @@ export type Energy = z.infer<typeof energySchema>;
 export type Inventory = z.infer<typeof inventorySchema>;
 export type TilePosition = z.infer<typeof tilePositionSchema>;
 export type MapObstacle = z.infer<typeof mapObstacleSchema>;
+export type MapBuilding = z.infer<typeof mapBuildingSchema>;
 export type StartMap = z.infer<typeof startMapSchema>;

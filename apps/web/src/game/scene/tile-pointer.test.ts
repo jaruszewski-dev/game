@@ -200,3 +200,51 @@ describe('grządka zasłaniająca pola za sobą', () => {
     expect(onHover).toHaveBeenLastCalledWith({ x: 7, y: 19 });
   });
 });
+
+describe('pola domku i pickupa', () => {
+  const TAKEN: readonly Ground[] = [
+    [0, 15],
+    [2.4, 17.4],
+    [-0.4, 16],
+    [0, 19],
+    [1.4, 21.4],
+  ];
+  const NEIGHBOURS: readonly Ground[] = [
+    [3, 16],
+    [0, 14],
+    [1, 18],
+    [2, 20],
+    [0, 22],
+  ];
+
+  it('kliknięcie nic nie robi: nie wybiera pola ani nie czyści wyboru', () => {
+    for (const ground of TAKEN) {
+      press(PRESS, ground);
+      release(PRESS, ground);
+    }
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('kursor nad nimi niczego nie podświetla', () => {
+    for (const ground of TAKEN) hover(ground);
+    expect(onHover.mock.calls.filter(([tile]) => tile !== null)).toEqual([]);
+  });
+
+  it('podświetlenie sąsiedniego pola znika po wejściu na budynek i wraca po zejściu', () => {
+    hover([3, 16]);
+    hover([2, 16]);
+    hover([3, 16]);
+    expect(onHover.mock.calls).toEqual([[{ x: 3, y: 16 }], [null], [{ x: 3, y: 16 }]]);
+  });
+
+  it('sąsiednie pola działają jak zwykle', () => {
+    for (const ground of NEIGHBOURS) {
+      hover(ground);
+      press(PRESS, ground);
+      release(PRESS, ground);
+    }
+    const tiles = NEIGHBOURS.map(([x, y]) => [{ x, y }]);
+    expect(onHover.mock.calls).toEqual(tiles);
+    expect(onSelect.mock.calls).toEqual(tiles);
+  });
+});
