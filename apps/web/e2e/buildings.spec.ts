@@ -1,22 +1,24 @@
-import { createDb, user } from '@osada/db';
-import { insertFarm, testDatabaseUrl } from '@osada/db/testing';
 import type { FarmState } from '@osada/game-core';
 import { START_MAP, type TilePosition } from '@osada/game-data';
 import { expect, type Page, test } from '@playwright/test';
-import { eq } from 'drizzle-orm';
 import { registerPlayer } from './player';
 import {
   BUILDING_COUNTS,
   bar,
+  character,
   choose,
   clickTile,
   EMPTY,
   GRASS,
   hoverFrame,
+  modelCounts,
   openGame,
   readFarm,
   registerWithFarm,
   SLOW,
+  selectedTile,
+  storeFarm,
+  tileToScreen,
 } from './sparse-farm';
 
 // „Domek gracza i pickup” z docs/specs/01-rozgrywka.md.
@@ -56,9 +58,6 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-const selectedTile = (page: Page) => page.evaluate(() => window.__farmTest?.selectedTile());
-const character = (page: Page) => page.evaluate(() => window.__farmTest?.character());
-
 const isInside = ({ x, z }: { x: number; z: number }) =>
   START_MAP.buildings.some(
     (area) =>
@@ -68,20 +67,14 @@ const isInside = ({ x, z }: { x: number; z: number }) =>
       z < area.y + area.height - 0.5,
   );
 
-async function onScreen(page: Page, tile: TilePosition) {
-  const point = await page.evaluate((at) => window.__farmTest?.tileToScreen(at), tile);
-  if (!point) throw new Error('Brak window.__farmTest');
-  return point;
-}
-
 async function hoverTile(page: Page, tile: TilePosition) {
-  const point = await onScreen(page, tile);
+  const point = await tileToScreen(page, tile);
   await page.mouse.move(point.x, point.y);
 }
 
 /** Część pikseli słupa dymu nad kominem, które zmieniły się między kolejnymi zrzutami. */
 async function smokeChange(page: Page): Promise<number> {
-  const cabin = await onScreen(page, ON_TILES['środek domku']);
+  const cabin = await tileToScreen(page, ON_TILES['środek domku']);
   // Przesunięcie dla widoku z początku gry w oknie o wysokości 720 px.
   const clip = { x: cabin.x - 43, y: cabin.y - 212, width: 60, height: 90 };
   const images: string[] = [];
@@ -151,12 +144,12 @@ test('mapę da się chwycić za domek i pickup, a pole pod kursorem nie jest kli
 
   /** Przesuwa mapę o stałą odległość; chwycone pole musi pójść za kursorem. */
   const drag = async (from: TilePosition, by: { x: number; y: number }) => {
-    const start = await onScreen(page, from);
+    const start = await tileToScreen(page, from);
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
     await page.mouse.move(start.x + by.x, start.y + by.y, { steps: 4 });
     await page.mouse.up();
-    const end = await onScreen(page, from);
+    const end = await tileToScreen(page, from);
     expect(Math.hypot(end.x - start.x - by.x, end.y - start.y - by.y)).toBeLessThan(3);
   };
 
@@ -217,47 +210,37 @@ test('farma sprzed domku i pickupa traci tylko to, co stało na ich polach', asy
     durationMs: 300_000,
     command: { type: 'till', ...tile },
   });
-  const db = createDb(testDatabaseUrl('e2e'));
-  let farmId = '';
-  try {
-    const [owner] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
-    if (!owner) throw new Error(`Brak konta ${email}`);
-    const stored = await insertFarm(db, {
-      userId: owner.id,
+  const { id: farmId } = await storeFarm(email, {
+    schemaVersion: 3,
+    revision: 7,
+    // Dosłowny zapis sprzed domku i pickupa, a nie wynik dzisiejszego kodu.
+    state: {
       schemaVersion: 3,
-      revision: 7,
-      // Dosłowny zapis sprzed domku i pickupa, a nie wynik dzisiejszego kodu.
-      state: {
-        schemaVersion: 3,
-        coins: 137,
-        xp: 12,
-        queueLimit: 3,
-        energy: { value: 19, regenFrom: now },
-        unlockedAreas: [{ x: 0, y: 0, width: 24, height: 24 }],
-        nextObjectId: 7,
-        objects: [
-          { id: 1, type: 'obstacle', x: 1, y: 16, obstacleId: 'bush' },
-          { id: 2, type: 'bed', x: 0, y: 20, crop: { cropId: 'carrot', grownAt: now } },
-          { id: 3, type: 'obstacle', x: 2, y: 15, obstacleId: 'tallGrass' },
-          { id: 4, type: 'obstacle', ...GRASS, obstacleId: 'tallGrass' },
-          { id: 5, type: 'bed', x: 7, y: 21, crop: null },
-        ],
-        inventory: {
-          seeds: { grain: 2, potato: 0, carrot: 0, tomato: 0 },
-          products: { grain: 0, potato: 3, carrot: 0, tomato: 0 },
-        },
-        saturation: { grain: none, potato: none, carrot: none, tomato: none },
-        queue: {
-          startedAt: now,
-          nextActionId: 4,
-          actions: [till(1, { x: 0, y: 15 }), till(2, NEIGHBOUR), till(3, { x: 1, y: 21 })],
-        },
+      coins: 137,
+      xp: 12,
+      queueLimit: 3,
+      energy: { value: 19, regenFrom: now },
+      unlockedAreas: [{ x: 0, y: 0, width: 24, height: 24 }],
+      nextObjectId: 7,
+      objects: [
+        { id: 1, type: 'obstacle', x: 1, y: 16, obstacleId: 'bush' },
+        { id: 2, type: 'bed', x: 0, y: 20, crop: { cropId: 'carrot', grownAt: now } },
+        { id: 3, type: 'obstacle', x: 2, y: 15, obstacleId: 'tallGrass' },
+        { id: 4, type: 'obstacle', ...GRASS, obstacleId: 'tallGrass' },
+        { id: 5, type: 'bed', x: 7, y: 21, crop: null },
+      ],
+      inventory: {
+        seeds: { grain: 2, potato: 0, carrot: 0, tomato: 0 },
+        products: { grain: 0, potato: 3, carrot: 0, tomato: 0 },
       },
-    });
-    farmId = stored.id;
-  } finally {
-    await db.$client.end();
-  }
+      saturation: { grain: none, potato: none, carrot: none, tomato: none },
+      queue: {
+        startedAt: now,
+        nextActionId: 4,
+        actions: [till(1, { x: 0, y: 15 }), till(2, NEIGHBOUR), till(3, { x: 1, y: 21 })],
+      },
+    },
+  });
 
   const kept = {
     coins: 137,
@@ -271,8 +254,7 @@ test('farma sprzed domku i pickupa traci tylko to, co stało na ich polach', asy
     inventory: { seeds: { grain: 2 }, products: { potato: 3 } },
   };
   await openGame(page);
-  const counts = await page.evaluate(() => window.__farmTest?.modelCounts());
-  expect(counts).toEqual({ ...BUILDING_COUNTS, tallGrass: 1, bed: 1 });
+  expect(await modelCounts(page)).toEqual({ ...BUILDING_COUNTS, tallGrass: 1, bed: 1 });
   await expect(bar(page, 'Przygotowanie grządki')).toHaveCount(1, SLOW);
   expect(await readFarm(page)).toMatchObject({
     farmId,

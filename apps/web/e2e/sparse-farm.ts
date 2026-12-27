@@ -1,3 +1,4 @@
+import { isAbsolute, join } from 'node:path';
 import { createDb, user } from '@osada/db';
 import { insertFarm, testDatabaseUrl } from '@osada/db/testing';
 import { createFarmState, type FarmState } from '@osada/game-core';
@@ -25,9 +26,47 @@ export async function openGame(page: Page, scene = 'Zimowa mapa osady') {
   await expect(page.getByLabel(scene)).toBeVisible(SLOW);
 }
 
-export async function clickTile(page: Page, tile: TilePosition) {
+/** Środek pola na ekranie, w px okna przeglądarki. */
+export async function tileToScreen(
+  page: Page,
+  tile: TilePosition,
+): Promise<{ x: number; y: number }> {
   const point = await page.evaluate((at) => window.__farmTest?.tileToScreen(at), tile);
   if (!point) throw new Error('Brak window.__farmTest');
+  return point;
+}
+
+export const selectedTile = (page: Page) => page.evaluate(() => window.__farmTest?.selectedTile());
+export const modelCounts = (page: Page) => page.evaluate(() => window.__farmTest?.modelCounts());
+export const character = (page: Page) => page.evaluate(() => window.__farmTest?.character());
+
+/** Kamera i scena mają dwie klatki, żeby zareagować na to, co zrobił gracz. */
+export async function twoFrames(page: Page): Promise<void> {
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+}
+
+/** Wywołania rysowania w ostatniej klatce, już po ostatniej zmianie widoku. */
+export async function drawCalls(page: Page): Promise<number> {
+  await twoFrames(page);
+  const calls = await page.evaluate(() => window.__farmTest?.drawCalls());
+  if (calls === undefined) throw new Error('Brak window.__farmTest');
+  return calls;
+}
+
+/** Zrzut okna do `SAMPLES_DIR/<name>.png`, tylko do obejrzenia: testy z repo go nie robią. */
+export async function saveShot(page: Page, name: string): Promise<void> {
+  const directory = process.env.SAMPLES_DIR;
+  if (!directory || !isAbsolute(directory)) {
+    throw new Error('Ustaw SAMPLES_DIR na pełną ścieżkę folderu na próbki');
+  }
+  await twoFrames(page);
+  await page.screenshot({ path: join(directory, `${name}.png`) });
+}
+
+export async function clickTile(page: Page, tile: TilePosition) {
+  const point = await tileToScreen(page, tile);
   await page.mouse.click(point.x, point.y);
   return point;
 }
@@ -71,6 +110,21 @@ export async function hoverFrame(page: Page): Promise<{ x: number; y: number } |
   }, image);
 }
 
+/** Zapisuje farmę istniejącemu kontu, także dosłowny stan w starej wersji zapisu. */
+export async function storeFarm(
+  email: string,
+  farm: Omit<Parameters<typeof insertFarm>[1], 'userId'>,
+) {
+  const db = createDb(testDatabaseUrl('e2e'));
+  try {
+    const [owner] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
+    if (!owner) throw new Error(`Brak konta ${email}`);
+    return await insertFarm(db, { ...farm, userId: owner.id });
+  } finally {
+    await db.$client.end();
+  }
+}
+
 /** Gracz z prawie pustą mapą: bez setek drzew scena rysuje się znacznie szybciej. */
 export async function registerWithFarm(
   page: Page,
@@ -78,18 +132,8 @@ export async function registerWithFarm(
   locale: 'pl' | 'en' = 'pl',
 ) {
   const { email } = await registerPlayer(page.request, locale);
-  const db = createDb(testDatabaseUrl('e2e'));
-  try {
-    const [owner] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
-    if (!owner) throw new Error(`Brak konta ${email}`);
-    const objects: FarmState['objects'] = [
-      { id: 1, type: 'obstacle', ...GRASS, obstacleId: 'tallGrass' },
-    ];
-    await insertFarm(db, {
-      userId: owner.id,
-      state: { ...createFarmState(Date.now()), objects, ...changes },
-    });
-  } finally {
-    await db.$client.end();
-  }
+  const objects: FarmState['objects'] = [
+    { id: 1, type: 'obstacle', ...GRASS, obstacleId: 'tallGrass' },
+  ];
+  await storeFarm(email, { state: { ...createFarmState(Date.now()), objects, ...changes } });
 }

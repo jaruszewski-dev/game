@@ -4,15 +4,19 @@ import { expect, type Page, test } from '@playwright/test';
 import {
   BUILDING_COUNTS,
   bar,
+  character,
   choose,
   clickTile,
   clockHeader,
   EMPTY,
   GRASS,
+  modelCounts,
   openGame,
   readFarm,
   registerWithFarm,
   SLOW,
+  selectedTile,
+  tileToScreen,
 } from './sparse-farm';
 
 // Koszty i czasy z docs/specs/01-rozgrywka.md, XP z 04-ekonomia.md.
@@ -44,9 +48,6 @@ test.beforeEach(({ page }) => {
 test.afterEach(() => {
   expect(errors).toEqual(simulated.map((pattern) => expect.stringMatching(pattern)));
 });
-
-const modelCounts = (page: Page) => page.evaluate(() => window.__farmTest?.modelCounts());
-const character = (page: Page) => page.evaluate(() => window.__farmTest?.character());
 
 /** Paski czynności nad polami, bez paska poziomu z HUD. */
 const actionBars = (page: Page) => page.getByRole('progressbar', { name: /^(?!Poziom|Level)/ });
@@ -271,8 +272,7 @@ test.describe('najmniejszy obsługiwany ekran', () => {
     await openGame(page);
 
     // W widoku z początku gry żadne pole nie leży w rogu, więc gracz je tam przeciąga.
-    const bed = await page.evaluate((tile) => window.__farmTest?.tileToScreen(tile), corner);
-    if (!bed) throw new Error('Brak window.__farmTest');
+    const bed = await tileToScreen(page, corner);
     await page.mouse.move(bed.x, bed.y);
     await page.mouse.down();
     await page.mouse.move(1180, 560, { steps: 3 });
@@ -291,7 +291,7 @@ test.describe('najmniejszy obsługiwany ekran', () => {
 
     await page.keyboard.press('Escape');
     await expect(seeds).toHaveCount(0);
-    expect(await page.evaluate(() => window.__farmTest?.selectedTile())).toBeNull();
+    expect(await selectedTile(page)).toBeNull();
     expect(await readFarm(page)).toMatchObject({ revision: 0, state: { queue: { actions: [] } } });
   });
 });

@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import type {} from '../src/game/scene/test-hook';
 import { registerPlayer } from './player';
+import { twoFrames } from './sparse-farm';
 
 // Niskie okno: programowy WebGL rysuje je wyraźnie szybciej.
 const height = 480;
@@ -184,9 +185,7 @@ test('kamera: prawy przycisk nie obraca', async ({ page }) => {
 
   await drag(page, 'right', 200, -80);
   // Kamera miałaby dwie klatki, żeby się ruszyć.
-  await page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  );
+  await twoFrames(page);
 
   expect(await view()).toEqual(start);
   // Podświetlenie pola pod kursorem to najwyżej drobna różnica, obrót zmieniłby cały obraz.
