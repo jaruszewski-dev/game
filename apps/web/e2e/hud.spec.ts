@@ -9,6 +9,7 @@ import {
   readFarm,
   registerWithFarm,
   SLOW,
+  twoFrames,
 } from './sparse-farm';
 
 // Koszty i czasy z docs/specs/01-rozgrywka.md.
@@ -209,9 +210,7 @@ test('klik i kółko myszy na HUD nie ruszają wybranego pola ani kamery', async
     await page.mouse.click(x, y);
     await page.mouse.wheel(0, -300);
     // Kółko działa z opóźnieniem: kamera miałaby dwie klatki, żeby się ruszyć.
-    await page.evaluate(
-      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-    );
+    await twoFrames(page);
     expect(await view()).toEqual(before);
   }
 

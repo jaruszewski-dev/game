@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { choose, GRASS, openGame, registerWithFarm, SLOW } from './sparse-farm';
+import { character, choose, GRASS, openGame, registerWithFarm, SLOW } from './sparse-farm';
 
 test.describe.configure({ timeout: 180_000 });
 test.use({
@@ -75,9 +75,7 @@ test('dźwięk rusza po pierwszym kliknięciu, pracuje z postacią i milknie w t
 
   // Wyciszona praca, potem słyszalna: licznik rośnie bez żadnego kliknięcia.
   await choose(page, GRASS, 'Oczyść Energia: 1 Czas: 2:00');
-  await expect
-    .poll(() => page.evaluate(() => window.__farmTest?.character()), SLOW)
-    .toMatchObject({ animation: 'mow' });
+  await expect.poll(() => character(page), SLOW).toMatchObject({ animation: 'mow' });
   expect((await audio(page)).effects).toBe(0);
   await toggle(page, 'Efekty dźwiękowe').click();
   const { effects } = await audio(page);

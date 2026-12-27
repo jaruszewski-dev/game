@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { clickTile, EMPTY, openGame, registerWithFarm, SLOW } from './sparse-farm';
+import { clickTile, EMPTY, openGame, registerWithFarm, SLOW, selectedTile } from './sparse-farm';
 
 // Kursory według „Kursory” z docs/specs/05-art-audio.md: obrazek, punkt trafienia i zapas.
 const ARROW = /cursor-arrow.*\.svg"\) 3 2, default$/;
@@ -129,9 +129,7 @@ test('mapa: kliknięcie pola nie pokazuje łapki', async ({ page }) => {
   await openMap(page);
   const frames = await recordFrames(page);
   await clickTile(page, EMPTY);
-  await expect
-    .poll(() => page.evaluate(() => window.__farmTest?.selectedTile()), SLOW)
-    .toEqual(EMPTY);
+  await expect.poll(() => selectedTile(page), SLOW).toEqual(EMPTY);
   expect(await frames()).toEqual([]);
 });
 

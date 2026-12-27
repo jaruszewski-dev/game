@@ -1,12 +1,18 @@
 import { randomUUID } from 'node:crypto';
-import { createDb, user } from '@osada/db';
-import { insertFarm, testDatabaseUrl } from '@osada/db/testing';
-import { START_MAP, type TilePosition } from '@osada/game-data';
+import { START_MAP } from '@osada/game-data';
 import { expect, type Page, test } from '@playwright/test';
-import { eq } from 'drizzle-orm';
 import type {} from '../src/game/scene/test-hook';
 import { registerPlayer } from './player';
-import { BUILDING_COUNTS, registerWithFarm } from './sparse-farm';
+import {
+  BUILDING_COUNTS,
+  clickTile,
+  modelCounts,
+  registerWithFarm,
+  selectedTile,
+  storeFarm,
+  tileToScreen,
+  twoFrames,
+} from './sparse-farm';
 
 const MINUTE = 60_000;
 
@@ -43,22 +49,8 @@ for (const { obstacleId } of START_MAP.obstacles) {
   START_COUNTS[obstacleId] = (START_COUNTS[obstacleId] ?? 0) + 1;
 }
 
-const modelCounts = (page: Page) => page.evaluate(() => window.__farmTest?.modelCounts());
-const selectedTile = (page: Page) => page.evaluate(() => window.__farmTest?.selectedTile());
-
 /** Paski czynności nad polami, bez paska poziomu z HUD. */
 const actionBars = (page: Page) => page.getByRole('progressbar', { name: /^(?!Poziom|Level)/ });
-
-async function tileOnScreen(page: Page, tile: TilePosition) {
-  const point = await page.evaluate((at) => window.__farmTest?.tileToScreen(at), tile);
-  if (!point) throw new Error('Brak window.__farmTest');
-  return point;
-}
-
-async function clickTile(page: Page, tile: TilePosition) {
-  const { x, y } = await tileOnScreen(page, tile);
-  await page.mouse.click(x, y);
-}
 
 async function expectDrawn(page: Page, scene: string = TEXTS.pl.scene) {
   await expect(page.getByLabel(scene)).toBeVisible(SLOW);
@@ -93,14 +85,14 @@ test.describe('bez awarii', () => {
     await clickTile(page, first);
     await expect.poll(() => selectedTile(page), SLOW).toEqual(first);
 
-    const { x, y } = await tileOnScreen(page, second);
+    const { x, y } = await tileToScreen(page, second);
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x + 80, y + 20, { steps: 2 });
     await page.mouse.up();
     expect(await selectedTile(page)).toEqual(first);
     // Kamera naprawdę się przesunęła, więc to nie było zgubione kliknięcie.
-    const moved = await tileOnScreen(page, second);
+    const moved = await tileToScreen(page, second);
     expect(Math.hypot(moved.x - x, moved.y - y)).toBeGreaterThan(20);
 
     await clickTile(page, second);
@@ -166,9 +158,7 @@ test.describe('bez awarii', () => {
     await expect(async () => {
       const before = await distance();
       await page.mouse.wheel(0, 1000);
-      await page.evaluate(
-        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-      );
+      await twoFrames(page);
       expect(before).toBeGreaterThan(start);
       expect(await distance()).toBe(before);
     }).toPass(SLOW);
@@ -189,37 +179,27 @@ test.describe('bez awarii', () => {
     const { email } = await registerPlayer(page.request);
     const crops = { grain: 4, potato: 0, carrot: 0, tomato: 0 };
     const now = Date.now();
-    const db = createDb(testDatabaseUrl('e2e'));
-    let oldId = '';
-    try {
-      const [owner] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
-      if (!owner) throw new Error(`Brak konta ${email}`);
-      const old = await insertFarm(db, {
-        userId: owner.id,
+    const { id: oldId } = await storeFarm(email, {
+      schemaVersion: 1,
+      revision: 7,
+      // Dosłowny zapis sprzed mapy 24×24, a nie wynik dzisiejszego kodu.
+      state: {
         schemaVersion: 1,
-        revision: 7,
-        // Dosłowny zapis sprzed mapy 24×24, a nie wynik dzisiejszego kodu.
-        state: {
-          schemaVersion: 1,
-          coins: 137,
-          xp: 84,
-          queueLimit: 3,
-          energy: { value: 11, regenFrom: now },
-          unlockedAreas: [{ x: 0, y: 0, width: 32, height: 32 }],
-          nextObjectId: 4,
-          objects: [
-            { id: 1, type: 'obstacle', x: 5, y: 22, obstacleId: 'bush' },
-            { id: 2, type: 'bed', x: 8, y: 23, crop: null },
-            { id: 3, type: 'bed', x: 9, y: 23, crop: { cropId: 'carrot', grownAt: now } },
-          ],
-          inventory: { seeds: crops, products: crops },
-          queue: { startedAt: now, nextActionId: 1, actions: [] },
-        },
-      });
-      oldId = old.id;
-    } finally {
-      await db.$client.end();
-    }
+        coins: 137,
+        xp: 84,
+        queueLimit: 3,
+        energy: { value: 11, regenFrom: now },
+        unlockedAreas: [{ x: 0, y: 0, width: 32, height: 32 }],
+        nextObjectId: 4,
+        objects: [
+          { id: 1, type: 'obstacle', x: 5, y: 22, obstacleId: 'bush' },
+          { id: 2, type: 'bed', x: 8, y: 23, crop: null },
+          { id: 3, type: 'bed', x: 9, y: 23, crop: { cropId: 'carrot', grownAt: now } },
+        ],
+        inventory: { seeds: crops, products: crops },
+        queue: { startedAt: now, nextActionId: 1, actions: [] },
+      },
+    });
 
     await page.goto('/game');
     await expectDrawn(page);

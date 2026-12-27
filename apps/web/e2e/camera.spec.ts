@@ -2,6 +2,7 @@ import { START_MAP, START_MAP_SIZE, type TilePosition } from '@osada/game-data';
 import { expect, type Page, test } from '@playwright/test';
 import {
   bar,
+  character,
   choose,
   clickTile,
   EMPTY,
@@ -10,6 +11,9 @@ import {
   openGame,
   registerWithFarm,
   SLOW,
+  selectedTile,
+  tileToScreen,
+  twoFrames,
 } from './sparse-farm';
 
 // Kamera w grze według „Sceny 3D” z docs/specs/03-technologia.md. Pola i granice liczymy z danych
@@ -48,20 +52,6 @@ async function view(page: Page) {
   if (!current) throw new Error('Brak window.__farmTest');
   return current;
 }
-
-async function onScreen(page: Page, tile: TilePosition): Promise<Point> {
-  const point = await page.evaluate((at) => window.__farmTest?.tileToScreen(at), tile);
-  if (!point) throw new Error('Brak window.__farmTest');
-  return point;
-}
-
-const selectedTile = (page: Page) => page.evaluate(() => window.__farmTest?.selectedTile());
-
-/** Kamera miałaby dwie klatki, żeby się ruszyć. */
-const twoFrames = (page: Page) =>
-  page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  );
 
 type Button = 'left' | 'middle' | 'right';
 
@@ -103,7 +93,7 @@ test('widok zaczyna na postaci, a przeciągnięte pole zostaje pod kursorem i ni
   const start = await view(page);
   expect(start.target.x).toBeCloseTo(START_MAP.start.x);
   expect(start.target.z).toBeCloseTo(START_MAP.start.y);
-  expect(await page.evaluate(() => window.__farmTest?.character())).toMatchObject({
+  expect(await character(page)).toMatchObject({
     x: START_MAP.start.x,
     z: START_MAP.start.y,
   });
@@ -114,14 +104,14 @@ test('widok zaczyna na postaci, a przeciągnięte pole zostaje pod kursorem i ni
     [0, 70],
     [0, -70],
   ] as const) {
-    const grabbed = await onScreen(page, EMPTY);
+    const grabbed = await tileToScreen(page, EMPTY);
     await page.mouse.move(grabbed.x, grabbed.y);
     await page.mouse.down();
     // Bez wygładzania pole jest pod kursorem od razu, także w połowie drogi.
     for (const part of [0.5, 1]) {
       const cursor = { x: grabbed.x + dx * part, y: grabbed.y + dy * part };
       await page.mouse.move(cursor.x, cursor.y);
-      expectClose(await onScreen(page, EMPTY), cursor, 2);
+      expectClose(await tileToScreen(page, EMPTY), cursor, 2);
     }
     await page.mouse.up();
     const end = await view(page);
@@ -213,11 +203,11 @@ test('kółko zatrzymuje się z bliska i tam, gdzie widać całą mapę', async 
   expect((await view(page)).target).toEqual(start.target);
 
   const middle = { x: (MIN + MAX) / 2, y: (MIN + MAX) / 2 };
-  await drag(page, await onScreen(page, middle), CENTER);
-  expectClose(await onScreen(page, middle), CENTER, 2);
+  await drag(page, await tileToScreen(page, middle), CENTER);
+  expectClose(await tileToScreen(page, middle), CENTER, 2);
   for (const x of [MIN, MAX]) {
     for (const y of [MIN, MAX]) {
-      const corner = await onScreen(page, { x, y });
+      const corner = await tileToScreen(page, { x, y });
       expect(corner.x).toBeGreaterThanOrEqual(0);
       expect(corner.x).toBeLessThanOrEqual(VIEW.width);
       expect(corner.y).toBeGreaterThanOrEqual(0);
@@ -233,7 +223,7 @@ test('po przesunięciu i zoomie podświetlenie, klik, menu i pasek pasują do po
   const expectMenuAt = async (tile: TilePosition) => {
     const menu = page.locator('.fixed').filter({ has: button });
     await expect(async () => {
-      const at = await onScreen(page, tile);
+      const at = await tileToScreen(page, tile);
       const box = await menu.boundingBox();
       if (!box) throw new Error('Brak menu');
       expect(box.x).toBeGreaterThan(at.x);
@@ -245,7 +235,7 @@ test('po przesunięciu i zoomie podświetlenie, klik, menu i pasek pasują do po
   /** Pasek stoi nad polem, na jego środku. */
   const expectBarAt = async (tile: TilePosition) => {
     await expect(async () => {
-      const at = await onScreen(page, tile);
+      const at = await tileToScreen(page, tile);
       const box = await bar(page, 'Przygotowanie grządki').boundingBox();
       if (!box) throw new Error('Brak paska');
       expect(Math.abs(box.x + box.width / 2 - at.x)).toBeLessThan(4);
@@ -260,7 +250,7 @@ test('po przesunięciu i zoomie podświetlenie, klik, menu i pasek pasują do po
   await page.mouse.wheel(0, -200);
   await expect.poll(async () => (await view(page)).distance, SLOW).toBeLessThan(start.distance);
 
-  const at = await onScreen(page, EMPTY);
+  const at = await tileToScreen(page, EMPTY);
   await page.mouse.move(at.x, at.y);
   await expect(async () => {
     expectClose((await hoverFrame(page)) ?? { x: 0, y: 0 }, at, 5);
@@ -288,8 +278,8 @@ test('po przesunięciu i zoomie podświetlenie, klik, menu i pasek pasują do po
   await expectBarAt(EMPTY);
   await expect(async () => {
     const frame = await hoverFrame(page);
-    const left = await onScreen(page, EMPTY);
-    const right = await onScreen(page, { x: EMPTY.x + 1, y: EMPTY.y + 1 });
+    const left = await tileToScreen(page, EMPTY);
+    const right = await tileToScreen(page, { x: EMPTY.x + 1, y: EMPTY.y + 1 });
     // Pole ma na ekranie kształt rombu o tej szerokości.
     expectClose(frame ?? { x: 0, y: 0 }, cursor, (right.x - left.x) / 2 + 2);
   }).toPass(SLOW);
@@ -303,10 +293,10 @@ test.describe('z wygładzaniem', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
   test('widok dogania kursor i staje z chwyconym polem dokładnie pod nim', async ({ page }) => {
-    const from = await onScreen(page, EMPTY);
+    const from = await tileToScreen(page, EMPTY);
     const to = { x: from.x + 90, y: from.y + 60 };
     await drag(page, from, to);
-    await expect(async () => expectClose(await onScreen(page, EMPTY), to, 2)).toPass(SLOW);
+    await expect(async () => expectClose(await tileToScreen(page, EMPTY), to, 2)).toPass(SLOW);
     expect(await selectedTile(page)).toBeNull();
   });
 });

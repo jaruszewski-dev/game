@@ -2,7 +2,17 @@ import { randomUUID } from 'node:crypto';
 import { START_MAP } from '@osada/game-data';
 import { expect, type Page, test } from '@playwright/test';
 import { PASSWORD, registerPlayer } from './player';
-import { bar, choose, clockHeader, GRASS, openGame, readFarm, SLOW } from './sparse-farm';
+import {
+  bar,
+  choose,
+  clockHeader,
+  drawCalls,
+  GRASS,
+  modelCounts,
+  openGame,
+  readFarm,
+  SLOW,
+} from './sparse-farm';
 
 // Cała pętla z prawdziwą farmą startową, tylko przez interfejs: bez wstawiania stanu do bazy
 // i bez komend wysyłanych obok gry. Liczby z docs/specs/01-rozgrywka.md i 04-ekonomia.md.
@@ -55,7 +65,6 @@ test.afterEach(() => {
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const coins = (page: Page, label: string) =>
   page.locator('.ui-counter').filter({ hasText: label }).locator('.sr-only');
-const modelCounts = (page: Page) => page.evaluate(() => window.__farmTest?.modelCounts());
 
 /** Rejestracja i kreator w formularzach, aż do narysowanej mapy. */
 async function settleIn(page: Page, t: (typeof TEXTS)['pl']) {
@@ -195,7 +204,6 @@ test.describe('pl', () => {
   test('farma startowa rysuje się w mniej niż 200 wywołaniach', async ({ page }) => {
     await registerPlayer(page.request);
     await openGame(page);
-    const drawCalls = () => page.evaluate(() => window.__farmTest?.drawCalls() ?? 0);
     /** Odległość dwóch pól na ekranie maleje przy oddalaniu. */
     const tileSpan = () =>
       page.evaluate((tile) => {
@@ -204,7 +212,7 @@ test.describe('pl', () => {
         return left && right ? right.x - left.x : 0;
       }, START_MAP.start);
 
-    const near = await drawCalls();
+    const near = await drawCalls(page);
     // Mapa, niebo i śnieg to kilka osobnych wywołań: mniej znaczyłoby zepsuty pomiar.
     expect(near).toBeGreaterThan(5);
     expect(near).toBeLessThan(200);
@@ -220,11 +228,7 @@ test.describe('pl', () => {
       }
     });
     await expect.poll(tileSpan, SLOW).toBeLessThan(span / 2);
-    // Licznik opisuje ostatnią klatkę, a ta musi już być z nowego miejsca kamery.
-    await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-    );
-    const far = await drawCalls();
+    const far = await drawCalls(page);
     test.info().annotations.push({ type: 'draw calls', description: `${near}, z daleka ${far}` });
     expect(far).toBeGreaterThan(5);
     expect(far).toBeLessThan(200);
