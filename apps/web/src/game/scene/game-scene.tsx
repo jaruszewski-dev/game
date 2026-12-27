@@ -11,6 +11,7 @@ import type { WorkSound } from '../sound/sound-ids';
 import { FarmObjects, TileHighlights } from './farm-map';
 import { GAME_VIEW, gameCamera } from './game-camera';
 import { mapBounds, tileToWorld } from './grid';
+import { MapBuildings } from './map-buildings';
 import { SceneCanvas } from './scene-canvas';
 import { ScreenAnchorSource } from './screen-anchor-source';
 import { Snowfall } from './snowfall';
@@ -66,6 +67,7 @@ export default function GameScene({
     >
       <Suspense fallback={null}>
         <FarmObjects />
+        <MapBuildings animated={!reducedMotion} />
         {/* Klucz: postać innego konta zaczyna od swojego miejsca, a nie od cudzego. */}
         <WorkerCharacter
           key={farmId}

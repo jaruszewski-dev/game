@@ -1,5 +1,5 @@
 import { type FarmState, isUnlocked } from '@osada/game-core';
-import type { TilePosition } from '@osada/game-data';
+import { buildingAt, type TilePosition } from '@osada/game-data';
 import type { EventHandlers, ThreeEvent } from '@react-three/fiber';
 import { BED_SOIL_HEIGHT } from '../models/bed';
 import { worldToTile } from './grid';
@@ -24,7 +24,10 @@ type TilePointerOptions = {
 /** Od wierzchu do ziemi, gęsto na tyle, żeby promień nie przeskoczył grządki. */
 const BED_SAMPLES = [1, 0.75, 0.5, 0.25].map((part) => part * BED_SOIL_HEIGHT);
 
-/** Obsługa myszy na terenie. Modele jej nie mają, więc promień trafia w ziemię pod nimi. */
+/**
+ * Obsługa myszy na terenie. Modele jej nie mają, więc promień trafia w ziemię pod nimi. Domek
+ * i pickup zatrzymują go same (`MapBuildings`), a tu zostaje widoczna ziemia na ich polach.
+ */
 export function createTilePointer({
   unlockedAreas,
   hasBed,
@@ -66,7 +69,8 @@ export function createTilePointer({
     },
     onPointerMove(event: ThreeEvent<PointerEvent>) {
       if (event.nativeEvent.buttons === 0) {
-        hover(tileUnder(event));
+        const tile = tileUnder(event);
+        hover(tile && !buildingAt(tile) ? tile : null);
         return;
       }
       // Raz przeciągnięte zostaje przeciągnięte, także po powrocie w miejsce naciśnięcia.
@@ -81,7 +85,9 @@ export function createTilePointer({
     /** `delta` z r3f to odległość od naciśnięcia do puszczenia, nawet bez zdarzeń ruchu. */
     onClick(event: ThreeEvent<MouseEvent>) {
       if (dragged || event.delta > DRAG_THRESHOLD || movedTooFar(event)) return;
-      onSelect(tileUnder(event));
+      const tile = tileUnder(event);
+      if (tile && buildingAt(tile)) return;
+      onSelect(tile);
     },
   };
 }

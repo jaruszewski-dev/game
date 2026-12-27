@@ -61,9 +61,12 @@ void main() {
 export function Smoke({
   chimneys,
   sunDirection,
+  animated = true,
 }: {
   chimneys: readonly Chimney[];
   sunDirection: { x: number; y: number; z: number };
+  /** Bez animacji stoi nieruchomy słup dymu. */
+  animated?: boolean;
 }) {
   const geometry = useMemo(() => {
     const puff = new IcosahedronGeometry(1, 1);
@@ -96,7 +99,7 @@ export function Smoke({
     [sunDirection],
   );
   useFrame((_, delta) => {
-    uniforms.time.value += delta;
+    if (animated) uniforms.time.value += delta;
   });
 
   return (
