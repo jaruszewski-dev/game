@@ -2,6 +2,12 @@ import { START_MAP_SIZE } from '@osada/game-data';
 
 export * from './commands';
 export * from './energy';
+export {
+  hasRoom,
+  type InventoryKind,
+  type InventorySlot,
+  inventorySlots,
+} from './inventory';
 export * from './levels';
 export {
   type CropSaturation,

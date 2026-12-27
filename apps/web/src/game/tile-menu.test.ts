@@ -126,6 +126,16 @@ describe('menu pola', () => {
     expect(tileMenu(farm, EMPTY, T0 + 3 * MINUTE).options).toHaveLength(1);
   });
 
+  it('gotowy plon bez miejsca w ekwipunku: powód zamiast zbioru', () => {
+    const full = createFarm({ seeds: { grain: 150 } });
+    expect(tileMenu(full, PLANT, T0)).toEqual({ ...NOTHING, reason: 'inventoryFull' });
+    // Siać można zawsze: to jeden ze sposobów na zwolnienie miejsca.
+    expect(tileMenu(full, BED, T0)).toMatchObject({
+      reason: null,
+      options: [{ command: { type: 'sow', cropId: 'grain' } }],
+    });
+  });
+
   it('pełna kolejka: powód zamiast przycisków', () => {
     const farm = withQueue(
       createFarm(),

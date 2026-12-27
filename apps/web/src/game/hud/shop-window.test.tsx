@@ -44,6 +44,8 @@ const TEXTS = {
     fromLevel: (level: number) => `Od poziomu ${level}`,
     coins: 'Monety',
     crops: ['Zboże', 'Ziemniaki', 'Marchew', 'Pomidory'],
+    full: 'Brak miejsca w ekwipunku. Sprzedaj plony albo zasiej nasiona.',
+    someFull: 'Na część nasion nie ma miejsca w ekwipunku. Sprzedaj plony albo zasiej nasiona.',
   },
   en: {
     open: 'Shop',
@@ -54,6 +56,8 @@ const TEXTS = {
     fromLevel: (level: number) => `From level ${level}`,
     coins: 'Coins',
     crops: ['Grain', 'Potatoes', 'Carrots', 'Tomatoes'],
+    full: 'Your inventory is full. Sell crops or sow seeds.',
+    someFull: 'There is no room for some seeds. Sell crops or sow seeds.',
   },
 };
 type Locale = keyof typeof TEXTS;
@@ -244,6 +248,94 @@ describe('zakup', () => {
       expect(status.textContent?.toLowerCase()).toContain('zboże');
       expect(status.textContent?.match(/\d+/g)).toEqual([owned]);
     }
+  });
+});
+
+describe('brak miejsca w ekwipunku', () => {
+  const rich = (seeds: FarmState['inventory']['seeds']) =>
+    farmWith({ xp: 150, coins: 1000, ...withSeeds(seeds) });
+
+  it.each(['pl', 'en'] as const)('%s: okno raz i widocznie mówi, co zrobić', (locale) => {
+    openShop(rich({ grain: 60, potato: 30, carrot: 30, tomato: 30 }), locale);
+    for (const index of [GRAIN, POTATO, CARROT, TOMATO]) {
+      expect(buyButton(index, locale).disabled).toBe(true);
+    }
+    const texts = within(dialog(locale)).getAllByText(TEXTS[locale].full);
+    expect(texts).toHaveLength(1);
+    expect(texts[0]?.closest('.sr-only')).toBeNull();
+  });
+
+  it('uprawa z niepełnym stosem jest nadal do kupienia, a powód dotyczy reszty', () => {
+    openShop(rich({ grain: 119, potato: 30, carrot: 0, tomato: 0 }));
+    expect(canBuy()).toEqual([true, false, false, false]);
+    expect(within(dialog()).getByText(pl.someFull)).toBeDefined();
+  });
+
+  it.each(['pl', 'en'] as const)(
+    '%s: część nasion się mieści, więc tekst mówi o reszcie',
+    (locale) => {
+      openShop(rich({ grain: 119, potato: 30, carrot: 0, tomato: 0 }), locale);
+      const texts = within(dialog(locale)).getAllByText(TEXTS[locale].someFull);
+      expect(texts).toHaveLength(1);
+      expect(texts[0]?.closest('[aria-live="polite"]')).not.toBeNull();
+      expect(texts[0]?.closest('.sr-only')).toBeNull();
+      expect(within(dialog(locale)).queryByText(TEXTS[locale].full)).toBeNull();
+    },
+  );
+
+  it('nic nie da się kupić, choć reszcie brakuje monet i poziomu: ekwipunek jest pełny', () => {
+    // 2. poziom i 15 monet: zboże się nie mieści, na ziemniaki brak monet, reszta zablokowana.
+    openShop(
+      farmWith({
+        xp: 30,
+        coins: 15,
+        ...withSeeds({ grain: 150, potato: 0, carrot: 0, tomato: 0 }),
+      }),
+    );
+    expect(canBuy()).toEqual([false, false, false, false]);
+    expect(within(dialog()).getAllByText(pl.full)).toHaveLength(1);
+    expect(within(dialog()).queryByText(pl.someFull)).toBeNull();
+  });
+
+  it('szybkie kliknięcia kupują tylko tyle, ile się mieści, bez komunikatu o błędzie', () => {
+    const store = openShop(rich({ grain: 149, potato: 0, carrot: 0, tomato: 0 }));
+    // Uprawy bez stosu już się nie mieszczą, więc powód widać od razu.
+    expect(canBuy()).toEqual([true, false, false, false]);
+    for (let click = 0; click < 3; click += 1) fireEvent.click(buyButton(GRAIN));
+    expect(sentCommands(store)).toHaveLength(1);
+    expect(coins()).toBe('985');
+    expect(rowText(GRAIN)).toContain(pl.owned(150));
+    expect(canBuy()).toEqual([false, false, false, false]);
+    expect(within(dialog()).getAllByText(pl.full)).toHaveLength(1);
+    expect(store.getState().notice).toBeNull();
+  });
+
+  it('powód pojawia się w elemencie, który był już w oknie, i znika po zwolnieniu miejsca', () => {
+    const store = openShop(farmWith(withSeeds({ grain: 30, potato: 30, carrot: 30, tomato: 30 })));
+    const setSeeds = (grain: number) =>
+      act(() => {
+        const seeds = { grain, potato: 30, carrot: 30, tomato: 30 };
+        store.getState().applySnapshot({
+          farmId: 'farm',
+          state: farmWith(withSeeds(seeds)),
+          revision: 2,
+          serverTime: T0,
+        });
+      });
+    const live = [...dialog().querySelectorAll('[aria-live="polite"]')];
+    expect(within(dialog()).queryByText(pl.full)).toBeNull();
+    setSeeds(60);
+    expect(live).toContain(within(dialog()).getByText(pl.full).closest('[aria-live="polite"]'));
+    setSeeds(59);
+    expect(within(dialog()).queryByText(pl.full)).toBeNull();
+  });
+
+  it('bez monet i na za niskim poziomie okno nie mówi o ekwipunku', () => {
+    openShop(
+      farmWith({ coins: 14, ...withSeeds({ grain: 150, potato: 0, carrot: 0, tomato: 0 }) }),
+    );
+    expect(canBuy()).toEqual([false, false, false, false]);
+    expect(within(dialog()).queryByText(pl.full)).toBeNull();
   });
 });
 

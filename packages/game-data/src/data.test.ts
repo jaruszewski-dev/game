@@ -9,6 +9,8 @@ import {
   ENERGY,
   energySchema,
   HARVEST_YIELD,
+  INVENTORY,
+  inventorySchema,
   LEVELS,
   levelsSchema,
   OBSTACLES,
@@ -34,6 +36,7 @@ const validCrop = {
 const validAction = { nameKey: 'actions.till', energyCost: 1, durationMs: 1000 };
 const validStart = { energy: 1, coins: 1, queueLimit: 1 };
 const validEnergy = { max: 1, regenIntervalMs: 1000 };
+const validInventory = { slots: 1, stackSize: 1 };
 
 describe('wartości ze specek', () => {
   it('przeszkody: energia i czas oczyszczania', () => {
@@ -103,6 +106,10 @@ describe('wartości ze specek', () => {
     expect(HARVEST_YIELD).toBe(1);
     expect(START_MAP_SIZE).toBe(24);
   });
+
+  it('ekwipunek: 5 slotów po 30 sztuk', () => {
+    expect(INVENTORY).toEqual({ slots: 5, stackSize: 30 });
+  });
 });
 
 describe('dane przechodzą walidację schematami', () => {
@@ -122,9 +129,10 @@ describe('dane przechodzą walidację schematami', () => {
     expect(levelsSchema.parse(LEVELS)).toEqual(LEVELS);
   });
 
-  it('start i energia', () => {
+  it('start, energia i ekwipunek', () => {
     expect(startSchema.parse(START)).toEqual(START);
     expect(energySchema.parse(ENERGY)).toEqual(ENERGY);
+    expect(inventorySchema.parse(INVENTORY)).toEqual(INVENTORY);
   });
 });
 
@@ -168,6 +176,7 @@ describe('schematy odrzucają błędne dane', () => {
     expect(actionSchema.safeParse(validAction).success).toBe(true);
     expect(startSchema.safeParse(validStart).success).toBe(true);
     expect(energySchema.safeParse(validEnergy).success).toBe(true);
+    expect(inventorySchema.safeParse(validInventory).success).toBe(true);
   });
 
   it('brakujące id', () => {
@@ -191,6 +200,12 @@ describe('schematy odrzucają błędne dane', () => {
     expect(actionSchema.safeParse({ ...validAction, extra: 1 }).success).toBe(false);
     expect(startSchema.safeParse({ ...validStart, extra: 1 }).success).toBe(false);
     expect(energySchema.safeParse({ ...validEnergy, extra: 1 }).success).toBe(false);
+    expect(inventorySchema.safeParse({ ...validInventory, extra: 1 }).success).toBe(false);
+  });
+
+  it.each([0, -1, 1.5])('ekwipunek: %s slotów albo sztuk w stosie', (value) => {
+    expect(inventorySchema.safeParse({ ...validInventory, slots: value }).success).toBe(false);
+    expect(inventorySchema.safeParse({ ...validInventory, stackSize: value }).success).toBe(false);
   });
 
   it.each([0, -1000, 1.5])('czas %s', (time) => {
