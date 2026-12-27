@@ -35,7 +35,7 @@ const TALL_GRASS: FarmObject = { id: 1, type: 'obstacle', obstacleId: 'tallGrass
 const FIELD = { x: 5, y: 5 };
 const OTHER_FIELD = { x: 6, y: 5 };
 const THIRD_FIELD = { x: 7, y: 5 };
-const OUTSIDE = { x: 32, y: 5 };
+const OUTSIDE = { x: 24, y: 5 };
 
 const till = ({ x, y }: Tile): Command => ({ type: 'till', x, y });
 const sow = ({ x, y }: Tile, cropId: CropId = 'grain'): Command => ({ type: 'sow', x, y, cropId });

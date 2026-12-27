@@ -223,7 +223,7 @@ test('klik i kółko myszy na HUD nie ruszają wybranego pola ani kamery', async
 
 test('zmiana języka zachowuje kolejkę, a panele nie nachodzą na siebie', async ({ page }) => {
   const now = Date.now();
-  const bed = { x: 10, y: 25 };
+  const bed = { x: 7, y: 22 };
   // Najdłuższe nazwy i duże liczby.
   await registerWithFarm(page, {
     coins: 99_999,

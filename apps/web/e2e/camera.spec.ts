@@ -304,7 +304,7 @@ test('po przesunięciu i zoomie podświetlenie, klik, menu i pasek pasują do po
   await expectBarAt(EMPTY);
 
   // Kółko nad nieruchomym kursorem wsuwa pod niego inne pole i to ono jest podświetlone.
-  const cursor = { x: CENTER.x + 200, y: CENTER.y + 100 };
+  const cursor = { x: CENTER.x + 200, y: CENTER.y - 100 };
   await page.mouse.move(cursor.x, cursor.y);
   const { distance } = await view(page);
   await page.mouse.wheel(0, 300);

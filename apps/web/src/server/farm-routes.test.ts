@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { inspect } from 'node:util';
-import { commandLog, farm } from '@osada/db';
+import { commandLog, farm, user } from '@osada/db';
 import { insertFarm } from '@osada/db/testing';
 import {
   type Command,
@@ -29,7 +29,7 @@ import { GET } from '../app/api/farm/route';
 const HOUR = 60 * 60 * 1000;
 const MAX_BODY_BYTES = 4096;
 /** Puste pole mapy startowej. */
-const FIELD = { x: 7, y: 24 };
+const FIELD = { x: 4, y: 21 };
 const BUY_GRAIN: Command = { type: 'buySeeds', cropId: 'grain' };
 const TILL: Command = { type: 'till', ...FIELD };
 
@@ -243,9 +243,9 @@ describe('POST /api/commands: odmowy z zasad gry', () => {
 
   // Typ pilnuje, żeby każdy kod odmowy miał swój przypadek.
   const cases: Record<CommandErrorCode, { command: Command; changes?: Partial<FarmState> }> = {
-    queueFull: { command: { type: 'till', x: 1, y: 24 }, changes: { queue: queueOf(3) } },
+    queueFull: { command: { type: 'till', x: 1, y: 21 }, changes: { queue: queueOf(3) } },
     tileBusy: { command: TILL, changes: { queue: queueOf(1) } },
-    tileLocked: { command: { type: 'till', x: 32, y: 0 } },
+    tileLocked: { command: { type: 'till', x: 24, y: 0 } },
     noObstacle: { command: { type: 'clear', ...FIELD } },
     tileNotEmpty: { command: { type: 'till', x: 1, y: 1 } },
     noBed: { command: sow },
@@ -390,6 +390,108 @@ describe('cudza farma', () => {
   });
 });
 
+describe('farma zapisana na mapie 32x32', () => {
+  const APPEARANCE = { body: 'b', hair: 'long' };
+
+  /** Farma sprzed zmiany mapy na koncie z postacią, otwarta w karcie, która zna jej `farmId`. */
+  async function playerWithOldFarm(schemaVersion: number) {
+    const player = await register();
+    await db.update(user).set({ appearance: APPEARANCE }).where(eq(user.id, player.userId));
+    const { id: oldId } = await insertFarm(db, {
+      userId: player.userId,
+      schemaVersion,
+      revision: 3,
+      state: {
+        ...createFarmState(Date.now()),
+        schemaVersion,
+        coins: 999,
+        xp: 84,
+        unlockedAreas: [{ x: 0, y: 0, width: 32, height: 32 }],
+      },
+    });
+    return { player, oldId };
+  }
+
+  const accountOf = ({ userId }: Player) => db.select().from(user).where(eq(user.id, userId));
+
+  const expectFresh = (snapshot: Snapshot, oldId: string) => {
+    expect(snapshot.farmId).not.toBe(oldId);
+    expect(snapshot).toMatchObject({
+      revision: 0,
+      state: {
+        schemaVersion: 3,
+        coins: 50,
+        xp: 0,
+        energy: { value: 20 },
+        unlockedAreas: [{ x: 0, y: 0, width: 24, height: 24 }],
+      },
+    });
+  };
+
+  it.each([1, 2])(
+    'wersja %i: odczyt daje nową farmę, a sesja i postać działają dalej',
+    async (version) => {
+      const { player, oldId } = await playerWithOldFarm(version);
+      const account = await accountOf(player);
+
+      const first = await expectSnapshot(await getFarm(player), 200);
+      expectFresh(first, oldId);
+      const bought = await expectSnapshot(
+        await send(player, { ...envelope(BUY_GRAIN), farmId: first.farmId }),
+        200,
+      );
+      const second = await expectSnapshot(await getFarm(player), 200);
+
+      expect(second).toMatchObject({ farmId: first.farmId, revision: 1, state: bought.state });
+      expect(await accountOf(player)).toEqual(account);
+      expect(account).toMatchObject([{ appearance: APPEARANCE }]);
+    },
+  );
+
+  it('stara karta: komenda i jej ponowienie dają 409 i nic nie zmieniają na nowej farmie', async () => {
+    const { player, oldId } = await playerWithOldFarm(2);
+    const stale = { ...envelope(BUY_GRAIN, 3), farmId: oldId };
+
+    const first = await expectSnapshot(await send(player, stale), 409, 'FARM_CHANGED');
+    expectFresh(first, oldId);
+    const before = await storedFarm(player);
+    expect(before.row.id).toBe(first.farmId);
+
+    for (const revision of [3, 0]) {
+      const again = await expectSnapshot(
+        await send(player, { ...stale, revision }),
+        409,
+        'FARM_CHANGED',
+      );
+      expect(again.farmId).toBe(first.farmId);
+    }
+    expect(await storedFarm(player)).toEqual(before);
+    expect(before.log).toEqual([]);
+  });
+
+  it('równoczesne odczyty i komendy starej karty zakładają jedną farmę', async () => {
+    const { player, oldId } = await playerWithOldFarm(2);
+    const stale = () => send(player, { ...envelope(BUY_GRAIN, 0), farmId: oldId });
+
+    const responses = await Promise.all([
+      getFarm(player),
+      stale(),
+      getFarm(player),
+      stale(),
+      getFarm(player),
+    ]);
+
+    expect(responses.map(({ status }) => status)).toEqual([200, 409, 200, 409, 200]);
+    const { row, log } = await storedFarm(player);
+    for (const response of responses) {
+      const snapshot: Snapshot = await response.json();
+      expectFresh(snapshot, oldId);
+      expect(snapshot.farmId).toBe(row.id);
+    }
+    expect(log).toEqual([]);
+  });
+});
+
 describe('zmiana konta w innej karcie', () => {
   /** Karta zna farmę A, a ciasteczko należy już do B. */
   async function switchAccounts(revision: number) {
@@ -492,7 +594,7 @@ describe('nieoczekiwane błędy', () => {
 
   it('uszkodzony stan daje 500, szczegóły tylko w logu, a wiersz zostaje', async () => {
     const player = await register();
-    await seedFarm(player, { schemaVersion: 1, coins: -1 });
+    await seedFarm(player, { schemaVersion: 3, coins: -1 });
     const before = await storedFarm(player);
 
     for (const request of [() => getFarm(player), () => send(player, envelope(BUY_GRAIN))]) {

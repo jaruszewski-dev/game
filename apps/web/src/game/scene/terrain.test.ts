@@ -28,10 +28,10 @@ function trianglesAt(px: number, pz: number): number {
 }
 
 describe('siatka terenu', () => {
-  it('pokrywa środek każdego z 32x32 kafelków dokładnie raz', () => {
+  it('pokrywa środek każdego kafelka mapy startowej dokładnie raz', () => {
     const wrong: string[] = [];
-    for (let y = 0; y < 32; y++) {
-      for (let x = 0; x < 32; x++) {
+    for (let y = 0; y < START_MAP_SIZE; y++) {
+      for (let x = 0; x < START_MAP_SIZE; x++) {
         const point = tileToWorld({ x, y });
         const count = trianglesAt(point.x, point.z);
         if (count !== 1) wrong.push(`(${x}, ${y}): ${count}`);
@@ -41,7 +41,7 @@ describe('siatka terenu', () => {
   });
 
   it('nie ma dziur wzdłuż krawędzi i w rogach mapy', () => {
-    for (let i = 0; i <= 64; i++) {
+    for (let i = 0; i <= 2 * START_MAP_SIZE; i++) {
       const along = BOUNDS.minX + i / 2;
       expect(trianglesAt(along, BOUNDS.minZ)).toBeGreaterThan(0);
       expect(trianglesAt(along, BOUNDS.maxZ)).toBeGreaterThan(0);
@@ -86,6 +86,6 @@ describe('wysokość śniegu', () => {
   });
 
   it('nie zmienia się między wywołaniami', () => {
-    expect(terrainHeight(7.3, 24.1, BOUNDS)).toBe(terrainHeight(7.3, 24.1, BOUNDS));
+    expect(terrainHeight(4.3, 21.1, BOUNDS)).toBe(terrainHeight(4.3, 21.1, BOUNDS));
   });
 });

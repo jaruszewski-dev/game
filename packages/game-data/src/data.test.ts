@@ -101,7 +101,7 @@ describe('wartości ze specek', () => {
     expect(START).toEqual({ energy: 20, coins: 50, queueLimit: 3 });
     expect(ENERGY).toEqual({ max: 20, regenIntervalMs: 3 * MINUTE });
     expect(HARVEST_YIELD).toBe(1);
-    expect(START_MAP_SIZE).toBe(32);
+    expect(START_MAP_SIZE).toBe(24);
   });
 });
 
