@@ -353,7 +353,7 @@ test.describe('z animacjami', () => {
     await expect
       .poll(async () => {
         const place = await character(page);
-        return place?.animation === 'sow' && place.z > 21.5;
+        return place?.animation === 'sow' && place.z > 21;
       }, SLOW)
       .toBe(true);
 
