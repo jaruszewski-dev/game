@@ -35,6 +35,7 @@ Sesja zostaje w `page.request`, więc przeglądarka jest od razu zalogowana. Wyb
 - Gdy sprawdzasz, że nic się nie zmieniło, najpierw `twoFrames(page)`, potem odczyt.
 - W `test.use`: `contextOptions: { reducedMotion: 'reduce' }` i niskie okno, np. 1280×480.
   W `test.describe.configure`: `timeout` od 180 000 ms.
+  Do sklepu, rynku i HUD zostaw domyślne 1280×720: w niskim oknie ich przyciski są poza ekranem.
 
 ## Hak testowy
 
