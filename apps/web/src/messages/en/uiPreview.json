@@ -23,7 +23,15 @@
     "icon": "Icon",
     "error": "Error message",
     "loading": "Loading",
-    "type": "Lettering"
+    "type": "Lettering",
+    "cursors": "Cursors"
+  },
+  "cursors": {
+    "arrow": "arrow",
+    "finger": "finger",
+    "mitten-open": "open mitten",
+    "mitten-half": "half-closed mitten",
+    "mitten-closed": "closed mitten"
   },
   "states": {
     "normal": "normal",

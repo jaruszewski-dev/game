@@ -109,7 +109,6 @@
   padding-bottom: var(--depth);
   border-radius: 9px;
   color: var(--face-text);
-  cursor: pointer;
   font-family: var(--font-poster);
   font-size: 1rem;
   letter-spacing: 0.03em;
@@ -324,10 +323,6 @@
     background-color 120ms ease-out;
 }
 
-.ui-select {
-  cursor: pointer;
-}
-
 .ui-control:disabled {
   border-color: var(--color-steel);
   background-color: var(--color-snow-shade);
@@ -454,7 +449,6 @@
   border-radius: 8px;
   appearance: none;
   background: transparent;
-  cursor: pointer;
 }
 
 .ui-quantity .ui-range {
@@ -865,7 +859,6 @@ footer.ui-page-bar > .ui-page-bar-content {
   padding: 4px 12px 3px;
   border-radius: 5px;
   color: var(--color-cream);
-  cursor: pointer;
   font-family: var(--font-poster);
   font-size: 0.8125rem;
   letter-spacing: 0.03em;

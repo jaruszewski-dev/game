@@ -5,7 +5,7 @@ import { BED_SOIL_HEIGHT } from '../models/bed';
 import { worldToTile } from './grid';
 
 /** O tyle px może drgnąć ręka przy kliknięciu; dalej to już przesuwanie kamery. */
-const DRAG_THRESHOLD = 4;
+export const DRAG_THRESHOLD = 4;
 
 export type GroundHandlers = Required<
   Pick<EventHandlers, 'onPointerDown' | 'onPointerMove' | 'onPointerOut' | 'onClick'>

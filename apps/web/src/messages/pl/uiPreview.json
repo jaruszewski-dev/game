@@ -23,7 +23,15 @@
     "icon": "Ikona",
     "error": "Komunikat błędu",
     "loading": "Wczytywanie",
-    "type": "Litery"
+    "type": "Litery",
+    "cursors": "Kursory"
+  },
+  "cursors": {
+    "arrow": "strzałka",
+    "finger": "palec",
+    "mitten-open": "łapka otwarta",
+    "mitten-half": "łapka w połowie",
+    "mitten-closed": "łapka zaciśnięta"
   },
   "states": {
     "normal": "zwykły",

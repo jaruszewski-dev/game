@@ -29,7 +29,7 @@ function Choice<T extends string>({ legend, options, value, nameOf, onChange }: 
       <legend className="font-semibold text-sm">{legend}</legend>
       <div className="flex flex-wrap gap-x-3 gap-y-1">
         {options.map((option) => (
-          <label key={option} className="flex cursor-pointer items-center gap-1 text-sm">
+          <label key={option} className="flex items-center gap-1 text-sm">
             <input
               type="radio"
               name={group}
