@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef } from 'react';
 import type { DrawCue } from './stage';
 import { STILLS, type StillId } from './stills';
-import { cueAt, FRAMES, VIDEO } from './timeline';
+import { cueAt, VIDEO } from './timeline';
 
 const Stage = dynamic(() => import('./stage'), { ssr: false });
 
@@ -15,8 +15,6 @@ type Picture = { type: 'image/png' | 'image/webp'; quality?: number };
 
 /** To woła `scripts/record-video.ts`. Obrazy wracają jako base64, bo tylko tekst przechodzi. */
 export type Recorder = {
-  frames: number;
-  fps: number;
   stills: readonly string[];
   frame(index: number, picture: Picture): Promise<string>;
   still(id: string, picture: Picture): Promise<string>;
@@ -60,8 +58,6 @@ export function TrailerView({ pixelRatio }: { pixelRatio: number }) {
   const start = useCallback((draw: DrawCue) => {
     const stop = () => cancelAnimationFrame(playback.current);
     window.recorder = {
-      frames: FRAMES,
-      fps: VIDEO.fps,
       stills: Object.keys(STILLS),
       frame(index, picture) {
         stop();
