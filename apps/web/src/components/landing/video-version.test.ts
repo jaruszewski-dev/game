@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { codecs } from '../../../test/mp4';
-import { pickVideoSize, videoFiles } from './video-version';
+import { pickVideoSize, posterSources, videoFiles } from './video-version';
 
 const PUBLIC = join(import.meta.dirname, '../../../public');
 
@@ -44,6 +44,30 @@ describe('pickVideoSize', () => {
     [7680, 3, '1440p'],
   ] as const)('%d px przy gęstości %d: %s', (cssWidth, pixelRatio, size) => {
     expect(pickVideoSize(cssWidth, pixelRatio)).toBe(size);
+  });
+});
+
+describe('posterSources', () => {
+  // Szerokość filmu na stronie: 1200 px treści bez ramy.
+  const WIDTH = 1180;
+  const VISIBLE = '(min-width: 1280px)';
+
+  /** Jak przeglądarka: pierwszy `<source>`, którego warunek gęstości jest spełniony. */
+  function pickPoster(pixelRatio: number) {
+    return posterSources(WIDTH, VISIBLE).find(({ media }) => {
+      const limit = /\(max-resolution: ([\d.]+)dppx\)/.exec(media)?.[1];
+      return limit === undefined || pixelRatio <= Number(limit);
+    })?.srcSet;
+  }
+
+  it.each([1, 1.1, 1.25, 1.5, 1.75, 2])('przy gęstości %d wybiera kadr wersji filmu', (ratio) => {
+    expect(pickPoster(ratio)).toBe(videoFiles(pickVideoSize(WIDTH, ratio)).poster);
+  });
+
+  it('żaden kadr nie pobiera się, gdy strony nie widać', () => {
+    for (const { media } of posterSources(WIDTH, VISIBLE)) {
+      expect(media.startsWith(VISIBLE)).toBe(true);
+    }
   });
 });
 

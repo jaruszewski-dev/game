@@ -35,15 +35,18 @@ const EN: typeof PL = {
 
 const errors: string[] = [];
 const films: string[] = [];
+const posters: string[] = [];
 test.beforeEach(({ page }) => {
   errors.length = 0;
   films.length = 0;
+  posters.length = 0;
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('request', (request) => {
     if (request.url().includes('.mp4')) films.push(request.url());
+    if (request.url().includes('/video/poster')) posters.push(request.url());
   });
 });
 test.afterEach(() => expect(errors).toEqual([]));
@@ -56,6 +59,19 @@ const video = (page: Page) => page.locator('video');
 const pause = (page: Page) => button(page, 'Zatrzymaj film');
 const play = (page: Page) => button(page, 'Odtwórz film');
 const filmTime = (page: Page) => video(page).evaluate((film: HTMLVideoElement) => film.currentTime);
+
+/** Nazwy pobranych plików bez powtórzeń: film idzie w kawałkach, więc jeden plik to wiele żądań. */
+const files = (urls: string[]) => [...new Set(urls.map((url) => new URL(url).pathname))];
+const film = (size: string, codec: 'av1' | 'h264') => `/video/game-${size}.${codec}.mp4`;
+const posterImage = (page: Page) => page.locator('.ui-screen img');
+const currentFilm = (page: Page) =>
+  video(page).evaluate((element: HTMLVideoElement) => new URL(element.currentSrc).pathname);
+
+/** Przerwane przez test pobieranie przeglądarka sama zgłasza w konsoli; inne błędy zostają. */
+function forgetAbortedRequests() {
+  const other = errors.filter((text) => !text.includes('net::ERR_FAILED'));
+  errors.splice(0, errors.length, ...other);
+}
 
 async function expectPlaying(page: Page) {
   await expect(video(page)).toHaveJSProperty('paused', false, SLOW);
@@ -212,6 +228,96 @@ test('film rusza sam, staje poza ekranem, a pauza gracza trwa', async ({ page })
   await expectPlaying(page);
 });
 
+for (const { deviceScaleFactor, size, width } of [
+  { deviceScaleFactor: 1, size: '720p', width: 1280 },
+  { deviceScaleFactor: 1.5, size: '1080p', width: 1920 },
+  { deviceScaleFactor: 2, size: '1440p', width: 2560 },
+]) {
+  test.describe(`gęstość pikseli ${deviceScaleFactor}`, () => {
+    test.use({ deviceScaleFactor });
+
+    test(`pobiera się jeden film i jeden kadr ${size}`, async ({ page }) => {
+      await page.goto('/');
+      await expectPlaying(page);
+      await expect(video(page)).toHaveJSProperty('videoWidth', width);
+      await expect(posterImage(page)).toHaveJSProperty('complete', true);
+      await expect(posterImage(page)).toHaveJSProperty('naturalWidth', width);
+      expect(files(films)).toEqual([film(size, 'av1')]);
+      expect(files(posters)).toEqual([`/video/poster-${size}.webp`]);
+      expect(posters).toHaveLength(1);
+    });
+  });
+}
+
+test('przeglądarka bez AV1 gra H.264 i nie pobiera AV1', async ({ page }) => {
+  // Chromium zawsze zna AV1, więc test podmienia nazwę kodeka na taką, której nie zna.
+  await page.addInitScript(() => {
+    const setAttribute = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function (name, value) {
+      setAttribute.call(this, name, name === 'type' ? value.replace('av01', 'zz01') : value);
+    };
+  });
+  await page.goto('/');
+  await expectPlaying(page);
+  await expect(pause(page)).toBeVisible();
+  expect(await currentFilm(page)).toBe(film('720p', 'h264'));
+  expect(files(films)).toEqual([film('720p', 'h264')]);
+});
+
+test('gdy AV1 się nie wczyta, gra H.264', async ({ page }) => {
+  await page.route('**/*.av1.mp4', (route) => route.abort());
+  await page.goto('/');
+  await expectPlaying(page);
+  await expect(pause(page)).toBeVisible();
+  expect(await currentFilm(page)).toBe(film('720p', 'h264'));
+  expect(files(films)).toEqual([film('720p', 'av1'), film('720p', 'h264')]);
+  forgetAbortedRequests();
+});
+
+test('zmiana wielkości okna nie zmienia pliku i nie zaczyna filmu od nowa', async ({ page }) => {
+  await page.goto('/');
+  await expectPlaying(page);
+  await video(page).evaluate((element: HTMLVideoElement) => {
+    const events: string[] = [];
+    Object.assign(window, { filmEvents: events });
+    for (const name of ['pause', 'emptied', 'loadstart', 'seeking']) {
+      element.addEventListener(name, () => events.push(name));
+    }
+  });
+  const filmEvents = () =>
+    page.evaluate(() => (window as unknown as { filmEvents: string[] }).filmEvents);
+  let time = await filmTime(page);
+  const expectContinued = async () => {
+    await expectPlaying(page);
+    const now = await filmTime(page);
+    expect(now).toBeGreaterThan(time);
+    time = now;
+    expect(files(films)).toEqual([film('720p', 'av1')]);
+    expect(await currentFilm(page)).toBe(film('720p', 'av1'));
+  };
+
+  for (const width of [1900, 3000, 1400]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expectContinued();
+  }
+  expect(await filmEvents()).toEqual([]);
+
+  // Zwężenie poniżej 1280 px chowa film, a powiększenie strony zmienia gęstość pikseli.
+  await page.setViewportSize({ width: 1279, height: 800 });
+  await expect(video(page)).toBeHidden();
+  await expect(video(page)).toHaveJSProperty('paused', true);
+  const client = await page.context().newCDPSession(page);
+  await client.send('Emulation.setDeviceMetricsOverride', {
+    width: 1400,
+    height: 800,
+    deviceScaleFactor: 2,
+    mobile: false,
+  });
+  await expect.poll(() => page.evaluate(() => devicePixelRatio)).toBe(2);
+  await expectContinued();
+  expect(await filmEvents()).toEqual(['pause']);
+});
+
 test('gdy film się nie wczyta, zostaje kadr, a strona działa', async ({ page }) => {
   await page.route('**/*.mp4', (route) => route.abort());
   await page.goto('/');
@@ -219,7 +325,11 @@ test('gdy film się nie wczyta, zostaje kadr, a strona działa', async ({ page }
   await expect(pause(page)).toHaveCount(0);
   await expect(play(page)).toHaveCount(0);
   await expect(video(page)).toBeVisible();
-  const poster = page.locator('.ui-screen img');
+  // Próbowane są oba formaty, każdy raz.
+  await expect
+    .poll(() => films.map((url) => new URL(url).pathname), SLOW)
+    .toEqual([film('720p', 'av1'), film('720p', 'h264')]);
+  const poster = posterImage(page);
   await expect(poster).toBeVisible();
   await expect
     .poll(() => poster.evaluate((image: HTMLImageElement) => image.naturalWidth))
@@ -231,9 +341,7 @@ test('gdy film się nie wczyta, zostaje kadr, a strona działa', async ({ page }
   await link(page, PL.register).first().click();
   await expect(page).toHaveURL('/register', SLOW);
 
-  // Przeglądarka sama zgłasza przerwane pobieranie; innych błędów nie ma.
-  const other = errors.filter((text) => !text.includes('net::ERR_FAILED'));
-  errors.splice(0, errors.length, ...other);
+  forgetAbortedRequests();
 });
 
 test('poniżej 1280 px jest komunikat, a film się nie pobiera', async ({ page }) => {
