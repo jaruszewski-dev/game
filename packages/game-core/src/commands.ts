@@ -76,6 +76,7 @@ export type CommandErrorCode =
   | 'queueFull'
   | 'tileBusy'
   | 'tileLocked'
+  | 'tileBuiltOver'
   | 'noObstacle'
   | 'tileNotEmpty'
   | 'noBed'
