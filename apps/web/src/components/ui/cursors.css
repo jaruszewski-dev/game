@@ -34,7 +34,8 @@ label:has(input:is([type="radio"], [type="checkbox"]):enabled) {
   cursor: var(--cursor-finger);
 }
 
-:is(button, input, select, option, textarea):disabled {
+:is(button, input, select, option, textarea):disabled,
+label:has(input:is([type="radio"], [type="checkbox"]):disabled) {
   cursor: not-allowed;
 }
 
