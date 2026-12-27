@@ -69,6 +69,12 @@ Izolacja: każdy worktree ma własny port i własną bazę testową. `.env` nie 
 skrypt Trello uruchamiaj z głównego katalogu, a w worktree twórz `.env` z `.env.example`.
 Po scaleniu: `git worktree remove`.
 
+Na jednym komputerze działa naraz tylko jeden przebieg e2e: Playwright sam zakłada blokadę
+wspólną dla wszystkich worktree, a kolejny przebieg czeka i wypisuje, który worktree ją trzyma.
+Blokada znika razem z procesem, więc niczego nie sprzątaj, a czekający przebieg uruchamiaj
+odłączony od sesji. W CI blokady nie ma; własny config Playwrighta musi zachować `globalSetup`
+i serwer w `projects`.
+
 Próbki: zrzuty, wideo, dźwięki do odsłuchu i inne pliki robocze trafiają do
 `samples/<numer karty>-<shortLink>/` w głównym katalogu repo, nie w worktree, bo ten znika po
 scaleniu. Folder jest w `.gitignore`. Pliki, które są częścią gry (np. `apps/web/public`),
