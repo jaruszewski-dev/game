@@ -1,5 +1,11 @@
 import { START_MAP_SIZE } from './data';
-import type { MapObstacle, ObstacleId, TilePosition } from './schemas';
+import {
+  isInArea,
+  type MapBuilding,
+  type MapObstacle,
+  type ObstacleId,
+  type TilePosition,
+} from './schemas';
 
 const LEGEND: Readonly<Record<string, ObstacleId | undefined>> = {
   g: 'tallGrass',
@@ -30,7 +36,7 @@ const START_MAP_ROWS: readonly string[] = [
   '......g..s..bgggssLbbbss',
   '.............bbggdsgdLss',
   '.............gggbbsdgggL',
-  '.g...........bbggssgbddg',
+  '.............bbggssgbddg',
   '..........d.gb.bgddssgds',
   '.............b.ggbdsLLgb',
   '.........g.....dbgLsggdb',
@@ -60,8 +66,16 @@ export const parseMapRows = (rows: readonly string[]): MapObstacle[] => {
 /** Mapa startowa, identyczna dla każdego gracza. Pole bez przeszkody jest puste. */
 export const START_MAP: {
   readonly start: Readonly<TilePosition>;
+  readonly buildings: readonly Readonly<MapBuilding>[];
   readonly obstacles: readonly Readonly<MapObstacle>[];
 } = {
   start: { x: 4, y: 21 },
+  buildings: [
+    { id: 'playerCabin', x: 0, y: 15, width: 3, height: 3 },
+    { id: 'pickup', x: 0, y: 19, width: 2, height: 3 },
+  ],
   obstacles: parseMapRows(START_MAP_ROWS),
 };
+
+export const buildingAt = (tile: TilePosition): Readonly<MapBuilding> | undefined =>
+  START_MAP.buildings.find((building) => isInArea(building, tile));
