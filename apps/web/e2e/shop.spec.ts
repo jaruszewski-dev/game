@@ -1,5 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
-import { choose, EMPTY, GRASS, openGame, readFarm, registerWithFarm, SLOW } from './sparse-farm';
+import {
+  choose,
+  clickTile,
+  EMPTY,
+  GRASS,
+  openGame,
+  readFarm,
+  registerWithFarm,
+  SLOW,
+} from './sparse-farm';
 
 // Ceny i poziomy z docs/specs/04-ekonomia.md.
 const MINUTE = 60_000;
@@ -69,6 +78,45 @@ test.describe('pl', () => {
     await expect
       .poll(async () => (await readFarm(page)).state.queue.actions, SLOW)
       .toMatchObject([{ command: CLEAR }, { command: { type: 'sow', ...EMPTY, cropId: 'grain' } }]);
+  });
+
+  test('pełny ekwipunek: sklep i grządka mówią, co zrobić, a po sprzedaży zbiór się udaje', async ({
+    page,
+  }) => {
+    const none = { grain: 0, potato: 0, carrot: 0, tomato: 0 };
+    await registerWithFarm(page, {
+      objects: [
+        { id: 1, type: 'obstacle', ...GRASS, obstacleId: 'tallGrass' },
+        { id: 2, type: 'bed', ...EMPTY, crop: { cropId: 'grain', grownAt: Date.now() } },
+      ],
+      inventory: { seeds: none, products: { ...none, potato: 30, carrot: 120 } },
+    });
+    await openGame(page);
+    const full = 'Brak miejsca w ekwipunku. Sprzedaj plony albo zasiej nasiona.';
+
+    await page.getByRole('button', { name: 'Sklep', exact: true }).click();
+    const shop = page.getByRole('dialog', { name: 'Sklep z nasionami' });
+    await expect(shop.getByText(full)).toBeVisible();
+    await expect(shop.getByRole('button', { name: 'Kup: Zboże' })).toBeDisabled();
+    await page.keyboard.press('Escape');
+
+    await clickTile(page, EMPTY);
+    await expect(page.getByText(full)).toBeVisible(SLOW);
+    await expect(page.getByRole('button', { name: /^Zbierz plon/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'Rynek', exact: true }).click();
+    const market = page.getByRole('dialog', { name: 'Rynek' });
+    const potatoes = market.getByRole('listitem').filter({ hasText: 'Ziemniaki' });
+    await potatoes.getByRole('button', { name: 'Max' }).click();
+    await potatoes.getByRole('button', { name: /^Sprzedaj za \d+: / }).click();
+    await expect(market.getByRole('status')).toContainText('Sprzedano 30 × Ziemniaki', SLOW);
+    await page.keyboard.press('Escape');
+
+    await choose(page, EMPTY, 'Zbierz plon Energia: 0 Czas: 0:10');
+    await expect
+      .poll(async () => (await readFarm(page, MINUTE)).state.inventory.products, SLOW)
+      .toEqual({ ...none, grain: 1, carrot: 120 });
   });
 });
 
