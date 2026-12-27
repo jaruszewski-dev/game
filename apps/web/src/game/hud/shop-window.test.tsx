@@ -45,6 +45,7 @@ const TEXTS = {
     coins: 'Monety',
     crops: ['Zboże', 'Ziemniaki', 'Marchew', 'Pomidory'],
     full: 'Brak miejsca w ekwipunku. Sprzedaj plony albo zasiej nasiona.',
+    someFull: 'Na część nasion nie ma miejsca w ekwipunku. Sprzedaj plony albo zasiej nasiona.',
   },
   en: {
     open: 'Shop',
@@ -56,6 +57,7 @@ const TEXTS = {
     coins: 'Coins',
     crops: ['Grain', 'Potatoes', 'Carrots', 'Tomatoes'],
     full: 'Your inventory is full. Sell crops or sow seeds.',
+    someFull: 'There is no room for some seeds. Sell crops or sow seeds.',
   },
 };
 type Locale = keyof typeof TEXTS;
@@ -266,7 +268,33 @@ describe('brak miejsca w ekwipunku', () => {
   it('uprawa z niepełnym stosem jest nadal do kupienia, a powód dotyczy reszty', () => {
     openShop(rich({ grain: 119, potato: 30, carrot: 0, tomato: 0 }));
     expect(canBuy()).toEqual([true, false, false, false]);
-    expect(within(dialog()).getByText(pl.full)).toBeDefined();
+    expect(within(dialog()).getByText(pl.someFull)).toBeDefined();
+  });
+
+  it.each(['pl', 'en'] as const)(
+    '%s: część nasion się mieści, więc tekst mówi o reszcie',
+    (locale) => {
+      openShop(rich({ grain: 119, potato: 30, carrot: 0, tomato: 0 }), locale);
+      const texts = within(dialog(locale)).getAllByText(TEXTS[locale].someFull);
+      expect(texts).toHaveLength(1);
+      expect(texts[0]?.closest('[aria-live="polite"]')).not.toBeNull();
+      expect(texts[0]?.closest('.sr-only')).toBeNull();
+      expect(within(dialog(locale)).queryByText(TEXTS[locale].full)).toBeNull();
+    },
+  );
+
+  it('nic nie da się kupić, choć reszcie brakuje monet i poziomu: ekwipunek jest pełny', () => {
+    // 2. poziom i 15 monet: zboże się nie mieści, na ziemniaki brak monet, reszta zablokowana.
+    openShop(
+      farmWith({
+        xp: 30,
+        coins: 15,
+        ...withSeeds({ grain: 150, potato: 0, carrot: 0, tomato: 0 }),
+      }),
+    );
+    expect(canBuy()).toEqual([false, false, false, false]);
+    expect(within(dialog()).getAllByText(pl.full)).toHaveLength(1);
+    expect(within(dialog()).queryByText(pl.someFull)).toBeNull();
   });
 
   it('szybkie kliknięcia kupują tylko tyle, ile się mieści, bez komunikatu o błędzie', () => {
