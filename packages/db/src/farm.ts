@@ -7,10 +7,11 @@ import {
   type FarmState,
   loadFarmState,
   type MarketFactors,
+  OLDEST_KEPT_SCHEMA_VERSION,
   saleTotal,
   settleFarm,
 } from '@osada/game-core';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, lt } from 'drizzle-orm';
 import type { Db } from './client';
 import { commandLog, farm } from './schema';
 
@@ -58,7 +59,14 @@ async function getOrCreateFarm(
   };
 
   const existing = await find();
-  if (existing) return existing;
+  if (existing) {
+    if (existing.schemaVersion >= OLDEST_KEPT_SCHEMA_VERSION) return existing;
+    // Farma ze starej mapy: zakładamy ją od nowa. Warunek na wersję chroni nową farmę,
+    // którą równoległe żądanie mogło już założyć po naszym odczycie.
+    await db
+      .delete(farm)
+      .where(and(eq(farm.userId, userId), lt(farm.schemaVersion, OLDEST_KEPT_SCHEMA_VERSION)));
+  }
   // Równoległe żądanie mogło właśnie założyć farmę; wtedy zostaje tamta.
   await db
     .insert(farm)
@@ -69,7 +77,7 @@ async function getOrCreateFarm(
   return created;
 }
 
-/** Zwraca farmę gracza, a przy pierwszym odczycie ją zakłada. Rozliczenia nie zapisuje. */
+/** Zwraca farmę gracza; brakującą lub sprzed mapy 24×24 zakłada od nowa. Rozliczenia nie zapisuje. */
 export async function readFarm(db: Db, userId: string, clock: Clock): Promise<FarmSnapshot> {
   const row = await getOrCreateFarm(db, userId, clock, { lock: false });
   const now = clock();

@@ -156,8 +156,8 @@ describe('mapInstances: grządki i uprawy', () => {
 describe('mapInstances: stałość', () => {
   const objects: FarmObject[] = [
     ...startObjects,
-    bed(5000, { x: 5, y: 24 }, { cropId: 'grain', grownAt: T0 }),
-    bed(5001, { x: 6, y: 24 }),
+    bed(5000, { x: 2, y: 21 }, { cropId: 'grain', grownAt: T0 }),
+    bed(5001, { x: 3, y: 21 }),
   ];
 
   it('usunięcie obiektu nie zmienia pozostałych', () => {

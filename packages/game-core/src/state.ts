@@ -15,7 +15,13 @@ import { noSaturation, saturationSchema } from './market';
  * Farmy są zapisane w bazie, więc zmiana kształtu stanu podbija wersję i wymaga migracji
  * w `MIGRATIONS`.
  */
-export const FARM_SCHEMA_VERSION = 2;
+export const FARM_SCHEMA_VERSION = 3;
+
+/**
+ * Pierwsza wersja z mapą 24×24. Starszą farmę `packages/db` zakłada od nowa, więc nie ma ona
+ * migracji. Kolejne wersje tej liczby nie zmieniają: skasowałoby to farmy graczy.
+ */
+export const OLDEST_KEPT_SCHEMA_VERSION: number = 3;
 
 const positiveInt = z.int().positive();
 const nonNegativeInt = z.int().nonnegative();
@@ -171,10 +177,7 @@ const versionSchema = z.looseObject({ schemaVersion: z.int() });
 type StoredState = z.infer<typeof versionSchema>;
 
 /** Klucz to wersja, z której krok przenosi stan do następnej. Wynik sprawdza dopiero schemat. */
-const MIGRATIONS: Partial<Record<number, (stored: StoredState) => StoredState>> = {
-  // Rynek. Bez zegara, więc od początku epoki: przy pustym nasyceniu ten czas nic nie znaczy.
-  1: (stored) => ({ ...stored, schemaVersion: 2, saturation: noSaturation(0) }),
-};
+const MIGRATIONS: Partial<Record<number, (stored: StoredState) => StoredState>> = {};
 
 const migrate = (stored: StoredState): StoredState => {
   let state = stored;

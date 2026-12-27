@@ -74,4 +74,4 @@ export const ENERGY: Readonly<Energy> = { max: 20, regenIntervalMs: 180_000 };
 export const HARVEST_YIELD = 1;
 
 /** Bok kwadratowej mapy startowej w kafelkach. */
-export const START_MAP_SIZE = 32;
+export const START_MAP_SIZE = 24;

@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { FARM_SCHEMA_VERSION } from '@osada/game-core';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Client } from 'pg';
@@ -59,7 +60,10 @@ export async function insertUser(db: Db, values: Partial<typeof user.$inferInser
   return row;
 }
 
-/** Jedyne miejsce, w którym testy wstawiają farmę. Brakującego właściciela zakłada samo. */
+/**
+ * Jedyne miejsce, w którym testy wstawiają farmę. Brakującego właściciela zakłada samo.
+ * Wersja domyślna jest bieżąca, bo starszą farmę pierwsze żądanie zakłada od nowa.
+ */
 export async function insertFarm(db: Db, values: Partial<typeof farm.$inferInsert> = {}) {
   const userId = values.userId ?? randomUUID();
   await db
@@ -68,7 +72,7 @@ export async function insertFarm(db: Db, values: Partial<typeof farm.$inferInser
     .onConflictDoNothing();
   const [row] = await db
     .insert(farm)
-    .values({ schemaVersion: 1, state: {}, ...values, userId })
+    .values({ schemaVersion: FARM_SCHEMA_VERSION, state: {}, ...values, userId })
     .returning();
   if (!row) throw new Error('INSERT do farm nie zwrócił wiersza');
   return row;

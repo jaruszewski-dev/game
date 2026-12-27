@@ -76,9 +76,9 @@ i wymaga migracji w `game-core`, bo farmy są zapisane w bazie.
   więc dokupienie terenu nie przesuwa istniejących obiektów.
 - Samo kupowanie terenu jest poza MVP. Nowe tereny najłatwiej dodać od strony puszczy
   (północ i wschód), bo tam nie ma jeziora.
-
-### DO USTALENIA
-- Co z farmami zapisanymi na mapie 32×32: założyć od nowa czy przenieść.
+- Farmy zapisane na mapie 32×32 (`schema_version` poniżej 3) zakładamy od nowa przy pierwszym
+  odczycie lub komendzie: nowa farma 24×24, 50 monet, pełna energia, poziom 1, pusta kolejka
+  i ekwipunek; konto i postać zostają.
 
 ## Auth
 - E-mail i hasło (Better Auth), bez weryfikacji adresu, sesja w ciasteczku httpOnly.

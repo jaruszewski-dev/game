@@ -253,7 +253,7 @@ test.describe('najmniejszy obsługiwany ekran', () => {
   test.use({ viewport: size });
 
   test('najwyższe menu w rogu mieści się na ekranie, a Esc je zamyka', async ({ page }) => {
-    const corner = { x: 10, y: 22 };
+    const corner = { x: 7, y: 19 };
     await registerWithFarm(page, {
       // Poziom 5, więc wolno siać wszystko.
       xp: 250,

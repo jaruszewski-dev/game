@@ -2,13 +2,16 @@ import { START_MAP_SIZE } from '@osada/game-data';
 import { describe, expect, it } from 'vitest';
 import { distanceOutside, mapBounds, tileToWorld, worldToTile } from './grid';
 
-const ALL_TILES = Array.from({ length: 32 * 32 }, (_, i) => ({ x: i % 32, y: Math.floor(i / 32) }));
+const ALL_TILES = Array.from({ length: START_MAP_SIZE ** 2 }, (_, i) => ({
+  x: i % START_MAP_SIZE,
+  y: Math.floor(i / START_MAP_SIZE),
+}));
 const NEAR_EDGE = 0.499;
 
 describe('osie', () => {
   it('worldX = x, worldZ = y', () => {
     expect(tileToWorld({ x: 0, y: 0 })).toEqual({ x: 0, z: 0 });
-    expect(tileToWorld({ x: 7, y: 24 })).toEqual({ x: 7, z: 24 });
+    expect(tileToWorld({ x: 4, y: 21 })).toEqual({ x: 4, z: 21 });
   });
 
   it('krok na wschód zwiększa tylko X, a krok na południe tylko Z', () => {
@@ -40,7 +43,7 @@ describe('kafelek <-> świat', () => {
   });
 
   it('punkt na wspólnej krawędzi należy do jednego z sąsiadów', () => {
-    for (let i = 0; i < 31; i++) {
+    for (let i = 0; i < START_MAP_SIZE - 1; i++) {
       const east = worldToTile({ x: i + 0.5, z: 3 });
       expect([i, i + 1]).toContain(east.x);
       expect(east.y).toBe(3);
@@ -64,9 +67,9 @@ describe('kafelek <-> świat', () => {
 describe('granice mapy', () => {
   const bounds = mapBounds(START_MAP_SIZE);
 
-  it('mapa startowa ma 32x32 kafelki', () => {
-    expect(bounds.maxX - bounds.minX).toBe(32);
-    expect(bounds.maxZ - bounds.minZ).toBe(32);
+  it('mapa startowa ma 24x24 kafelki', () => {
+    expect(bounds.maxX - bounds.minX).toBe(24);
+    expect(bounds.maxZ - bounds.minZ).toBe(24);
   });
 
   it('obejmują całą powierzchnię każdego kafelka', () => {
@@ -79,9 +82,9 @@ describe('granice mapy', () => {
 
   it.each([
     { x: -1, y: 5 },
-    { x: 32, y: 5 },
+    { x: 24, y: 5 },
     { x: 5, y: -1 },
-    { x: 5, y: 32 },
+    { x: 5, y: 24 },
   ])('nie obejmują sąsiedniego kafelka ($x, $y)', (tile) => {
     expect(distanceOutside(tileToWorld(tile), bounds)).toBeCloseTo(0.5);
   });

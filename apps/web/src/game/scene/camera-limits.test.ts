@@ -5,7 +5,7 @@ import { distanceOutside, mapBounds } from './grid';
 import { terrainHeight } from './terrain';
 
 const BOUNDS = mapBounds(START_MAP_SIZE);
-const EXTREMES = [-Infinity, -1e9, -0.51, 0, 16, 31.51, 1e9, Infinity];
+const EXTREMES = [-Infinity, -1e9, -0.51, 0, 12, BOUNDS.maxX + 0.01, 1e9, Infinity];
 const TARGETS = EXTREMES.flatMap((x) => EXTREMES.map((z) => ({ x, z })));
 const AZIMUTHS = Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8);
 
@@ -21,8 +21,8 @@ describe('cel kamery', () => {
   });
 
   it('nie zmienia się, gdy już jest na mapie', () => {
-    for (let x = 0; x < 32; x++) {
-      for (let z = 0; z < 32; z++) {
+    for (let x = 0; x < START_MAP_SIZE; x++) {
+      for (let z = 0; z < START_MAP_SIZE; z++) {
         expect(clampTarget({ x, z }, BOUNDS)).toEqual({ x, z });
       }
     }
@@ -35,7 +35,7 @@ describe('cel kamery', () => {
 });
 
 describe('zoom i nachylenie podglądów', () => {
-  const target = { x: 16, z: 16 };
+  const target = { x: 12, z: 12 };
 
   it('limity tworzą poprawny zakres powyżej poziomu ziemi', () => {
     expect(CAMERA_LIMITS.minDistance).toBeGreaterThan(0);
@@ -57,11 +57,11 @@ describe('zoom i nachylenie podglądów', () => {
   });
 
   it('własne limity zastępują zakres zoomu podglądów', () => {
-    const limits = { ...CAMERA_LIMITS, minDistance: 14, maxDistance: 90 };
+    const limits = { ...CAMERA_LIMITS, minDistance: 14, maxDistance: 68 };
     for (const [distance, expected] of [
       [1, 14],
       [60, 60],
-      [1e9, 90],
+      [1e9, 68],
     ] as const) {
       const position = cameraPosition(target, { distance, polarAngle: 1, azimuth: 0 }, limits);
       expect(distanceTo(target, position)).toBeCloseTo(expected);

@@ -48,7 +48,7 @@ describe('farm', () => {
   it('nowa farma ma rewizję 0, id, datę i niezmieniony stan', async () => {
     const userId = randomUUID();
     const state = {
-      unlocked: [{ x: -32, y: -1, width: 32, height: 32 }],
+      unlocked: [{ x: -24, y: -1, width: 24, height: 24 }],
       objects: [{ id: 'a', position: { x: -5, y: 3 }, plantedAt: null }],
     };
 

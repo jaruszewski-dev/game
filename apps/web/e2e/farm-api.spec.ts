@@ -6,7 +6,7 @@ import { registerPlayer } from './player';
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 /** Pole z wysoką trawą na mapie startowej. */
-const TILE = { x: 12, y: 23 };
+const TILE = { x: 9, y: 20 };
 
 const clockHeaders = (offset: number) => ({ 'x-test-clock-offset-ms': String(offset) });
 

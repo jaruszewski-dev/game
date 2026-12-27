@@ -6,6 +6,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { eq } from 'drizzle-orm';
 import type {} from '../src/game/scene/test-hook';
 import { registerPlayer } from './player';
+import { registerWithFarm } from './sparse-farm';
 
 const MINUTE = 60_000;
 
@@ -87,8 +88,8 @@ test.describe('bez awarii', () => {
     expect(await modelCounts(page)).toEqual(START_COUNTS);
     expect(await selectedTile(page)).toBeNull();
 
-    const first = { x: 9, y: 23 };
-    const second = { x: 5, y: 23 };
+    const first = { x: 6, y: 20 };
+    const second = { x: 2, y: 20 };
     await clickTile(page, first);
     await expect.poll(() => selectedTile(page), SLOW).toEqual(first);
 
@@ -108,7 +109,7 @@ test.describe('bez awarii', () => {
 
   test('uprawa ma właściwy etap i rośnie bez odświeżania strony', async ({ page, baseURL }) => {
     await registerPlayer(page.request);
-    const tile = { x: 9, y: 24 };
+    const tile = { x: 6, y: 21 };
     let revision = 0;
     const send = async (command: object, offset: number) => {
       const response = await page.request.post('/api/commands', {
@@ -153,24 +154,57 @@ test.describe('bez awarii', () => {
       .toEqual({ ...START_COUNTS, bed: 1, 'grain-ready': 1 });
   });
 
-  test('farma zapisana w wersji 1 dalej się wczytuje', async ({ page }) => {
+  test('kliknięcie za krawędzią mapy 24×24 niczego nie wybiera', async ({ page }) => {
+    await registerWithFarm(page);
+    await page.goto('/game');
+    await expectDrawn(page);
+
+    // Oddalone do końca: z miejsca startu widać też wschodnią krawędź.
+    const distance = () => page.evaluate(() => window.__farmTest?.view().distance ?? 0);
+    const start = await distance();
+    await page.mouse.move(640, 180);
+    await expect(async () => {
+      const before = await distance();
+      await page.mouse.wheel(0, 1000);
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
+      expect(before).toBeGreaterThan(start);
+      expect(await distance()).toBe(before);
+    }).toPass(SLOW);
+
+    for (const { inside, outside } of [
+      { inside: { x: 23, y: 21 }, outside: { x: 24, y: 21 } },
+      { inside: { x: 4, y: 23 }, outside: { x: 4, y: 24 } },
+    ]) {
+      // Najpierw pole na skraju: puste zaznaczenie po drugim kliknięciu nie jest wtedy zgubionym.
+      await clickTile(page, inside);
+      await expect.poll(() => selectedTile(page), SLOW).toEqual(inside);
+      await clickTile(page, outside);
+      await expect.poll(() => selectedTile(page), SLOW).toBeNull();
+    }
+  });
+
+  test('farma zapisana na mapie 32×32 otwiera się jako nowa farma startowa', async ({ page }) => {
     const { email } = await registerPlayer(page.request);
-    const crops = { grain: 0, potato: 0, carrot: 0, tomato: 0 };
+    const crops = { grain: 4, potato: 0, carrot: 0, tomato: 0 };
     const now = Date.now();
     const db = createDb(testDatabaseUrl('e2e'));
+    let oldId = '';
     try {
       const [owner] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
       if (!owner) throw new Error(`Brak konta ${email}`);
-      await insertFarm(db, {
+      const old = await insertFarm(db, {
         userId: owner.id,
         schemaVersion: 1,
-        // Dosłowny zapis sprzed rynku, a nie wynik dzisiejszego kodu.
+        revision: 7,
+        // Dosłowny zapis sprzed mapy 24×24, a nie wynik dzisiejszego kodu.
         state: {
           schemaVersion: 1,
-          coins: 50,
-          xp: 0,
+          coins: 137,
+          xp: 84,
           queueLimit: 3,
-          energy: { value: 20, regenFrom: now },
+          energy: { value: 11, regenFrom: now },
           unlockedAreas: [{ x: 0, y: 0, width: 32, height: 32 }],
           nextObjectId: 4,
           objects: [
@@ -182,13 +216,31 @@ test.describe('bez awarii', () => {
           queue: { startedAt: now, nextActionId: 1, actions: [] },
         },
       });
+      oldId = old.id;
     } finally {
       await db.$client.end();
     }
 
     await page.goto('/game');
     await expectDrawn(page);
-    expect(await modelCounts(page)).toEqual({ bush: 1, bed: 2, 'carrot-ready': 1 });
+    expect(await modelCounts(page)).toEqual(START_COUNTS);
+    const farm = await (await page.request.get('/api/farm')).json();
+    expect(farm.farmId).not.toBe(oldId);
+    expect(farm).toMatchObject({
+      revision: 0,
+      state: {
+        coins: 50,
+        xp: 0,
+        energy: { value: 20 },
+        unlockedAreas: [{ x: 0, y: 0, width: 24, height: 24 }],
+        inventory: { seeds: { grain: 0 }, products: { grain: 0 } },
+      },
+    });
+
+    // Drugie wejście zastaje tę samą farmę.
+    await page.reload();
+    await expectDrawn(page);
+    expect((await (await page.request.get('/api/farm')).json()).farmId).toBe(farm.farmId);
   });
 });
 
@@ -220,7 +272,7 @@ test.describe('zmiana konta', () => {
       (response) => new URL(response.url()).pathname === '/game' && response.ok(),
       SLOW,
     );
-    await clickTile(page, { x: 6, y: 22 });
+    await clickTile(page, { x: 3, y: 19 });
     await page.getByRole('button', { name: /Zrób grządkę/ }).click(SLOW);
 
     await expect(page.getByRole('main').getByRole('alert')).toContainText('inne konto', SLOW);
@@ -230,7 +282,7 @@ test.describe('zmiana konta', () => {
     expect(farm).toMatchObject({ revision: 0, state: { coins: 50, queue: { actions: [] } } });
 
     // Następna komenda działa już na nowej farmie.
-    await clickTile(page, { x: 6, y: 22 });
+    await clickTile(page, { x: 3, y: 19 });
     await page.getByRole('button', { name: /Zrób grządkę/ }).click(SLOW);
     await expect(actionBars(page)).toHaveCount(1, SLOW);
     await expect
